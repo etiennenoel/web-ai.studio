@@ -92,62 +92,33 @@
           </div>
         </header>
 
-        <!-- Split Preset Card: Model Families | Head-to-Head Comparisons (Both Multi-Select) -->
+        <!-- Unified Model Families Bar (Multi-Select) -->
         <div class="if-subtle rounded-[14px] px-4 py-3 mb-3.5">
-          <div class="flex flex-col lg:flex-row lg:items-stretch gap-3 lg:gap-5">
-            <!-- Left: Model Families -->
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-2 mb-2">
-                <span class="font-mono text-[10px] font-bold tracking-wider if-ink-3">MODEL FAMILIES</span>
-                <span class="font-mono text-[9.5px] if-ink-3 opacity-80">· MULTI-SELECT</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Model family presets (multi-select)">
-                @for (preset of familyPresets; track preset.id) {
-                  <button type="button"
-                          class="if-srv-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] text-[12px] font-semibold whitespace-nowrap transition-colors"
-                          [class.active-family]="isPresetActive(preset.id)"
-                          [attr.aria-pressed]="isPresetActive(preset.id)"
-                          [title]="isPresetActive(preset.id) ? 'Remove ' + preset.label : 'Add ' + preset.label"
-                          (click)="togglePreset(preset)">
-                    <span class="text-[11px] leading-none" aria-hidden="true">{{ isPresetActive(preset.id) ? '✓' : '+' }}</span>
-                    <span>{{ preset.label }}</span>
-                  </button>
-                }
-              </div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-[10px] font-bold tracking-wider if-ink-3">MODEL FAMILIES</span>
+              <span class="font-mono text-[9.5px] if-ink-3 opacity-80">· MULTI-SELECT</span>
             </div>
-
-            <!-- Hairline Divider -->
-            <div class="h-px w-full lg:h-auto lg:w-px lg:self-stretch shrink-0" style="background: var(--if-border)" aria-hidden="true"></div>
-
-            <!-- Right: Head-to-Head Comparisons -->
-            <div class="lg:flex-[0.9] min-w-0">
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <div class="flex items-center gap-2">
-                  <span class="font-mono text-[10px] font-bold tracking-wider if-ink-3">HEAD-TO-HEAD COMPARISONS</span>
-                  <span class="font-mono text-[9.5px] if-ink-3 opacity-80">· MULTI-SELECT</span>
-                </div>
-                @if (matrixModels.length > 0) {
-                  <button type="button"
-                          class="text-[11px] font-semibold if-ink-3 hover:if-ink bg-transparent border-0 p-0 cursor-pointer"
-                          (click)="clearMatrixSelection()">
-                    Clear all
-                  </button>
-                }
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Head-to-head comparison presets (multi-select)">
-                @for (preset of comparisonPresets; track preset.id) {
-                  <button type="button"
-                          class="if-srv-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] text-[12px] font-semibold whitespace-nowrap transition-colors"
-                          [class.active]="isPresetActive(preset.id)"
-                          [attr.aria-pressed]="isPresetActive(preset.id)"
-                          [title]="isPresetActive(preset.id) ? 'Remove ' + preset.label : 'Add ' + preset.label"
-                          (click)="togglePreset(preset)">
-                    <span class="text-[11px] leading-none" aria-hidden="true">{{ isPresetActive(preset.id) ? '✓' : '+' }}</span>
-                    <span>{{ preset.label }}</span>
-                  </button>
-                }
-              </div>
-            </div>
+            @if (matrixModels.length > 0) {
+              <button type="button"
+                      class="text-[11px] font-semibold if-ink-3 hover:if-ink bg-transparent border-0 p-0 cursor-pointer"
+                      (click)="clearMatrixSelection()">
+                Clear all
+              </button>
+            }
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Model families (multi-select)">
+            @for (preset of modelFamilyPresets; track preset.id) {
+              <button type="button"
+                      class="if-srv-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] text-[12px] font-semibold whitespace-nowrap transition-colors"
+                      [class.active-family]="isPresetActive(preset.id)"
+                      [attr.aria-pressed]="isPresetActive(preset.id)"
+                      [title]="isPresetActive(preset.id) ? 'Remove ' + preset.label : 'Add ' + preset.label"
+                      (click)="togglePreset(preset)">
+                <span class="text-[11px] leading-none" aria-hidden="true">{{ isPresetActive(preset.id) ? '✓' : '+' }}</span>
+                <span>{{ preset.label }}</span>
+              </button>
+            }
           </div>
         </div>
 
@@ -178,7 +149,7 @@
             </span>
           } @else if (activePresetCount > 1) {
             <span class="if-pill-gap inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap">
-              {{ activePresetCount }} groups · {{ matrixModels.length }} models
+              {{ activePresetCount }} families · {{ matrixModels.length }} models
             </span>
           }
         </div>
@@ -190,9 +161,9 @@
               <div class="if-pill-local w-10 h-10 rounded-xl inline-flex items-center justify-center mb-3">
                 <i class="bi bi-table text-lg"></i>
               </div>
-              <p class="text-[15px] font-bold if-ink m-0">Select models to build your benchmark matrix</p>
+              <p class="text-[15px] font-bold if-ink m-0">Select model families above to build your benchmark matrix</p>
               <p class="text-xs if-ink-2 mt-1 mb-4 max-w-md mx-auto">
-                Combine any Model Families and Head-to-Head Comparisons above, or pick individual models directly.
+                Combine any model families above, or pick individual models directly.
               </p>
               <button type="button"
                       class="if-srv-chip active-family inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-bold"

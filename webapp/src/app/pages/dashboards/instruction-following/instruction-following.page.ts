@@ -268,12 +268,8 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
   // ── Tab 1: Matrix actions ───────────────────────────────────────────────────
 
-  get familyPresets(): MatrixPreset[] {
-    return this.dataset?.presets.filter(p => p.group === 'family') ?? [];
-  }
-
-  get comparisonPresets(): MatrixPreset[] {
-    return this.dataset?.presets.filter(p => p.group === 'comparison') ?? [];
+  get modelFamilyPresets(): MatrixPreset[] {
+    return this.dataset?.presets ?? [];
   }
 
   get hiddenBenchmarksSummary(): string {
