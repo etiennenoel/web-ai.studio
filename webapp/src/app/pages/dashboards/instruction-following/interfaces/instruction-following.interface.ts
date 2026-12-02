@@ -120,8 +120,24 @@ export interface MatrixRowViewModel {
     value: number | null;
     formatted: string;
     isWinner: boolean;
-    isLocalBest: boolean;
   }>;
+}
+
+export interface ProjectionDropdownOption {
+  id: string;
+  title: string;
+  meta: string;
+  score: number;
+  gain?: number;
+  active: boolean;
+}
+
+export interface ProjectionFamilyDropdownViewModel {
+  familyId: string;
+  label: string;
+  selectedCount: number;
+  totalCount: number;
+  options: ProjectionDropdownOption[];
 }
 
 export interface RankingRowViewModel {

@@ -1,13 +1,13 @@
-<div class="if-page h-full overflow-y-auto transition-colors duration-200" (click)="addPopoverOpen = false">
+<div class="if-page h-full overflow-y-auto transition-colors duration-200" (click)="closeAllPopovers()">
 
   <!-- ── Top Bar: 3-Tab Navigation & Contextual Key ──────────────────────────── -->
   <div class="if-topbar sticky top-0 z-20">
-    <div class="w-full px-4 md:px-7 xl:px-10 flex flex-wrap items-center justify-between gap-3 py-3">
-      <div class="if-seg inline-flex p-1 rounded-xl gap-0.5" role="tablist" aria-label="Instruction following views">
+    <div class="w-full px-4 md:px-7 xl:px-10 flex flex-wrap items-center justify-between gap-3 py-2.5">
+      <div class="if-seg inline-flex p-0.5 rounded-[10px] gap-0.5" role="tablist" aria-label="Instruction following views">
         <button type="button"
                 role="tab"
                 [attr.aria-selected]="state.tab === 'matrix'"
-                class="if-tab px-3.5 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all"
+                class="if-tab px-3 py-1.5 rounded-lg text-[12.5px] font-medium whitespace-nowrap transition-all"
                 [class.active]="state.tab === 'matrix'"
                 (click)="setTab('matrix')">
           Benchmark Matrix
@@ -15,7 +15,7 @@
         <button type="button"
                 role="tab"
                 [attr.aria-selected]="state.tab === 'ranking'"
-                class="if-tab px-3.5 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all"
+                class="if-tab px-3 py-1.5 rounded-lg text-[12.5px] font-medium whitespace-nowrap transition-all"
                 [class.active]="state.tab === 'ranking'"
                 (click)="setTab('ranking')">
           On-Device Ranking
@@ -23,7 +23,7 @@
         <button type="button"
                 role="tab"
                 [attr.aria-selected]="state.tab === 'projections'"
-                class="if-tab px-3.5 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all"
+                class="if-tab px-3 py-1.5 rounded-lg text-[12.5px] font-medium whitespace-nowrap transition-all"
                 [class.active]="state.tab === 'projections'"
                 (click)="setTab('projections')">
           Progress &amp; Projections
@@ -31,19 +31,19 @@
       </div>
 
       @if (state.tab === 'ranking') {
-        <span class="text-xs if-ink-3">White bar tick = non-reasoning score</span>
+        <span class="text-[11.5px] if-ink-3">White bar tick = non-reasoning score</span>
       } @else if (state.tab === 'projections') {
-        <div class="inline-flex flex-wrap items-center gap-3.5 text-[11.5px] if-ink-2">
+        <div class="inline-flex flex-wrap items-center gap-3.5 text-[11px] if-ink-2">
           <span class="inline-flex items-center gap-1.5">
-            <span class="inline-block w-4 h-[2.5px] rounded-full" style="background: var(--if-local)"></span>
+            <span class="inline-block w-3.5 h-[2px] rounded-full" style="background: var(--if-local)"></span>
             Verified (2025–26)
           </span>
           <span class="inline-flex items-center gap-1.5">
-            <span class="inline-block w-4 border-t-[2.5px] border-dashed" style="border-color: var(--if-local)"></span>
+            <span class="inline-block w-3.5 border-t-[2px] border-dashed" style="border-color: var(--if-local)"></span>
             Projected (2027–29)
           </span>
           <span class="inline-flex items-center gap-1.5">
-            <span class="inline-block w-4 border-t-2 border-dashed" style="border-color: var(--if-target-line)"></span>
+            <span class="inline-block w-3.5 border-t-[1.5px] border-dashed" style="border-color: var(--if-target-line)"></span>
             Server Target
           </span>
         </div>
@@ -52,7 +52,7 @@
   </div>
 
   <!-- ── Main Content ────────────────────────────────────────────────────────── -->
-  <div class="w-full px-4 md:px-7 xl:px-10 py-6">
+  <div class="w-full px-4 md:px-7 xl:px-10 py-5">
     @if (loadError) {
       <div class="if-card rounded-2xl p-6 text-center">
         <p class="text-sm font-semibold if-ink m-0">Unable to load benchmark data.</p>
@@ -68,20 +68,20 @@
       <!-- TAB 1: FREE-ORDER CUSTOMIZABLE BENCHMARK MATRIX                     -->
       <!-- ════════════════════════════════════════════════════════════════════ -->
       @if (state.tab === 'matrix') {
-        <header class="flex flex-wrap items-end justify-between gap-3 mb-4">
+        <header class="flex flex-wrap items-end justify-between gap-3 mb-3.5">
           <div class="min-w-0">
-            <h1 class="text-[27px] font-extrabold tracking-tight if-ink m-0 mb-1">Instruction Following Benchmarks</h1>
-            <p class="text-[13.5px] if-ink-2 m-0">
-              Pick a preset or build your own table — select both the models and the benchmarks you want to compare.
+            <h1 class="text-[20px] font-semibold tracking-tight if-ink m-0 mb-0.5">Instruction Following Benchmarks</h1>
+            <p class="text-[12.5px] if-ink-2 m-0">
+              Select model families and benchmarks to compare. Drag columns to reorder.
             </p>
           </div>
 
-          <div class="if-subtle inline-flex items-center gap-2 py-1 pr-1.5 pl-3 rounded-xl max-w-full shrink-0">
-            <span class="font-mono text-[11px] if-ink-2 max-w-[260px] xl:max-w-[400px] truncate" [title]="shareableUrlPreview">
+          <div class="if-subtle inline-flex items-center gap-2 py-1 pr-1.5 pl-2.5 rounded-lg max-w-full shrink-0">
+            <span class="font-mono text-[10.5px] if-ink-2 max-w-[240px] xl:max-w-[380px] truncate" [title]="shareableUrlPreview">
               {{ shareableUrlPreview }}
             </span>
             <button type="button"
-                    class="if-card px-2.5 py-1 rounded-lg text-[11.5px] font-semibold if-ink cursor-pointer whitespace-nowrap"
+                    class="if-card px-2 py-0.5 rounded-md text-[11px] font-medium if-ink cursor-pointer whitespace-nowrap"
                     (click)="copyShareableLink()">
               @if (copiedLink) {
                 <i class="bi bi-check2"></i> Copied
@@ -93,15 +93,15 @@
         </header>
 
         <!-- Unified Model Families Bar (Multi-Select) -->
-        <div class="if-subtle rounded-[14px] px-4 py-3 mb-3.5">
-          <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="if-subtle rounded-xl px-3.5 py-2.5 mb-3">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
             <div class="flex items-center gap-2">
-              <span class="font-mono text-[10px] font-bold tracking-wider if-ink-3">MODEL FAMILIES</span>
-              <span class="font-mono text-[9.5px] if-ink-3 opacity-80">· MULTI-SELECT</span>
+              <span class="font-mono text-[9.5px] font-semibold tracking-wider if-ink-3">MODEL FAMILIES</span>
+              <span class="font-mono text-[9px] if-ink-3 opacity-80">· MULTI-SELECT</span>
             </div>
             @if (matrixModels.length > 0) {
               <button type="button"
-                      class="text-[11px] font-semibold if-ink-3 hover:if-ink bg-transparent border-0 p-0 cursor-pointer"
+                      class="text-[11px] font-medium if-ink-3 hover:if-ink bg-transparent border-0 p-0 cursor-pointer"
                       (click)="clearMatrixSelection()">
                 Clear all
               </button>
@@ -110,12 +110,12 @@
           <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Model families (multi-select)">
             @for (preset of modelFamilyPresets; track preset.id) {
               <button type="button"
-                      class="if-srv-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] text-[12px] font-semibold whitespace-nowrap transition-colors"
+                      class="if-srv-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-medium whitespace-nowrap transition-colors"
                       [class.active-family]="isPresetActive(preset.id)"
                       [attr.aria-pressed]="isPresetActive(preset.id)"
                       [title]="isPresetActive(preset.id) ? 'Remove ' + preset.label : 'Add ' + preset.label"
                       (click)="togglePreset(preset)">
-                <span class="text-[11px] leading-none" aria-hidden="true">{{ isPresetActive(preset.id) ? '✓' : '+' }}</span>
+                <span class="text-[10.5px] leading-none" aria-hidden="true">{{ isPresetActive(preset.id) ? '✓' : '+' }}</span>
                 <span>{{ preset.label }}</span>
               </button>
             }
@@ -123,20 +123,20 @@
         </div>
 
         <!-- Selectable Benchmark Rows Strip -->
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Select visible benchmark rows">
-            <span class="text-xs font-bold if-ink mr-0.5">Benchmarks:</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Select visible benchmark rows">
+            <span class="text-[11.5px] font-medium if-ink-2 mr-0.5">Benchmarks:</span>
             @for (toggle of benchmarkToggles; track toggle.key) {
               <button type="button"
-                      class="if-row-chip inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-[9px] text-[11.5px] font-semibold whitespace-nowrap transition-colors"
+                      class="if-row-chip inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-colors"
                       [class.active]="toggle.active"
                       [attr.aria-pressed]="toggle.active"
                       [disabled]="toggle.active && state.rows.length <= 1"
                       [title]="toggle.active && state.rows.length <= 1 ? 'At least one benchmark row must remain visible' : (toggle.active ? 'Hide ' + toggle.label : 'Show ' + toggle.label)"
                       (click)="toggleMatrixRow(toggle.key)">
-                <span class="text-[11px] leading-none" aria-hidden="true">{{ toggle.active ? '✓' : '+' }}</span>
+                <span class="text-[10.5px] leading-none" aria-hidden="true">{{ toggle.active ? '✓' : '+' }}</span>
                 <span>{{ toggle.label }}</span>
-                <span class="if-row-cov font-mono text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums">
+                <span class="if-row-cov font-mono text-[10px] font-normal px-1.5 py-px rounded tabular-nums">
                   {{ toggle.filledCount }}/{{ toggle.totalCount }}
                 </span>
               </button>
@@ -144,29 +144,29 @@
           </div>
 
           @if (isCustomMatrixSelection) {
-            <span class="if-pill-gap inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap">
+            <span class="if-pill-gap inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-medium whitespace-nowrap">
               Custom · {{ matrixModels.length }} models · {{ matrixRows.length }} rows
             </span>
           } @else if (activePresetCount > 1) {
-            <span class="if-pill-gap inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap">
+            <span class="if-pill-gap inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-medium whitespace-nowrap">
               {{ activePresetCount }} families · {{ matrixModels.length }} models
             </span>
           }
         </div>
 
-        <!-- Matrix Card -->
-        <div class="if-card rounded-2xl relative">
+        <!-- Matrix Card (compact fit to columns, expands cleanly up to full width) -->
+        <div class="if-card rounded-xl relative w-fit max-w-full">
           @if (matrixModels.length === 0) {
-            <div class="py-12 px-6 text-center">
-              <div class="if-pill-local w-10 h-10 rounded-xl inline-flex items-center justify-center mb-3">
-                <i class="bi bi-table text-lg"></i>
+            <div class="py-10 px-8 text-center min-w-[340px]">
+              <div class="if-pill-local w-9 h-9 rounded-lg inline-flex items-center justify-center mb-2.5">
+                <i class="bi bi-table text-base"></i>
               </div>
-              <p class="text-[15px] font-bold if-ink m-0">Select model families above to build your benchmark matrix</p>
-              <p class="text-xs if-ink-2 mt-1 mb-4 max-w-md mx-auto">
+              <p class="text-[14px] font-semibold if-ink m-0">Select model families above to build your matrix</p>
+              <p class="text-[12px] if-ink-2 mt-1 mb-3.5 max-w-md mx-auto">
                 Combine any model families above, or pick individual models directly.
               </p>
               <button type="button"
-                      class="if-srv-chip active-family inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-bold"
+                      class="if-srv-chip active-family inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium"
                       (click)="toggleAddPopover($event)">
                 <span>+ Add individual model</span>
               </button>
@@ -179,74 +179,74 @@
                     cdkDropListOrientation="horizontal"
                     [cdkDropListData]="state.cols"
                     (cdkDropListDropped)="dropMatrixColumn($event)">
-                  <th scope="col" class="if-sticky w-[196px] min-w-[188px] px-3.5 py-3 text-left align-bottom border-b" style="border-color: var(--if-border)">
-                    <div class="font-mono text-[10px] font-bold tracking-wider if-ink-3">BENCHMARK</div>
-                    <div class="text-[10.5px] font-medium if-ink-3 mt-0.5">Drag ⋮⋮ columns · × to hide row/col</div>
+                  <th scope="col" class="if-sticky w-[196px] min-w-[186px] px-3 py-2 text-left align-bottom border-b" style="border-color: var(--if-border)">
+                    <div class="font-mono text-[9.5px] font-semibold tracking-wider if-ink-3">BENCHMARK</div>
+                    <div class="text-[10px] font-normal if-ink-3 mt-0.5">Drag ⋮⋮ columns · × to hide</div>
                   </th>
 
                   @for (model of matrixModels; track model.id; let idx = $index; let last = $last) {
-                    <th scope="col" cdkDrag class="if-th-model px-1.5 pt-2.5 pb-3 text-center align-top">
-                      <div class="flex items-center justify-between gap-1 mb-2">
+                    <th scope="col" cdkDrag class="if-th-model px-1.5 pt-2 pb-2.5 text-center align-top">
+                      <div class="flex items-center justify-between gap-0.5 mb-1.5">
                         <span cdkDragHandle
-                              class="text-xs if-ink-3 cursor-grab px-1 py-0.5 rounded select-none hover:if-ink"
+                              class="text-[11px] if-ink-3 cursor-grab px-1 py-0.5 rounded select-none hover:if-ink"
                               title="Drag to reorder column"
                               aria-label="Drag to reorder column">⋮⋮</span>
 
-                        <div class="inline-flex items-center gap-0.5">
+                        <div class="inline-flex items-center">
                           <button type="button"
-                                  class="if-icon-btn if-move w-5 h-5 rounded text-[13px] font-semibold inline-flex items-center justify-center leading-none"
+                                  class="if-icon-btn if-move w-4 h-4 rounded text-[12px] font-medium inline-flex items-center justify-center leading-none"
                                   [disabled]="idx === 0"
                                   (click)="moveMatrixColumn(idx, -1)"
                                   [attr.aria-label]="'Move ' + model.name + ' left'"
                                   title="Move left">‹</button>
                           <button type="button"
-                                  class="if-icon-btn if-move w-5 h-5 rounded text-[13px] font-semibold inline-flex items-center justify-center leading-none"
+                                  class="if-icon-btn if-move w-4 h-4 rounded text-[12px] font-medium inline-flex items-center justify-center leading-none"
                                   [disabled]="last"
                                   (click)="moveMatrixColumn(idx, 1)"
                                   [attr.aria-label]="'Move ' + model.name + ' right'"
                                   title="Move right">›</button>
                           <button type="button"
-                                  class="if-icon-btn w-5 h-5 rounded text-[13px] font-semibold inline-flex items-center justify-center leading-none"
+                                  class="if-icon-btn w-4 h-4 rounded text-[12px] font-medium inline-flex items-center justify-center leading-none"
                                   (click)="removeMatrixColumn(model.id)"
                                   [attr.aria-label]="'Remove ' + model.name"
                                   title="Remove column">×</button>
                         </div>
                       </div>
 
-                      <div class="text-[13px] font-extrabold leading-tight tracking-tight"
+                      <div class="text-[12px] font-semibold leading-snug tracking-tight"
                            [class.if-local]="model.family === 'gemma-4'"
                            [class.if-ink]="model.family !== 'gemma-4'">
                         {{ model.name }}
                       </div>
-                      <div class="text-[11px] font-medium if-ink-3 mt-1">{{ model.provider }}</div>
+                      <div class="text-[10px] font-normal if-ink-3 mt-0.5">{{ model.provider }}</div>
                     </th>
                   }
 
                   <!-- Inline + Add Column -->
-                  <th scope="col" class="if-add-col w-[68px] min-w-[68px] px-2 pt-2.5 pb-3 align-middle text-center border-b" style="border-bottom-color: var(--if-border)">
+                  <th scope="col" class="if-add-col w-[54px] min-w-[54px] px-1.5 py-2 align-middle text-center border-b" style="border-bottom-color: var(--if-border)">
                     <button type="button"
-                            class="if-add-btn inline-flex flex-col items-center justify-center gap-1 w-[52px] h-[54px] rounded-xl transition-colors"
+                            class="if-add-btn inline-flex flex-col items-center justify-center gap-0.5 w-[42px] h-[44px] rounded-lg transition-colors"
                             [attr.aria-expanded]="addPopoverOpen"
                             aria-haspopup="listbox"
                             (click)="toggleAddPopover($event)">
-                      <span class="if-srv-chip active w-[20px] h-[20px] rounded-full text-sm font-bold inline-flex items-center justify-center leading-none">+</span>
-                      <span class="text-[10.5px] font-bold">Add</span>
+                      <span class="text-xs font-semibold leading-none">+</span>
+                      <span class="text-[9.5px] font-medium">Add</span>
                     </button>
                   </th>
                 </tr>
 
                 <!-- Metadata Rows: Parameters & Released -->
                 <tr class="if-meta-row">
-                  <th scope="row" class="if-sticky pl-4 pr-2.5 py-1.5 text-left font-mono text-[10px] font-bold tracking-wider">PARAMETERS</th>
+                  <th scope="row" class="if-sticky pl-3 pr-2 py-1 text-left font-mono text-[9.5px] font-semibold tracking-wider">PARAMETERS</th>
                   @for (model of matrixModels; track model.id) {
-                    <td class="px-2.5 py-1.5 text-center text-[11px] font-medium">{{ model.paramsShort }}</td>
+                    <td class="px-1.5 py-1 text-center text-[10.5px] font-normal whitespace-nowrap">{{ model.paramsShort }}</td>
                   }
                   <td class="if-add-col !bg-transparent"></td>
                 </tr>
                 <tr class="if-meta-row">
-                  <th scope="row" class="if-sticky pl-4 pr-2.5 py-1.5 text-left font-mono text-[10px] font-bold tracking-wider">RELEASED</th>
+                  <th scope="row" class="if-sticky pl-3 pr-2 py-1 text-left font-mono text-[9.5px] font-semibold tracking-wider">RELEASED</th>
                   @for (model of matrixModels; track model.id) {
-                    <td class="px-2.5 py-1.5 text-center text-[11px] font-medium">{{ model.releasedLabel }}</td>
+                    <td class="px-1.5 py-1 text-center text-[10.5px] font-normal whitespace-nowrap">{{ model.releasedLabel }}</td>
                   }
                   <td class="if-add-col !bg-transparent"></td>
                 </tr>
@@ -255,38 +255,30 @@
               <tbody>
                 @for (row of matrixRows; track row.meta.key) {
                   <tr class="if-bench-row">
-                    <th scope="row" class="if-sticky px-4 py-3.5 text-left align-middle font-normal">
+                    <th scope="row" class="if-sticky px-3 py-2.5 text-left align-middle font-normal">
                       <div class="flex items-start justify-between gap-2">
-                        <div class="text-[13.5px] font-bold if-ink leading-snug">{{ row.meta.title }}</div>
+                        <div class="text-[12.5px] font-semibold if-ink leading-snug">{{ row.meta.title }}</div>
                         <button type="button"
-                                class="if-row-hide if-icon-btn w-5 h-5 rounded text-[12px] font-semibold inline-flex items-center justify-center leading-none shrink-0"
+                                class="if-row-hide if-icon-btn w-4 h-4 rounded text-[11px] font-medium inline-flex items-center justify-center leading-none shrink-0"
                                 [disabled]="matrixRows.length <= 1"
                                 (click)="removeMatrixRow(row.meta.key)"
                                 [attr.aria-label]="'Hide ' + row.meta.title + ' row'"
                                 [title]="matrixRows.length <= 1 ? 'At least one benchmark row must remain visible' : 'Hide benchmark row'">×</button>
                       </div>
-                      <div class="text-[11px] if-ink-2 mt-0.5 leading-snug">{{ row.meta.description }}</div>
-                      <div class="font-mono text-[10px] if-ink-3 mt-1">{{ row.meta.source }}</div>
+                      <div class="text-[10.5px] if-ink-2 mt-0.5 leading-snug">{{ row.meta.description }}</div>
+                      <div class="font-mono text-[9.5px] if-ink-3 mt-0.5">{{ row.meta.source }}</div>
                     </th>
 
                     @for (cell of row.cells; track cell.modelId) {
-                      <td class="px-2 py-3 text-center align-middle">
+                      <td class="px-2 py-2.5 text-center align-middle whitespace-nowrap">
                         @if (cell.value === null) {
-                          <span class="if-ink-3 opacity-60 text-[13px]">—</span>
+                          <span class="if-ink-3 opacity-50 text-[12px]">—</span>
                         } @else if (cell.isWinner) {
-                          <span class="if-pill-win inline-flex flex-col items-center px-2.5 py-1.5 rounded-[10px] min-w-[72px] tabular-nums">
-                            <span class="text-[14.5px] font-extrabold leading-none">{{ cell.formatted }}</span>
-                            <span class="text-[8.5px] font-extrabold tracking-wide mt-0.5">
-                              {{ row.meta.isDelta ? '★ MAX GAIN' : '★ WINNER' }}
-                            </span>
-                          </span>
-                        } @else if (cell.isLocalBest) {
-                          <span class="if-pill-local inline-flex flex-col items-center px-2.5 py-1.5 rounded-[10px] min-w-[72px] tabular-nums">
-                            <span class="text-[14px] font-extrabold leading-none">{{ cell.formatted }}</span>
-                            <span class="text-[8.5px] font-extrabold tracking-wide mt-0.5">LOCAL #1</span>
+                          <span class="if-pill-win inline-block px-2 py-0.5 rounded-md text-[12.5px] font-bold tabular-nums">
+                            {{ cell.formatted }}
                           </span>
                         } @else {
-                          <span class="text-[14px] font-bold tabular-nums"
+                          <span class="text-[12.5px] font-normal tabular-nums"
                                 [class.if-win]="row.meta.isDelta"
                                 [class.if-ink]="!row.meta.isDelta">
                             {{ cell.formatted }}
@@ -350,19 +342,19 @@
       <!-- TAB 2: ON-DEVICE RANKING                                            -->
       <!-- ════════════════════════════════════════════════════════════════════ -->
       @if (state.tab === 'ranking') {
-        <header class="mb-4">
-          <h1 class="text-[27px] font-extrabold tracking-tight if-ink m-0 mb-1">On-Device Ranking</h1>
-          <p class="text-[13.5px] if-ink-2 m-0">
+        <header class="mb-3.5">
+          <h1 class="text-[20px] font-semibold tracking-tight if-ink m-0 mb-0.5">On-Device Ranking</h1>
+          <p class="text-[12.5px] if-ink-2 m-0">
             Pick a benchmark and a server target line to see how local models stack up.
           </p>
         </header>
 
         <!-- Calm Slate Target Server Picker -->
-        <div class="if-subtle rounded-[14px] px-3.5 py-2.5 mb-3.5 flex items-center gap-2 flex-wrap">
-          <span class="text-[11.5px] font-bold if-ink mr-0.5">Target line:</span>
+        <div class="if-subtle rounded-xl px-3.5 py-2 mb-3 flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] font-medium if-ink-2 mr-0.5">Target line:</span>
           @for (target of availableRankingTargets; track target.id) {
             <button type="button"
-                    class="if-srv-chip inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold whitespace-nowrap transition-colors"
+                    class="if-srv-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-colors"
                     [class.active]="activeRankingTarget?.id === target.id"
                     [class.est]="target.estimated"
                     (click)="setRankingTarget(target.id)">
@@ -371,35 +363,35 @@
               }
               <span>{{ target.name }} · {{ target.estimated ? '~' + (target.score | number:'1.0-0') : (target.score | number:'1.1-1') }}%</span>
               @if (target.estimated) {
-                <span class="if-pill-est text-[9px] font-bold px-1 py-px rounded">EST</span>
+                <span class="if-pill-est text-[9px] font-semibold px-1 py-px rounded">EST</span>
               }
             </button>
           }
         </div>
 
         <!-- Prominent Inline Benchmark Picker + Family Spotlight -->
-        <div class="flex flex-wrap items-center justify-between gap-3.5 mb-3.5">
-          <div class="inline-flex flex-wrap gap-2" role="group" aria-label="Select benchmark">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="inline-flex flex-wrap gap-1.5" role="group" aria-label="Select benchmark">
             @for (b of rankingBenchmarks; track b.key) {
               <button type="button"
-                      class="if-bcard inline-flex items-center gap-2 px-3.5 py-2 rounded-[11px] transition-colors"
+                      class="if-bcard inline-flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors"
                       [class.active]="state.rankingBenchmark === b.key"
                       (click)="setRankingBenchmark(b.key)">
-                <span class="if-bcard-dot w-2 h-2 rounded-full" aria-hidden="true"></span>
+                <span class="if-bcard-dot w-1.5 h-1.5 rounded-full" aria-hidden="true"></span>
                 <div class="text-left">
-                  <div class="text-[12.5px] font-extrabold leading-tight">{{ b.title }}</div>
-                  <div class="text-[10.5px] opacity-80 mt-0.5">{{ b.subtitle }}</div>
+                  <div class="text-[12px] font-semibold leading-tight">{{ b.title }}</div>
+                  <div class="text-[10px] opacity-80 mt-0.5">{{ b.subtitle }}</div>
                 </div>
               </button>
             }
           </div>
 
           <div class="flex items-center gap-2">
-            <span class="text-xs font-semibold if-ink-3">Spotlight:</span>
-            <div class="if-seg inline-flex p-1 rounded-xl gap-0.5">
+            <span class="text-[11.5px] font-medium if-ink-3">Spotlight:</span>
+            <div class="if-seg inline-flex p-0.5 rounded-lg gap-0.5">
               @for (opt of spotlightOptions; track opt.key) {
                 <button type="button"
-                        class="if-tab px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap"
+                        class="if-tab px-2.5 py-1 rounded-md text-[11.5px] font-medium whitespace-nowrap"
                         [class.active]="state.spotlight === opt.key"
                         [class.is-local]="state.spotlight === opt.key"
                         (click)="setSpotlight(opt.key)">
@@ -411,13 +403,13 @@
         </div>
 
         <!-- Ranking SVG Card -->
-        <div class="if-card rounded-2xl p-5">
+        <div class="if-card rounded-xl p-4">
           @if (rankingRows.length === 0) {
             <p class="text-sm if-ink-3 text-center py-8 m-0">No verified local models for this benchmark.</p>
           } @else {
             <div class="overflow-x-auto">
               <svg [attr.viewBox]="'0 0 1000 ' + rankingChartHeight"
-                   class="w-full min-w-[760px] block"
+                   class="w-full max-w-[1160px] min-w-[760px] block"
                    role="img"
                    [attr.aria-label]="'On-device model ranking for ' + rankingScoreHeader">
 
@@ -515,19 +507,19 @@
       <!-- TAB 3: PROGRESS & PROJECTIONS (PER-MODEL + HORIZONTAL ARROW CHART)  -->
       <!-- ════════════════════════════════════════════════════════════════════ -->
       @if (state.tab === 'projections') {
-        <header class="mb-4">
-          <h1 class="text-[27px] font-extrabold tracking-tight if-ink m-0 mb-1">Progress &amp; Projections</h1>
-          <p class="text-[13.5px] if-ink-2 m-0">
-            Select the models you want to compare below to inspect one-year verified gains and 2029 projections against any server target.
+        <header class="mb-3.5">
+          <h1 class="text-[20px] font-semibold tracking-tight if-ink m-0 mb-0.5">Progress &amp; Projections</h1>
+          <p class="text-[12.5px] if-ink-2 m-0">
+            Expand a family dropdown below to select models and compare verified gains and 2029 projections against any server target.
           </p>
         </header>
 
         <!-- Calm Slate Target Server Picker -->
-        <div class="if-subtle rounded-[14px] px-3.5 py-2.5 mb-3.5 flex items-center gap-2 flex-wrap">
-          <span class="text-[11.5px] font-bold if-ink mr-0.5">Target server:</span>
+        <div class="if-subtle rounded-xl px-3.5 py-2 mb-3 flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] font-medium if-ink-2 mr-0.5">Target server:</span>
           @for (target of availableProjectionTargets; track target.id) {
             <button type="button"
-                    class="if-srv-chip inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold whitespace-nowrap transition-colors"
+                    class="if-srv-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-colors"
                     [class.active]="activeProjectionTarget?.id === target.id"
                     [class.est]="target.estimated"
                     (click)="setProjectionTarget(target.id)">
@@ -536,49 +528,49 @@
               }
               <span>{{ target.name }} · {{ target.estimated ? '~' + (target.score | number:'1.0-0') : (target.score | number:'1.1-1') }}%</span>
               @if (target.estimated) {
-                <span class="if-pill-est text-[9px] font-bold px-1 py-px rounded">EST</span>
+                <span class="if-pill-est text-[9px] font-semibold px-1 py-px rounded">EST</span>
               }
             </button>
           }
         </div>
 
         <!-- Inline Benchmark + Forecast Pace Controls -->
-        <div class="flex flex-wrap items-center justify-between gap-3.5 mb-4">
-          <div class="inline-flex flex-wrap gap-2" role="group" aria-label="Select projection benchmark">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="inline-flex flex-wrap gap-1.5" role="group" aria-label="Select projection benchmark">
             <button type="button"
-                    class="if-bcard inline-flex items-center gap-2 px-3.5 py-2 rounded-[11px] transition-colors"
+                    class="if-bcard inline-flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors"
                     [class.active]="state.projectionBenchmark === 'ifbench'"
                     (click)="setProjectionBenchmark('ifbench')">
-              <span class="if-bcard-dot w-2 h-2 rounded-full" aria-hidden="true"></span>
+              <span class="if-bcard-dot w-1.5 h-1.5 rounded-full" aria-hidden="true"></span>
               <div class="text-left">
-                <div class="text-[12.5px] font-extrabold leading-tight">IFBench</div>
-                <div class="text-[10.5px] opacity-80 mt-0.5">58 unseen rules · 2025→2029</div>
+                <div class="text-[12px] font-semibold leading-tight">IFBench</div>
+                <div class="text-[10px] opacity-80 mt-0.5">58 unseen rules · 2025→2029</div>
               </div>
             </button>
             <button type="button"
-                    class="if-bcard inline-flex items-center gap-2 px-3.5 py-2 rounded-[11px] transition-colors"
+                    class="if-bcard inline-flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors"
                     [class.active]="state.projectionBenchmark === 'multichallenge'"
                     (click)="setProjectionBenchmark('multichallenge')">
-              <span class="if-bcard-dot w-2 h-2 rounded-full" aria-hidden="true"></span>
+              <span class="if-bcard-dot w-1.5 h-1.5 rounded-full" aria-hidden="true"></span>
               <div class="text-left">
-                <div class="text-[12.5px] font-extrabold leading-tight">MultiChallenge</div>
-                <div class="text-[10.5px] opacity-80 mt-0.5">Multi-turn · Gemini 4 verified</div>
+                <div class="text-[12px] font-semibold leading-tight">MultiChallenge</div>
+                <div class="text-[10px] opacity-80 mt-0.5">Multi-turn · Gemini 4 verified</div>
               </div>
             </button>
           </div>
 
           @if (state.projectionBenchmark === 'ifbench') {
             <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold if-ink-3">Forecast pace:</span>
-              <div class="if-seg inline-flex p-1 rounded-xl gap-0.5">
+              <span class="text-[11.5px] font-medium if-ink-3">Forecast pace:</span>
+              <div class="if-seg inline-flex p-0.5 rounded-lg gap-0.5">
                 <button type="button"
-                        class="if-tab px-3 py-1 rounded-lg text-xs font-semibold"
+                        class="if-tab px-2.5 py-1 rounded-md text-[11.5px] font-medium"
                         [class.active]="state.pace === 'conservative'"
                         (click)="setPace('conservative')">
                   Conservative
                 </button>
                 <button type="button"
-                        class="if-tab px-3 py-1 rounded-lg text-xs font-semibold"
+                        class="if-tab px-2.5 py-1 rounded-md text-[11.5px] font-medium"
                         [class.active]="state.pace === 'moderate'"
                         (click)="setPace('moderate')">
                   Moderate
@@ -588,88 +580,138 @@
           }
         </div>
 
-        @if (state.projectionBenchmark === 'ifbench') {
-          <!-- TOP MODEL SELECTOR BAR (IFBENCH LINEAGES) -->
-          <div class="if-subtle rounded-[14px] px-4 py-3 mb-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2">
-                <span class="font-mono text-[10px] font-bold tracking-wider if-ink-3">SELECT MODELS TO SHOW</span>
-                <span class="if-pill-gap font-mono text-[10px] font-bold px-2 py-0.5 rounded-md tabular-nums">
-                  {{ state.trackedLineages.length }}/{{ allLineageOptions.length }} selected
-                </span>
-              </div>
+        <!-- SMART PER-FAMILY DROPDOWN MODEL PICKER (IFBENCH & MULTICHALLENGE) -->
+        <div class="if-subtle rounded-xl px-3.5 py-2.5 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-medium if-ink-2 mr-0.5">Models:</span>
 
-              <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                <button type="button" class="if-ink-2 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectLineageGroup('gemma-4')">Gemma 4 (5)</button>
-                <span class="if-ink-3" aria-hidden="true">·</span>
-                <button type="button" class="if-ink-2 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectLineageGroup('qwen')">Qwen (4)</button>
-                <span class="if-ink-3" aria-hidden="true">·</span>
-                <button type="button" class="if-ink-2 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectLineageGroup('all')">Select all</button>
-                @if (state.trackedLineages.length > 0) {
-                  <span class="if-ink-3" aria-hidden="true">·</span>
-                  <button type="button" class="if-ink-3 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectLineageGroup('clear')">Clear</button>
-                }
-              </div>
-            </div>
+              @for (group of projectionFamilyDropdowns; track group.familyId) {
+                <div class="relative">
+                  <button type="button"
+                          class="if-srv-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-medium whitespace-nowrap transition-colors"
+                          [class.active-family]="group.selectedCount > 0"
+                          [attr.aria-expanded]="openFamilyDropdownId === group.familyId"
+                          aria-haspopup="listbox"
+                          (click)="toggleFamilyDropdown(group.familyId, $event)">
+                    <span>{{ group.label }}</span>
+                    @if (group.selectedCount > 0) {
+                      <span class="font-mono text-[10px] opacity-85 tabular-nums">{{ group.selectedCount }}/{{ group.totalCount }}</span>
+                    } @else {
+                      <span class="font-mono text-[10px] if-ink-3 tabular-nums">{{ group.totalCount }}</span>
+                    }
+                    <i class="bi bi-chevron-down text-[9.5px] opacity-70" aria-hidden="true"></i>
+                  </button>
 
-            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Select models for progress and projections">
-              @for (opt of allLineageOptions; track opt.lineage.id) {
-                <button type="button"
-                        class="if-row-chip inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-[9px] text-[11.5px] font-semibold whitespace-nowrap transition-colors"
-                        [class.active]="opt.active"
-                        [attr.aria-pressed]="opt.active"
-                        (click)="toggleTrackedLineage(opt.lineage.id)">
-                  <span class="text-[11px] leading-none" aria-hidden="true">{{ opt.active ? '✓' : '+' }}</span>
-                  <span>{{ opt.lineage.title }}</span>
-                  <span class="if-row-cov font-mono text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums">
-                    {{ opt.latestScore | number:'1.1-1' }}%
-                  </span>
-                </button>
+                  @if (openFamilyDropdownId === group.familyId) {
+                    <div class="if-popover absolute left-0 top-[calc(100%+6px)] z-30 w-[268px] rounded-xl p-2"
+                         role="dialog"
+                         [attr.aria-label]="group.label + ' models'"
+                         (click)="$event.stopPropagation()">
+                      <div class="flex items-center justify-between px-2 pb-1.5 mb-1 border-b" style="border-color: var(--if-border-soft)">
+                        <span class="font-mono text-[9.5px] font-semibold tracking-wider if-ink-3">{{ group.label.toUpperCase() }}</span>
+                        <div class="flex items-center gap-2 text-[10.5px] font-medium">
+                          <button type="button" class="if-local bg-transparent border-0 p-0 cursor-pointer" (click)="selectProjectionFamily(group.familyId, true)">All</button>
+                          @if (group.selectedCount > 0) {
+                            <span class="if-ink-3" aria-hidden="true">·</span>
+                            <button type="button" class="if-ink-3 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectProjectionFamily(group.familyId, false)">None</button>
+                          }
+                        </div>
+                      </div>
+
+                      <div class="max-h-[260px] overflow-y-auto flex flex-col gap-0.5" role="listbox" aria-multiselectable="true">
+                        @for (opt of group.options; track opt.id) {
+                          <button type="button"
+                                  role="option"
+                                  [attr.aria-selected]="opt.active"
+                                  class="if-pop-opt w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg transition-colors text-left"
+                                  (click)="toggleProjectionModel(opt.id)">
+                            <div class="flex items-center gap-2 min-w-0">
+                              <span class="if-chk w-3.5 h-3.5 rounded text-[9.5px] inline-flex items-center justify-center shrink-0 leading-none"
+                                    [class.checked]="opt.active"
+                                    aria-hidden="true">✓</span>
+                              <div class="min-w-0">
+                                <div class="text-[12px] font-medium if-ink truncate">{{ opt.title }}</div>
+                                <div class="text-[10px] if-ink-3 truncate">{{ opt.meta }}</div>
+                              </div>
+                            </div>
+                            <span class="font-mono text-[11px] font-normal if-ink-2 tabular-nums whitespace-nowrap">{{ opt.score | number:'1.1-1' }}%</span>
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
               }
             </div>
+
+            @if (selectedProjectionChips.length > 0) {
+              <button type="button"
+                      class="text-[11px] font-medium if-ink-3 hover:if-ink bg-transparent border-0 p-0 cursor-pointer"
+                      (click)="clearProjectionSelection()">
+                Clear all ({{ selectedProjectionChips.length }})
+              </button>
+            }
           </div>
 
+          @if (selectedProjectionChips.length > 0) {
+            <div class="flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t" style="border-color: var(--if-border-soft)">
+              @for (chip of selectedProjectionChips; track chip.id) {
+                <span class="if-pill-local inline-flex items-center gap-1.5 pl-2 pr-1 py-0.5 rounded-md text-[11px] font-medium">
+                  <span>{{ chip.label }}</span>
+                  <span class="font-mono text-[10px] opacity-75 tabular-nums">{{ chip.score | number:'1.1-1' }}%</span>
+                  <button type="button"
+                          class="if-icon-btn w-4 h-4 rounded text-[11px] inline-flex items-center justify-center leading-none"
+                          (click)="toggleProjectionModel(chip.id)"
+                          [attr.aria-label]="'Remove ' + chip.label">×</button>
+                </span>
+              }
+            </div>
+          }
+        </div>
+
+        @if (state.projectionBenchmark === 'ifbench') {
           @if (forecastCards.length === 0) {
-            <div class="if-card rounded-2xl py-12 px-6 text-center">
-              <div class="if-pill-local w-10 h-10 rounded-xl inline-flex items-center justify-center mb-3">
-                <i class="bi bi-graph-up-arrow text-lg"></i>
+            <div class="if-card rounded-xl py-10 px-6 text-center">
+              <div class="if-pill-local w-9 h-9 rounded-lg inline-flex items-center justify-center mb-2.5">
+                <i class="bi bi-graph-up-arrow text-base"></i>
               </div>
-              <p class="text-[15.5px] font-bold if-ink m-0">Select models above to view progress &amp; 2029 projections</p>
-              <p class="text-xs if-ink-2 mt-1.5 mb-5 max-w-lg mx-auto leading-relaxed">
-                Pick any combination of local models from the selector above to compare their verified 2025 → 2026 IFBench leap and 2029 catch-up trajectories against <strong class="if-ink">{{ activeProjectionTarget?.name }}</strong>.
+              <p class="text-[14px] font-semibold if-ink m-0">Select models from the family dropdowns above</p>
+              <p class="text-[12px] if-ink-2 mt-1 mb-4 max-w-lg mx-auto leading-relaxed">
+                Pick any models across Gemma 4, Qwen, Gemini, or Claude to compare verified 2025 → 2026 IFBench progress and 2029 projections against <strong class="if-ink font-medium">{{ activeProjectionTarget?.name }}</strong>.
               </p>
-              <div class="flex flex-wrap items-center justify-center gap-2">
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
                 <button type="button"
-                        class="if-srv-chip active-family inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-bold"
+                        class="if-srv-chip active-family inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium"
                         (click)="selectLineageGroup('gemma-4')">
-                  Compare Gemma 4 lineup (5)
+                  Gemma 4 lineup (5)
                 </button>
                 <button type="button"
-                        class="if-srv-chip inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-semibold"
+                        class="if-srv-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium"
                         (click)="selectLineageGroup('flagships')">
-                  Compare Flagships (3)
+                  Local flagships (3)
                 </button>
                 <button type="button"
-                        class="if-srv-chip inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-semibold"
+                        class="if-srv-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium"
                         (click)="selectLineageGroup('all')">
-                  Show all {{ allLineageOptions.length }} models
+                  Show all ({{ allLineageOptions.length }})
                 </button>
               </div>
             </div>
           } @else {
           <!-- SECTION 1: SHARED-SCALE 1-YEAR MEASURED PROGRESS ARROW CHART -->
-          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
-            <div class="text-[14.5px] font-bold if-ink flex items-center gap-2">
-              <span class="if-seg inline-flex items-center justify-center w-5 h-5 rounded-md text-[11px] font-extrabold if-ink-2">1</span>
+          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+            <div class="text-[13px] font-semibold if-ink flex items-center gap-2">
+              <span class="if-seg inline-flex items-center justify-center w-4 h-4 rounded text-[10px] font-semibold if-ink-2">1</span>
               One Year of Measured Progress (2025 → 2026)
             </div>
-            <span class="font-mono text-[11px] if-ink-3">Shared 0–100% scale · Mirrors your selected models above</span>
+            <span class="font-mono text-[10.5px] if-ink-3">Shared 0–100% scale · Mirrors your selected models above</span>
           </div>
 
-          <div class="if-card rounded-2xl px-5 pt-4 pb-2.5 mb-6">
+          <div class="if-card rounded-xl px-4 pt-3.5 pb-2 mb-5">
             <div class="overflow-x-auto">
               <svg [attr.viewBox]="'0 0 ' + dumbbellBox.width + ' ' + dumbbellHeight"
-                   class="w-full min-w-[740px] block"
+                   class="w-full max-w-[1060px] min-w-[720px] block"
                    role="img"
                    aria-label="One year of measured progress from 2025 to 2026 on IFBench">
                 <defs>
@@ -739,31 +781,31 @@
             </div>
           </div>
 
-          <!-- SECTION 2: PER-MODEL 2029 FORECAST CARDS + ADD MODEL SLOT -->
-          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
-            <div class="text-[14.5px] font-bold if-ink flex items-center gap-2">
-              <span class="if-seg inline-flex items-center justify-center w-5 h-5 rounded-md text-[11px] font-extrabold if-ink-2">2</span>
+          <!-- SECTION 2: PER-MODEL 2029 FORECAST CARDS -->
+          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+            <div class="text-[13px] font-semibold if-ink flex items-center gap-2">
+              <span class="if-seg inline-flex items-center justify-center w-4 h-4 rounded text-[10px] font-semibold if-ink-2">2</span>
               2029 Forecast by Model
             </div>
-            <span class="text-[11px] if-ink-3">Add or remove individual models · Shaded blue cone = Conservative to Moderate range</span>
+            <span class="text-[10.5px] if-ink-3">Shaded blue cone = Conservative to Moderate range</span>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3.5">
+          <div class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3">
             @for (card of forecastCards; track card.lineage.id) {
-              <div class="if-card rounded-2xl px-4.5 pt-4 pb-3.5 flex flex-col">
-                <div class="flex items-start justify-between gap-2.5 mb-2">
+              <div class="if-card rounded-xl px-4 pt-3.5 pb-3 flex flex-col">
+                <div class="flex items-start justify-between gap-2 mb-1.5">
                   <div class="min-w-0">
-                    <div class="text-[15.5px] font-extrabold tracking-tight if-ink">{{ card.lineage.title }}</div>
-                    <div class="text-[11px] if-ink-3 mt-0.5">{{ card.lineage.subtitle }}</div>
+                    <div class="text-[13.5px] font-semibold tracking-tight if-ink">{{ card.lineage.title }}</div>
+                    <div class="text-[10.5px] if-ink-3 mt-0.5">{{ card.lineage.subtitle }}</div>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap leading-none"
+                    <span class="text-[10.5px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap leading-none"
                           [class.if-pill-win]="card.verdictHit"
                           [class.if-pill-gap]="!card.verdictHit">
                       {{ card.verdictText }}
                     </span>
                     <button type="button"
-                            class="if-icon-btn w-[22px] h-[22px] rounded-md text-[13px] font-semibold inline-flex items-center justify-center leading-none"
+                            class="if-icon-btn w-5 h-5 rounded text-[12px] font-medium inline-flex items-center justify-center leading-none"
                             (click)="removeTrackedLineage(card.lineage.id)"
                             [attr.aria-label]="'Remove ' + card.lineage.title + ' forecast'"
                             title="Remove model">×</button>
@@ -857,144 +899,104 @@
                   <div class="text-[11px] if-ink-2 text-center py-1">{{ hoveredForecastInfo?.text }}</div>
                 }
 
-                <div class="if-bdr-top grid grid-cols-3 mt-1.5 pt-2.5 text-center">
+                <div class="if-bdr-top grid grid-cols-3 mt-1.5 pt-2 text-center">
                   <div>
-                    <div class="text-[10px] font-semibold if-ink-3 uppercase tracking-wider">2025</div>
-                    <div class="text-[13.5px] font-bold if-ink-2 mt-0.5 tabular-nums">{{ card.startScore | number:'1.1-1' }}%</div>
+                    <div class="text-[9.5px] font-medium if-ink-3 uppercase tracking-wider">2025</div>
+                    <div class="text-[12.5px] font-normal if-ink-2 mt-0.5 tabular-nums">{{ card.startScore | number:'1.1-1' }}%</div>
                   </div>
                   <div>
-                    <div class="text-[10px] font-semibold if-ink-3 uppercase tracking-wider">2026 (Now)</div>
-                    <div class="text-[13.5px] font-extrabold if-local mt-0.5 tabular-nums">{{ card.nowScore | number:'1.1-1' }}%</div>
+                    <div class="text-[9.5px] font-medium if-ink-3 uppercase tracking-wider">2026 (Now)</div>
+                    <div class="text-[12.5px] font-semibold if-local mt-0.5 tabular-nums">{{ card.nowScore | number:'1.1-1' }}%</div>
                   </div>
                   <div>
-                    <div class="text-[10px] font-semibold if-ink-3 uppercase tracking-wider">2029 Est</div>
-                    <div class="text-[13.5px] font-extrabold if-ink mt-0.5 tabular-nums">{{ card.endScore | number:'1.1-1' }}%</div>
+                    <div class="text-[9.5px] font-medium if-ink-3 uppercase tracking-wider">2029 Est</div>
+                    <div class="text-[12.5px] font-semibold if-ink mt-0.5 tabular-nums">{{ card.endScore | number:'1.1-1' }}%</div>
                   </div>
                 </div>
               </div>
             }
           </div>
 
-          <div class="if-subtle rounded-xl px-4 py-2.5 mt-4 text-[11.5px] leading-relaxed if-ink-2">
-            <strong class="if-ink">Scenario methodology (not a 2-point regression):</strong> Much of the 2025→2026 jump came from the one-time addition of Thinking Mode (e.g., +22.1 pts on Gemma 4 31B). Forward 2027–2029 trajectories therefore anchor at each model's latest verified IFBench score and apply empirically calibrated post-RLVR bounded-logit rates (92% ceiling): <strong class="if-ink">Conservative (0.35/yr)</strong> matches Cloud post-RLVR progress (Claude Opus 4.5→Fable 5.2, o3→GPT-5.2) and <strong class="if-ink">Moderate (0.65/yr)</strong> matches Local post-RLVR progress (Qwen3.5→Qwen3.8 27B). Standalone AA IFBench runs for Gemini 4 are not published yet; switch to <strong class="if-ink">MultiChallenge</strong> for exact verified Gemini 4 scores (Carbon 85.9%, Hydrogen 80.6%, Argon 78.7%).
+          <div class="if-subtle rounded-xl px-3.5 py-2 mt-3.5 text-[11px] leading-relaxed if-ink-2">
+            <strong class="if-ink font-semibold">Scenario methodology (not a 2-point regression):</strong> Much of the 2025→2026 jump came from the one-time addition of Thinking Mode (e.g., +22.1 pts on Gemma 4 31B). Forward 2027–2029 trajectories therefore anchor at each model's latest verified IFBench score and apply empirically calibrated post-RLVR bounded-logit rates (92% ceiling): <strong class="if-ink font-semibold">Conservative (0.35/yr)</strong> matches Cloud post-RLVR progress (Claude Opus 4.5→Fable 5.2, o3→GPT-5.2) and <strong class="if-ink font-semibold">Moderate (0.65/yr)</strong> matches Local post-RLVR progress (Qwen3.5→Qwen3.8 27B). Standalone AA IFBench runs for Gemini 4 are not published yet; switch to <strong class="if-ink font-semibold">MultiChallenge</strong> for exact verified Gemini 4 scores (Carbon 85.9%, Hydrogen 80.6%, Argon 78.7%).
           </div>
           }
         } @else {
-          <!-- TOP MODEL SELECTOR BAR (MULTICHALLENGE) -->
-          <div class="if-subtle rounded-[14px] px-4 py-3 mb-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2">
-                <span class="font-mono text-[10px] font-bold tracking-wider if-ink-3">SELECT MODELS TO SHOW</span>
-                <span class="if-pill-gap font-mono text-[10px] font-bold px-2 py-0.5 rounded-md tabular-nums">
-                  {{ state.trackedMcModels.length }}/{{ allMultiChallengeOptions.length }} selected
-                </span>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                <button type="button" class="if-ink-2 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectMcGroup('gemini-4')">Gemini 4</button>
-                <span class="if-ink-3" aria-hidden="true">·</span>
-                <button type="button" class="if-ink-2 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectMcGroup('local')">Local</button>
-                <span class="if-ink-3" aria-hidden="true">·</span>
-                <button type="button" class="if-ink-2 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectMcGroup('all')">Select all</button>
-                @if (state.trackedMcModels.length > 0) {
-                  <span class="if-ink-3" aria-hidden="true">·</span>
-                  <button type="button" class="if-ink-3 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectMcGroup('clear')">Clear</button>
-                }
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Select models for MultiChallenge comparison">
-              @for (opt of allMultiChallengeOptions; track opt.model.id) {
-                <button type="button"
-                        class="if-row-chip inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-[9px] text-[11.5px] font-semibold whitespace-nowrap transition-colors"
-                        [class.active]="opt.active"
-                        [attr.aria-pressed]="opt.active"
-                        (click)="toggleTrackedMcModel(opt.model.id)">
-                  <span class="text-[11px] leading-none" aria-hidden="true">{{ opt.active ? '✓' : '+' }}</span>
-                  <span>{{ opt.model.name }}</span>
-                  <span class="if-row-cov font-mono text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums">
-                    {{ opt.score | number:'1.1-1' }}%
-                  </span>
-                </button>
-              }
-            </div>
-          </div>
-
           @if (multiChallengeSnapshotRows.length === 0) {
-            <div class="if-card rounded-2xl py-12 px-6 text-center">
-              <div class="if-pill-local w-10 h-10 rounded-xl inline-flex items-center justify-center mb-3">
-                <i class="bi bi-chat-square-text text-lg"></i>
+            <div class="if-card rounded-xl py-10 px-6 text-center">
+              <div class="if-pill-local w-9 h-9 rounded-lg inline-flex items-center justify-center mb-2.5">
+                <i class="bi bi-chat-square-text text-base"></i>
               </div>
-              <p class="text-[15.5px] font-bold if-ink m-0">Select models above to compare Scale MultiChallenge scores</p>
-              <p class="text-xs if-ink-2 mt-1.5 mb-5 max-w-lg mx-auto leading-relaxed">
-                Pick any combination of verified Gemini 4, Claude, and local models above to compare them against <strong class="if-ink">{{ activeProjectionTarget?.name }}</strong>.
+              <p class="text-[14px] font-semibold if-ink m-0">Select models from the family dropdowns above</p>
+              <p class="text-[12px] if-ink-2 mt-1 mb-4 max-w-lg mx-auto leading-relaxed">
+                Pick any combination of verified Gemini 4, Claude, Gemma 4, or Nemotron models above to compare against <strong class="if-ink font-medium">{{ activeProjectionTarget?.name }}</strong>.
               </p>
-              <div class="flex flex-wrap items-center justify-center gap-2">
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
                 <button type="button"
-                        class="if-srv-chip active-family inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-bold"
+                        class="if-srv-chip active-family inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium"
                         (click)="selectMcGroup('gemini-vs-local')">
-                  Compare Gemini 4 vs Local
+                  Gemini 4 vs Local (6)
                 </button>
                 <button type="button"
-                        class="if-srv-chip inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-semibold"
+                        class="if-srv-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium"
                         (click)="selectMcGroup('all')">
-                  Show all {{ allMultiChallengeOptions.length }} models
+                  Show all ({{ allMultiChallengeOptions.length }})
                 </button>
               </div>
             </div>
           } @else {
           <!-- MULTICHALLENGE VERIFIED SNAPSHOT -->
-          <div class="if-card rounded-2xl p-5">
-            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+          <div class="if-card rounded-xl p-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
               <div>
-                <h2 class="text-base font-extrabold if-ink m-0">Multi-Turn Chat Snapshot (Scale Labs MultiChallenge)</h2>
-                <p class="text-xs if-ink-2 mt-1 m-0">
+                <h2 class="text-[14px] font-semibold if-ink m-0">Multi-Turn Chat Snapshot (Scale Labs MultiChallenge)</h2>
+                <p class="text-[11.5px] if-ink-2 mt-0.5 m-0">
                   Exact verified Gemini 4 &amp; Claude scores compared against current compact on-device models.
                 </p>
               </div>
-              <span class="if-seg font-mono text-[10.5px] font-bold px-2.5 py-1 rounded-lg if-ink-2">Scale Labs ONLY</span>
+              <span class="if-seg font-mono text-[10px] font-medium px-2 py-0.5 rounded-md if-ink-2">Scale Labs ONLY</span>
             </div>
 
-            <div class="space-y-2">
+            <div class="space-y-1.5">
               @for (item of multiChallengeSnapshotRows; track item.model.id) {
-                <div class="if-mc-row grid grid-cols-[1fr_56px_56px_24px] sm:grid-cols-[minmax(170px,230px)_1fr_62px_64px_24px] items-center gap-3.5 px-3 py-2.5 rounded-[10px]"
+                <div class="if-mc-row grid grid-cols-[1fr_56px_56px_22px] sm:grid-cols-[minmax(170px,220px)_1fr_58px_60px_22px] items-center gap-3 px-3 py-2 rounded-lg"
                      [class.is-local]="item.model.deployment === 'local'"
                      [class.is-target]="item.isTarget">
                   <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                      <span class="text-[13px] font-bold"
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[12.5px] font-medium"
                             [class.if-local]="item.model.deployment === 'local'"
                             [class.if-ink]="item.model.deployment !== 'local'">
                         {{ item.model.name }}
                       </span>
                       @if (item.isTarget) {
-                        <span class="if-srv-chip active text-[9px] font-bold px-1.5 py-0.5 rounded">TARGET</span>
+                        <span class="if-srv-chip active text-[8.5px] font-semibold px-1.5 py-px rounded">TARGET</span>
                       }
                     </div>
-                    <div class="text-[11px] if-ink-3">{{ item.model.provider }} · {{ item.model.paramsDetail }}</div>
+                    <div class="text-[10.5px] if-ink-3">{{ item.model.provider }} · {{ item.model.paramsDetail }}</div>
                   </div>
 
-                  <div class="hidden sm:block h-2.5 rounded-full overflow-hidden if-seg">
+                  <div class="hidden sm:block h-2 rounded-full overflow-hidden if-seg">
                     <div class="if-mc-bar h-full rounded-full"
                          [class.is-local]="item.model.deployment === 'local'"
                          [class.is-target]="item.isTarget"
                          [style.width.%]="item.score"></div>
                   </div>
 
-                  <div class="text-right font-bold text-[13px] tabular-nums"
+                  <div class="text-right font-medium text-[12.5px] tabular-nums"
                        [class.if-local]="item.model.deployment === 'local'"
                        [class.if-ink]="item.model.deployment !== 'local'">
                     {{ item.score | number:'1.1-1' }}%
                   </div>
 
-                  <div class="text-right font-bold text-xs tabular-nums"
+                  <div class="text-right font-medium text-[11.5px] tabular-nums"
                        [class.if-win]="!item.isTarget && item.delta > 0"
                        [class.if-ink-3]="item.isTarget || item.delta <= 0">
                     {{ item.deltaFormatted }}
                   </div>
 
                   <button type="button"
-                          class="if-icon-btn w-5 h-5 rounded text-[13px] font-semibold inline-flex items-center justify-center leading-none"
+                          class="if-icon-btn w-5 h-5 rounded text-[12px] font-medium inline-flex items-center justify-center leading-none"
                           (click)="removeTrackedMcModel(item.model.id)"
                           [attr.aria-label]="'Remove ' + item.model.name"
                           title="Remove model">×</button>
@@ -1003,8 +1005,8 @@
             </div>
           </div>
 
-          <div class="if-subtle rounded-xl px-4 py-2.5 mt-4 text-[11.5px] leading-relaxed if-ink-2">
-            <strong class="if-ink">Why no MultiChallenge time-series forecast yet?</strong> Scale Labs published its first on-device SLM MultiChallenge scores in 2026 (Gemma 4 E4B: 43.2%, Nemotron Bolt E4B: 56.0%). Rather than fabricate a trend curve from a single generation, we display exact verified scores until multi-year local measurements exist.
+          <div class="if-subtle rounded-xl px-3.5 py-2 mt-3.5 text-[11px] leading-relaxed if-ink-2">
+            <strong class="if-ink font-semibold">Why no MultiChallenge time-series forecast yet?</strong> Scale Labs published its first on-device SLM MultiChallenge scores in 2026 (Gemma 4 E4B: 43.2%, Nemotron Bolt E4B: 56.0%). Rather than fabricate a trend curve from a single generation, we display exact verified scores until multi-year local measurements exist.
           </div>
           }
         }
