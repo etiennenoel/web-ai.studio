@@ -20,6 +20,7 @@ export const IF_URL_PARAMS = {
   projectionTarget: 'ptarget',
   pace: 'pace',
   trackedLineages: 'models',
+  trackedMcModels: 'mcmodels',
 } as const;
 
 const ALLOWED_TABS: ReadonlyArray<InstructionFollowingTab> = ['matrix', 'ranking', 'projections'];
@@ -35,7 +36,7 @@ const ALLOWED_PROJECTION_BENCHMARKS: ReadonlyArray<ProjectionBenchmarkKey> = ['i
 const ALLOWED_SPOTLIGHTS: ReadonlyArray<SpotlightFamily> = ['gemma-4', 'gemma-3', 'qwen', 'other-local', 'all'];
 const ALLOWED_PACES: ReadonlyArray<ForecastPace> = ['conservative', 'moderate'];
 
-const MAX_COLUMNS = 16;
+const MAX_COLUMNS = 32;
 const MAX_TRACKED_LINEAGES = 9;
 
 /**
@@ -69,7 +70,8 @@ export class InstructionFollowingUrlSerialiser {
       projectionBenchmark: 'ifbench',
       projectionTargetId: defaultProjectionTarget,
       pace: 'conservative',
-      trackedLineages: [...dataset.defaultTrackedLineages],
+      trackedLineages: [],
+      trackedMcModels: [],
     };
   }
 
@@ -109,6 +111,9 @@ export class InstructionFollowingUrlSerialiser {
     if (!this.sameStringList(state.trackedLineages, defaults.trackedLineages) && state.trackedLineages.length > 0) {
       params[IF_URL_PARAMS.trackedLineages] = state.trackedLineages.join(',');
     }
+    if (!this.sameStringList(state.trackedMcModels, defaults.trackedMcModels) && state.trackedMcModels.length > 0) {
+      params[IF_URL_PARAMS.trackedMcModels] = state.trackedMcModels.join(',');
+    }
 
     return params;
   }
@@ -119,6 +124,9 @@ export class InstructionFollowingUrlSerialiser {
     defaults: InstructionFollowingViewState
   ): InstructionFollowingViewState {
     const modelIds = new Set(dataset.models.map(m => m.id));
+    const mcModelIds = new Set(
+      dataset.models.filter(m => m.scores.multichallenge !== null).map(m => m.id)
+    );
     const lineageIds = new Set(dataset.lineages.map(l => l.id));
     const rowAllowSet = new Set<string>(ALLOWED_MATRIX_ROWS);
 
@@ -127,6 +135,7 @@ export class InstructionFollowingUrlSerialiser {
       cols: [...defaults.cols],
       rows: [...defaults.rows],
       trackedLineages: [...defaults.trackedLineages],
+      trackedMcModels: [...defaults.trackedMcModels],
     };
 
     const tab = this.oneOf(params[IF_URL_PARAMS.tab], ALLOWED_TABS);
@@ -187,6 +196,11 @@ export class InstructionFollowingUrlSerialiser {
     const tracked = this.parseAllowListedIds(params[IF_URL_PARAMS.trackedLineages], lineageIds, MAX_TRACKED_LINEAGES);
     if (tracked.length > 0) {
       state.trackedLineages = tracked;
+    }
+
+    const trackedMc = this.parseAllowListedIds(params[IF_URL_PARAMS.trackedMcModels], mcModelIds, MAX_COLUMNS);
+    if (trackedMc.length > 0) {
+      state.trackedMcModels = trackedMc;
     }
 
     return state;

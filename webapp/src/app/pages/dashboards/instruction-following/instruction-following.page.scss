@@ -104,11 +104,6 @@
   border: 1.5px dashed var(--if-border-strong); background: var(--if-bg-subtle); color: var(--if-ink); cursor: pointer;
   &:hover { border-color: var(--if-local); background: var(--if-local-soft); color: var(--if-local); }
 }
-.if-add-slot { background: var(--if-bg-subtle); border: 1.5px dashed var(--if-border-strong); }
-.if-add-opt {
-  background: var(--if-surface); border: 1px solid var(--if-border); cursor: pointer;
-  &:hover { border-color: var(--if-local); background: var(--if-local-soft); }
-}
 .if-input { background: var(--if-surface); border: 1px solid var(--if-border); color: var(--if-ink); outline: none; &:focus { border-color: var(--if-local); } }
 .if-popover { background: var(--if-surface); border: 1px solid var(--if-border-strong); box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16); }
 .if-pop-opt { border: none; background: transparent; cursor: pointer; &:hover { background: var(--if-local-soft); } }

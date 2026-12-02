@@ -89,8 +89,10 @@ describe('InstructionFollowingUrlSerialiser', () => {
     },
   };
 
-  it('produces an empty query object when state equals defaults', () => {
+  it('produces an empty query object and empty default tracked projections when state equals defaults', () => {
     const defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
+    expect(defaults.trackedLineages).toEqual([]);
+    expect(defaults.trackedMcModels).toEqual([]);
     expect(InstructionFollowingUrlSerialiser.toParams(defaults, defaults)).toEqual({});
   });
 
@@ -103,12 +105,14 @@ describe('InstructionFollowingUrlSerialiser', () => {
       rows: ['ifbench', 'multichallenge'] as Array<'ifbench' | 'multichallenge'>,
       pace: 'moderate' as const,
       trackedLineages: ['qwen3.8-27b', 'gemma-4-31b'],
+      trackedMcModels: ['claude-fable-5.2'],
     };
     const params = InstructionFollowingUrlSerialiser.toParams(custom, defaults);
     expect(params['tab']).toBe('projections');
     expect(params['cols']).toBe('claude-fable-5.2,gemma-4-31b');
     expect(params['rows']).toBe('ifbench,multichallenge');
     expect(params['models']).toBe('qwen3.8-27b,gemma-4-31b');
+    expect(params['mcmodels']).toBe('claude-fable-5.2');
 
     const restored = InstructionFollowingUrlSerialiser.fromParams(params, dataset, defaults);
     expect(restored).toEqual(custom);
@@ -124,6 +128,7 @@ describe('InstructionFollowingUrlSerialiser', () => {
         bench: 'invalid',
         target: 'javascript:alert(1)',
         models: 'bad-id,qwen3.8-27b',
+        mcmodels: 'gemma-4-31b,claude-fable-5.2,<script>',
       },
       dataset,
       defaults
@@ -134,5 +139,33 @@ describe('InstructionFollowingUrlSerialiser', () => {
     expect(restored.rankingBenchmark).toBe('ifbench');
     expect(restored.rankingTargetId).toBe('gemini-3.1-pro');
     expect(restored.trackedLineages).toEqual(['qwen3.8-27b']);
+    expect(restored.trackedMcModels).toEqual(['claude-fable-5.2']);
+  });
+
+  it('preserves more than 16 columns when multiple comparisons are combined', () => {
+    const manyModels = Array.from({length: 20}, (_, idx) => ({
+      ...dataset.models[0],
+      id: `model-${idx + 1}`,
+      name: `Model ${idx + 1}`,
+    }));
+    const bigDataset: InstructionFollowingDataset = {
+      ...dataset,
+      models: manyModels,
+      presets: [
+        {
+          ...dataset.presets[0],
+          cols: ['model-1', 'model-2'],
+        },
+      ],
+    };
+    const defaults = InstructionFollowingUrlSerialiser.buildDefaults(bigDataset);
+    const combinedCols = manyModels.slice(0, 19).map(m => m.id);
+    const restored = InstructionFollowingUrlSerialiser.fromParams(
+      {cols: combinedCols.join(',')},
+      bigDataset,
+      defaults
+    );
+    expect(restored.cols.length).toBe(19);
+    expect(restored.cols).toEqual(combinedCols);
   });
 });
