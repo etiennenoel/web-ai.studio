@@ -1,7 +1,7 @@
 {
   "metadata": {
     "updatedAt": "2026-12-02",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), and Scale Labs Text MultiChallenge."
   },
   "presets": [
@@ -19,99 +19,104 @@
       "rows": ["ifbench", "ifeval"]
     },
     {
-      "id": "gemma-3-vs-4",
-      "label": "Gemma 3 vs 4",
+      "id": "gemma-3",
+      "label": "Gemma 3",
       "group": "family",
       "cols": [
         "gemma-3-27b",
-        "gemma-4-31b",
         "gemma-3-12b",
-        "gemma-4-12b",
         "gemma-3-4b",
-        "gemma-4-e4b",
-        "gemma-3-1b",
-        "gemma-4-e2b"
+        "gemma-3-1b"
       ],
       "rows": ["ifbench", "ifeval"]
     },
     {
-      "id": "qwen-family",
+      "id": "qwen-3.5-3.8",
       "label": "Qwen 3.5 / 3.8",
       "group": "family",
       "cols": [
+        "qwen3.8-max",
         "qwen3.8-27b",
         "qwen3.5-27b",
         "qwen3.5-35b-a3b",
         "qwen3.5-9b",
-        "qwen3.5-4b",
-        "qwen3-32b",
-        "qwen3-8b"
-      ],
-      "rows": ["ifbench", "ifbenchFast", "thinkingLift", "ifeval"]
-    },
-    {
-      "id": "compact-models",
-      "label": "Compact (≤12B)",
-      "group": "family",
-      "cols": [
-        "gemma-4-12b",
-        "qwen3.5-9b",
-        "qwen3.5-4b",
-        "gemma-4-e4b",
-        "gemma-4-e2b",
-        "gemma-3-12b",
-        "llama-3.2-3b",
-        "phi-4-mini"
+        "qwen3.5-4b"
       ],
       "rows": ["ifbench", "ifeval"]
     },
     {
-      "id": "flagships",
-      "label": "Flagships",
-      "group": "comparison",
+      "id": "qwen-3",
+      "label": "Qwen 3",
+      "group": "family",
       "cols": [
-        "qwen3.8-max",
-        "qwen3.8-27b",
+        "qwen3-32b",
+        "qwen3-30b-a3b",
+        "qwen3-14b",
+        "qwen3-8b",
+        "qwen3-4b"
+      ],
+      "rows": ["ifbench", "ifeval"]
+    },
+    {
+      "id": "gemini-4",
+      "label": "Gemini 4",
+      "group": "family",
+      "cols": [
+        "gemini-4-carbon",
+        "gemini-4-hydrogen",
+        "gemini-4-argon"
+      ],
+      "rows": ["multichallenge"]
+    },
+    {
+      "id": "gemini-3",
+      "label": "Gemini 3",
+      "group": "family",
+      "cols": [
         "gemini-3-flash",
         "gemini-3.1-pro",
-        "gemma-4-31b",
-        "qwen3.5-27b",
-        "gemma-4-12b",
-        "claude-fable-5.2"
+        "gemini-3-pro"
       ],
       "rows": ["ifbench"]
     },
     {
-      "id": "vs-claude",
-      "label": "vs Claude",
-      "group": "comparison",
+      "id": "claude",
+      "label": "Claude",
+      "group": "family",
       "cols": [
-        "gemma-4-31b",
-        "qwen3.8-27b",
-        "qwen3.5-27b",
-        "gemma-4-26b-a4b",
         "claude-fable-5.2",
         "claude-opus-4.7",
+        "claude-opus-4.5",
+        "claude-sonnet-4.6",
+        "claude-haiku-4.5",
         "claude-opus-4.6",
-        "claude-haiku-4.5"
+        "claude-haiku-5.5"
       ],
       "rows": ["ifbench", "ifbenchFast", "thinkingLift"]
     },
     {
-      "id": "vs-gemini-4",
-      "label": "vs Gemini 4",
-      "group": "comparison",
+      "id": "nemotron",
+      "label": "Nemotron",
+      "group": "family",
       "cols": [
-        "gemini-4-carbon",
-        "gemini-4-hydrogen",
-        "claude-fable-5.2",
-        "gemini-4-argon",
-        "claude-haiku-5.5",
         "nemotron-bolt-e4b",
-        "gemma-4-e4b",
         "nemotron-nano-4b"
       ],
       "rows": ["multichallenge"]
+    },
+    {
+      "id": "other-local",
+      "label": "Other Local",
+      "group": "family",
+      "cols": [
+        "gpt-oss-20b",
+        "ministral-3-14b",
+        "ministral-3-8b",
+        "llama-3.2-3b",
+        "phi-4-14b",
+        "phi-4-mini"
+      ],
+      "rows": ["ifbench"]
     }
   ],
   "models": [

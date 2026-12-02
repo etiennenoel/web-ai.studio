@@ -46,11 +46,11 @@ const MAX_TRACKED_LINEAGES = 9;
 export class InstructionFollowingUrlSerialiser {
   static buildDefaults(dataset: InstructionFollowingDataset): InstructionFollowingViewState {
     const defaultPreset =
-      dataset.presets.find(p => p.id === 'vs-claude') ?? dataset.presets[0];
-    const defaultCols = defaultPreset?.cols ?? dataset.models.slice(0, 8).map(m => m.id);
+      dataset.presets.find(p => p.id === 'gemma-4') ?? dataset.presets[0];
+    const defaultCols = defaultPreset?.cols ?? dataset.models.slice(0, 5).map(m => m.id);
     const defaultRows: MatrixRowKey[] = defaultPreset?.rows?.length
       ? [...defaultPreset.rows]
-      : ['ifbench', 'ifbenchFast', 'thinkingLift'];
+      : ['ifbench', 'ifeval'];
     const defaultRankingTarget =
       dataset.serverTargets.ifbench.find(t => t.id === 'gemini-3.1-pro')?.id ??
       dataset.serverTargets.ifbench[0]?.id ??
