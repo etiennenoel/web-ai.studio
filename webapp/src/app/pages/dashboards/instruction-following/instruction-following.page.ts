@@ -278,12 +278,9 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       .join(', ');
   }
 
-  get activePresetId(): string | null {
-    if (!this.dataset) {
-      return null;
-    }
+  get activeFamilyPresetId(): string | null {
     const activeRowSet = new Set(this.state.rows);
-    for (const preset of this.dataset.presets) {
+    for (const preset of this.familyPresets) {
       const sameCols =
         preset.cols.length === this.state.cols.length &&
         preset.cols.every((id, i) => id === this.state.cols[i]);
@@ -297,10 +294,82 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     return null;
   }
 
-  applyPreset(preset: MatrixPreset): void {
+  get activeComparisonPresets(): MatrixPreset[] {
+    const colSet = new Set(this.state.cols);
+    return this.comparisonPresets.filter(
+      preset => preset.cols.length > 0 && preset.cols.every(id => colSet.has(id))
+    );
+  }
+
+  isComparisonActive(presetId: string): boolean {
+    return this.activeComparisonPresets.some(p => p.id === presetId);
+  }
+
+  get isCustomMatrixSelection(): boolean {
+    if (this.activeFamilyPresetId !== null) {
+      return false;
+    }
+    const activeComps = this.activeComparisonPresets;
+    if (activeComps.length === 0) {
+      return true;
+    }
+    const expectedCols = new Set(activeComps.flatMap(p => p.cols));
+    const expectedRows = new Set<MatrixRowKey>(activeComps.flatMap(p => p.rows));
+    const sameCols =
+      this.state.cols.length === expectedCols.size &&
+      this.state.cols.every(id => expectedCols.has(id));
+    const sameRows =
+      this.state.rows.length === expectedRows.size &&
+      this.state.rows.every(r => expectedRows.has(r));
+    return !(sameCols && sameRows);
+  }
+
+  applyFamilyPreset(preset: MatrixPreset): void {
     this.state.cols = [...preset.cols];
     this.state.rows = [...preset.rows];
     this.addPopoverOpen = false;
+    this.recomputeMatrix();
+    this.syncUrl();
+  }
+
+  toggleComparisonPreset(preset: MatrixPreset): void {
+    const activeComps = this.activeComparisonPresets;
+    const alreadyActive = activeComps.some(p => p.id === preset.id);
+    this.addPopoverOpen = false;
+
+    if (activeComps.length === 0) {
+      // Switching from a model family or custom view into head-to-head comparisons.
+      this.state.cols = [...preset.cols];
+      this.state.rows = [...preset.rows];
+    } else if (!alreadyActive) {
+      // Multi-select: append new models and union benchmark rows in canonical order.
+      const existingCols = new Set(this.state.cols);
+      const addedCols = preset.cols.filter(id => !existingCols.has(id));
+      this.state.cols = [...this.state.cols, ...addedCols];
+
+      const mergedRows = new Set<MatrixRowKey>([...this.state.rows, ...preset.rows]);
+      this.state.rows = MATRIX_ROWS.map(r => r.key).filter(k => mergedRows.has(k));
+    } else {
+      // Deselect one comparison while keeping at least one active.
+      const remaining = activeComps.filter(p => p.id !== preset.id);
+      if (remaining.length === 0) {
+        return;
+      }
+
+      const keptCols = new Set(remaining.flatMap(p => p.cols));
+      const removedExclusiveCols = new Set(preset.cols.filter(id => !keptCols.has(id)));
+      const nextCols = this.state.cols.filter(id => !removedExclusiveCols.has(id));
+      this.state.cols = nextCols.length > 0 ? nextCols : [...remaining[0].cols];
+
+      const keptRows = new Set<MatrixRowKey>(remaining.flatMap(p => p.rows));
+      const removedExclusiveRows = new Set<MatrixRowKey>(preset.rows.filter(r => !keptRows.has(r)));
+      const nextRows = this.state.rows.filter(r => !removedExclusiveRows.has(r));
+      this.state.rows =
+        nextRows.length > 0
+          ? nextRows
+          : MATRIX_ROWS.map(r => r.key).filter(k => keptRows.has(k));
+    }
+
     this.recomputeMatrix();
     this.syncUrl();
   }

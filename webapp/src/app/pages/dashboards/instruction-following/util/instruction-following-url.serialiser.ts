@@ -35,7 +35,7 @@ const ALLOWED_PROJECTION_BENCHMARKS: ReadonlyArray<ProjectionBenchmarkKey> = ['i
 const ALLOWED_SPOTLIGHTS: ReadonlyArray<SpotlightFamily> = ['gemma-4', 'gemma-3', 'qwen', 'other-local', 'all'];
 const ALLOWED_PACES: ReadonlyArray<ForecastPace> = ['conservative', 'moderate'];
 
-const MAX_COLUMNS = 16;
+const MAX_COLUMNS = 32;
 const MAX_TRACKED_LINEAGES = 9;
 
 /**

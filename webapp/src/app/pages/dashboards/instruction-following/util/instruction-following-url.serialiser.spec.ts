@@ -135,4 +135,31 @@ describe('InstructionFollowingUrlSerialiser', () => {
     expect(restored.rankingTargetId).toBe('gemini-3.1-pro');
     expect(restored.trackedLineages).toEqual(['qwen3.8-27b']);
   });
+
+  it('preserves more than 16 columns when multiple comparisons are combined', () => {
+    const manyModels = Array.from({length: 20}, (_, idx) => ({
+      ...dataset.models[0],
+      id: `model-${idx + 1}`,
+      name: `Model ${idx + 1}`,
+    }));
+    const bigDataset: InstructionFollowingDataset = {
+      ...dataset,
+      models: manyModels,
+      presets: [
+        {
+          ...dataset.presets[0],
+          cols: ['model-1', 'model-2'],
+        },
+      ],
+    };
+    const defaults = InstructionFollowingUrlSerialiser.buildDefaults(bigDataset);
+    const combinedCols = manyModels.slice(0, 19).map(m => m.id);
+    const restored = InstructionFollowingUrlSerialiser.fromParams(
+      {cols: combinedCols.join(',')},
+      bigDataset,
+      defaults
+    );
+    expect(restored.cols.length).toBe(19);
+    expect(restored.cols).toEqual(combinedCols);
+  });
 });

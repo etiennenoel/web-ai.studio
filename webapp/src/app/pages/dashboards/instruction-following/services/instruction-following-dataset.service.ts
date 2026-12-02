@@ -13,7 +13,8 @@ import {
   ServerTargetOption,
 } from '../interfaces/instruction-following.interface';
 
-const DATASET_URL = '/data/instruction-following-benchmarks.json';
+const DATASET_VERSION = '1.1.0';
+const DATASET_URL = `/data/instruction-following-benchmarks.json?v=${DATASET_VERSION}`;
 const ALLOWED_MATRIX_ROWS: ReadonlySet<MatrixRowKey> = new Set([
   'ifbench',
   'ifbenchFast',
@@ -205,7 +206,10 @@ export class InstructionFollowingDatasetService {
           )
         : [];
       const rows: MatrixRowKey[] = rawRows.length > 0 ? rawRows : ['ifbench'];
-      const group = p['group'] === 'family' ? 'family' : 'comparison';
+      const group =
+        p['group'] === 'family' || (!p['group'] && (id === 'gemma-4' || id === 'gemma-3-vs-4'))
+          ? 'family'
+          : 'comparison';
       if (cols.length > 0) {
         out.push({id, label, group, cols, rows});
       }
