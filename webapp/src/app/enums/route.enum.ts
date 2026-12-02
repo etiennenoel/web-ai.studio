@@ -47,4 +47,5 @@ export enum RouteEnum {
   PlaygroundsWebSpeech = "/playgrounds/web-speech",
   LabsNoteEditor = "/labs/note-editor",
   DashboardsConsumerHardware = "/dashboards/consumer-hardware-analysis",
+  DashboardsInstructionFollowing = "/dashboards/instruction-following",
 }

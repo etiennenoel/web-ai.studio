@@ -190,6 +190,7 @@ export class SidebarComponent extends BaseComponent implements OnInit {
 
     if (pathname.includes('/dashboards')) {
       if (pathname.includes('consumer-hardware-analysis')) this.routeEnum = RouteEnum.DashboardsConsumerHardware;
+      else if (pathname.includes('instruction-following')) this.routeEnum = RouteEnum.DashboardsInstructionFollowing;
       return;
     }
 

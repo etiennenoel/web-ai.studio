@@ -1,0 +1,732 @@
+import {Component, DOCUMENT, HostListener, Inject, OnInit, PLATFORM_ID} from '@angular/core';
+import {isPlatformBrowser} from '@angular/common';
+import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
+import {Title} from '@angular/platform-browser';
+import {ActivatedRoute, Router} from '@angular/router';
+
+import {BasePage} from '../../base-page';
+import {
+  BenchmarkKey,
+  BenchmarkModel,
+  DumbbellRowViewModel,
+  ForecastPace,
+  InstructionFollowingDataset,
+  InstructionFollowingTab,
+  InstructionFollowingViewState,
+  LineageDefinition,
+  MatrixPreset,
+  MatrixRowMeta,
+  MatrixRowViewModel,
+  ModelForecastCardViewModel,
+  ProjectionBenchmarkKey,
+  RankingRowViewModel,
+  ServerTargetOption,
+  SpotlightFamily,
+} from './interfaces/instruction-following.interface';
+import {InstructionFollowingDatasetService} from './services/instruction-following-dataset.service';
+import {
+  DUMBBELL_CHART_BOX,
+  FORECAST_CHART_BOX,
+  ForecastCalculator,
+} from './util/forecast.calculator';
+import {InstructionFollowingUrlSerialiser} from './util/instruction-following-url.serialiser';
+
+const MATRIX_ROWS: ReadonlyArray<MatrixRowMeta> = [
+  {
+    key: 'ifeval',
+    title: 'IFEval',
+    description: '25 standard verifiable formatting rules',
+    source: 'Official Reports · Prompt-level',
+  },
+  {
+    key: 'ifbench',
+    title: 'IFBench (Thinking)',
+    description: '58 unseen out-of-domain rules · reasoning on',
+    source: 'Artificial Analysis + arXiv:2607.02770',
+  },
+  {
+    key: 'ifbenchFast',
+    title: 'IFBench (Fast)',
+    description: '58 unseen out-of-domain rules · no reasoning',
+    source: 'Artificial Analysis',
+  },
+  {
+    key: 'thinkingLift',
+    title: 'Thinking Lift (Δ)',
+    description: 'Accuracy gained by enabling reasoning mode',
+    source: 'IFBench (Thinking) − IFBench (Fast)',
+    isDelta: true,
+  },
+  {
+    key: 'multichallenge',
+    title: 'MultiChallenge',
+    description: 'Multi-turn chat memory, editing & steering',
+    source: 'Scale Labs MultiChallenge ONLY',
+  },
+];
+
+@Component({
+  selector: 'app-instruction-following-dashboard',
+  templateUrl: './instruction-following.page.html',
+  styleUrl: './instruction-following.page.scss',
+  standalone: false,
+  host: {class: 'block h-full'},
+})
+export class InstructionFollowingPage extends BasePage implements OnInit {
+  dataset: InstructionFollowingDataset | null = null;
+  defaults: InstructionFollowingViewState | null = null;
+  state: InstructionFollowingViewState = {
+    tab: 'matrix',
+    cols: [],
+    rankingBenchmark: 'ifbench',
+    rankingTargetId: 'gemini-3.1-pro',
+    spotlight: 'gemma-4',
+    projectionBenchmark: 'ifbench',
+    projectionTargetId: 'gemini-4-neon',
+    pace: 'conservative',
+    trackedLineages: [],
+  };
+
+  loadError = false;
+  addPopoverOpen = false;
+  addSearchQuery = '';
+  lineageSearchQuery = '';
+  copiedLink = false;
+  hoveredRankingId: string | null = null;
+  hoveredForecastInfo: {cardId: string; text: string} | null = null;
+
+  readonly forecastBox = FORECAST_CHART_BOX;
+  readonly dumbbellBox = DUMBBELL_CHART_BOX;
+  readonly pctTicks = [0, 25, 50, 75, 100];
+  readonly yearTicks = [2025, 2026, 2027, 2028, 2029];
+
+  readonly rankingBenchmarks: ReadonlyArray<{key: BenchmarkKey; title: string; subtitle: string}> = [
+    {key: 'ifbench', title: 'IFBench', subtitle: '58 unseen rules · AA'},
+    {key: 'ifeval', title: 'IFEval', subtitle: '25 standard rules'},
+    {key: 'multichallenge', title: 'MultiChallenge', subtitle: 'Multi-turn chat · Scale'},
+  ];
+
+  readonly spotlightOptions: ReadonlyArray<{key: SpotlightFamily; label: string}> = [
+    {key: 'gemma-4', label: 'Gemma 4'},
+    {key: 'gemma-3', label: 'Gemma 3'},
+    {key: 'qwen', label: 'Qwen'},
+    {key: 'other-local', label: 'Llama · Phi · OSS'},
+    {key: 'all', label: 'All'},
+  ];
+
+  // Derived view models
+  matrixModels: BenchmarkModel[] = [];
+  matrixRows: MatrixRowViewModel[] = [];
+  rankingRows: RankingRowViewModel[] = [];
+  dumbbellRows: DumbbellRowViewModel[] = [];
+  forecastCards: ModelForecastCardViewModel[] = [];
+  multiChallengeSnapshotRows: Array<{
+    model: BenchmarkModel;
+    score: number;
+    delta: number;
+    deltaFormatted: string;
+    isTarget: boolean;
+  }> = [];
+
+  private modelById = new Map<string, BenchmarkModel>();
+  private lineageById = new Map<string, LineageDefinition>();
+  private copyTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(
+    @Inject(DOCUMENT) document: Document,
+    @Inject(PLATFORM_ID) private readonly platformId: object,
+    titleService: Title,
+    private readonly route: ActivatedRoute,
+    private readonly router: Router,
+    private readonly datasetService: InstructionFollowingDatasetService
+  ) {
+    super(document, titleService);
+  }
+
+  override ngOnInit(): void {
+    super.ngOnInit();
+    this.setTitle('Instruction Following Benchmarks');
+
+    this.subscriptions.push(
+      this.datasetService.load().subscribe({
+        next: dataset => {
+          this.dataset = dataset;
+          this.modelById = new Map(dataset.models.map(m => [m.id, m]));
+          this.lineageById = new Map(dataset.lineages.map(l => [l.id, l]));
+          this.defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
+
+          const rawParams = this.route.snapshot.queryParams as Record<string, string | undefined>;
+          this.state = InstructionFollowingUrlSerialiser.fromParams(rawParams, dataset, this.defaults);
+          this.recomputeAll();
+        },
+        error: () => {
+          this.loadError = true;
+        },
+      })
+    );
+  }
+
+  override ngOnDestroy(): void {
+    super.ngOnDestroy();
+    if (this.copyTimer) {
+      clearTimeout(this.copyTimer);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    this.addPopoverOpen = false;
+  }
+
+  // ── Navigation & URL sync ───────────────────────────────────────────────────
+
+  setTab(tab: InstructionFollowingTab): void {
+    if (this.state.tab === tab) {
+      return;
+    }
+    this.state.tab = tab;
+    this.addPopoverOpen = false;
+    this.syncUrl();
+  }
+
+  get shareableUrlPreview(): string {
+    if (!this.defaults) {
+      return '?cols=...';
+    }
+    const params = InstructionFollowingUrlSerialiser.toParams(this.state, this.defaults);
+    const entries = Object.entries(params);
+    if (!entries.length) {
+      return `?cols=${this.state.cols.join(',')}`;
+    }
+    const qs = entries.map(([k, v]) => `${k}=${v}`).join('&');
+    return `?${qs}`;
+  }
+
+  async copyShareableLink(): Promise<void> {
+    if (!isPlatformBrowser(this.platformId) || !this.defaults) {
+      return;
+    }
+    const params = InstructionFollowingUrlSerialiser.toParams(this.state, this.defaults);
+    if (!params['cols'] && this.state.tab === 'matrix' && this.state.cols.length > 0) {
+      params['cols'] = this.state.cols.join(',');
+    }
+    const url = new URL(window.location.href);
+    url.search = '';
+    for (const [k, v] of Object.entries(params)) {
+      url.searchParams.set(k, v);
+    }
+
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      this.copiedLink = true;
+      if (this.copyTimer) {
+        clearTimeout(this.copyTimer);
+      }
+      this.copyTimer = setTimeout(() => {
+        this.copiedLink = false;
+      }, 2000);
+    } catch {
+      // Clipboard API may be unavailable in restricted contexts; fail quietly.
+    }
+  }
+
+  private syncUrl(): void {
+    if (!this.defaults) {
+      return;
+    }
+    const queryParams = InstructionFollowingUrlSerialiser.toParams(this.state, this.defaults);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      replaceUrl: true,
+    });
+  }
+
+  // ── Tab 1: Matrix actions ───────────────────────────────────────────────────
+
+  get activePresetId(): string | null {
+    if (!this.dataset) {
+      return null;
+    }
+    for (const preset of this.dataset.presets) {
+      if (
+        preset.cols.length === this.state.cols.length &&
+        preset.cols.every((id, i) => id === this.state.cols[i])
+      ) {
+        return preset.id;
+      }
+    }
+    return null;
+  }
+
+  applyPreset(preset: MatrixPreset): void {
+    this.state.cols = [...preset.cols];
+    this.addPopoverOpen = false;
+    this.recomputeMatrix();
+    this.syncUrl();
+  }
+
+  dropMatrixColumn(event: CdkDragDrop<string[]>): void {
+    if (event.previousIndex === event.currentIndex) {
+      return;
+    }
+    const updated = [...this.state.cols];
+    moveItemInArray(updated, event.previousIndex, event.currentIndex);
+    this.state.cols = updated;
+    this.recomputeMatrix();
+    this.syncUrl();
+  }
+
+  moveMatrixColumn(index: number, delta: -1 | 1): void {
+    const target = index + delta;
+    if (target < 0 || target >= this.state.cols.length) {
+      return;
+    }
+    const updated = [...this.state.cols];
+    moveItemInArray(updated, index, target);
+    this.state.cols = updated;
+    this.recomputeMatrix();
+    this.syncUrl();
+  }
+
+  removeMatrixColumn(modelId: string): void {
+    if (this.state.cols.length <= 1) {
+      return;
+    }
+    this.state.cols = this.state.cols.filter(id => id !== modelId);
+    this.recomputeMatrix();
+    this.syncUrl();
+  }
+
+  addMatrixColumn(modelId: string): void {
+    if (!this.modelById.has(modelId) || this.state.cols.includes(modelId)) {
+      return;
+    }
+    this.state.cols = [...this.state.cols, modelId];
+    this.addSearchQuery = '';
+    this.addPopoverOpen = false;
+    this.recomputeMatrix();
+    this.syncUrl();
+  }
+
+  toggleAddPopover(event: MouseEvent): void {
+    event.stopPropagation();
+    this.addPopoverOpen = !this.addPopoverOpen;
+    if (this.addPopoverOpen) {
+      this.addSearchQuery = '';
+    }
+  }
+
+  get filteredAddableModels(): BenchmarkModel[] {
+    if (!this.dataset) {
+      return [];
+    }
+    const active = new Set(this.state.cols);
+    const q = this.addSearchQuery.trim().toLowerCase();
+    return this.dataset.models.filter(m => {
+      if (active.has(m.id)) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      return (
+        m.name.toLowerCase().includes(q) ||
+        m.provider.toLowerCase().includes(q) ||
+        m.paramsShort.toLowerCase().includes(q)
+      );
+    });
+  }
+
+  modelQuickScoreLabel(model: BenchmarkModel): string {
+    if (model.scores.ifbench !== null) {
+      return `${model.scores.ifbench.toFixed(1)}% IFB`;
+    }
+    if (model.scores.multichallenge !== null) {
+      return `${model.scores.multichallenge.toFixed(1)}% MC`;
+    }
+    if (model.scores.ifeval !== null) {
+      return `${model.scores.ifeval.toFixed(1)}% IFE`;
+    }
+    return '';
+  }
+
+  // ── Tab 2: Ranking actions ──────────────────────────────────────────────────
+
+  get availableRankingTargets(): ServerTargetOption[] {
+    return this.dataset?.serverTargets[this.state.rankingBenchmark] ?? [];
+  }
+
+  get activeRankingTarget(): ServerTargetOption | null {
+    const targets = this.availableRankingTargets;
+    return targets.find(t => t.id === this.state.rankingTargetId) ?? targets[0] ?? null;
+  }
+
+  setRankingBenchmark(bench: BenchmarkKey): void {
+    if (this.state.rankingBenchmark === bench) {
+      return;
+    }
+    this.state.rankingBenchmark = bench;
+    const targets = this.availableRankingTargets;
+    if (!targets.some(t => t.id === this.state.rankingTargetId)) {
+      this.state.rankingTargetId = targets[0]?.id ?? '';
+    }
+    this.recomputeRanking();
+    this.syncUrl();
+  }
+
+  setRankingTarget(targetId: string): void {
+    this.state.rankingTargetId = targetId;
+    this.recomputeRanking();
+    this.syncUrl();
+  }
+
+  setSpotlight(family: SpotlightFamily): void {
+    this.state.spotlight = family;
+    this.recomputeRanking();
+    this.syncUrl();
+  }
+
+  get rankingScoreHeader(): string {
+    if (this.state.rankingBenchmark === 'ifeval') {
+      return 'IFEVAL';
+    }
+    if (this.state.rankingBenchmark === 'multichallenge') {
+      return 'MULTICHALLENGE';
+    }
+    return 'IFBENCH';
+  }
+
+  get rankingChartHeight(): number {
+    return 44 + Math.max(1, this.rankingRows.length) * 30 + 28;
+  }
+
+  rankingBarX(pct: number): number {
+    const left = 278;
+    const right = 768;
+    return left + (Math.max(0, Math.min(100, pct)) / 100) * (right - left);
+  }
+
+  rankingTargetLabelX(pct: number): number {
+    const x = this.rankingBarX(pct);
+    return Math.max(278 + 98, Math.min(768 - 98, x));
+  }
+
+  get hoveredRankingRow(): RankingRowViewModel | null {
+    if (!this.hoveredRankingId) {
+      return null;
+    }
+    return this.rankingRows.find(r => r.model.id === this.hoveredRankingId) ?? null;
+  }
+
+  // ── Tab 3: Progress & Projections actions ───────────────────────────────────
+
+  get availableProjectionTargets(): ServerTargetOption[] {
+    return this.dataset?.serverTargets[this.state.projectionBenchmark] ?? [];
+  }
+
+  get activeProjectionTarget(): ServerTargetOption | null {
+    const targets = this.availableProjectionTargets;
+    return targets.find(t => t.id === this.state.projectionTargetId) ?? targets[0] ?? null;
+  }
+
+  setProjectionBenchmark(bench: ProjectionBenchmarkKey): void {
+    if (this.state.projectionBenchmark === bench) {
+      return;
+    }
+    this.state.projectionBenchmark = bench;
+    const targets = this.availableProjectionTargets;
+    const preferred =
+      bench === 'ifbench'
+        ? targets.find(t => t.id === 'gemini-4-neon') ?? targets[0]
+        : targets.find(t => t.id === 'gemini-4-neon') ?? targets[0];
+    this.state.projectionTargetId = preferred?.id ?? '';
+    this.recomputeProjections();
+    this.syncUrl();
+  }
+
+  setProjectionTarget(targetId: string): void {
+    this.state.projectionTargetId = targetId;
+    this.recomputeProjections();
+    this.syncUrl();
+  }
+
+  setPace(pace: ForecastPace): void {
+    if (this.state.pace === pace) {
+      return;
+    }
+    this.state.pace = pace;
+    this.recomputeProjections();
+    this.syncUrl();
+  }
+
+  addTrackedLineage(lineageId: string): void {
+    if (!this.lineageById.has(lineageId) || this.state.trackedLineages.includes(lineageId)) {
+      return;
+    }
+    this.state.trackedLineages = [...this.state.trackedLineages, lineageId];
+    this.lineageSearchQuery = '';
+    this.recomputeProjections();
+    this.syncUrl();
+  }
+
+  removeTrackedLineage(lineageId: string): void {
+    if (this.state.trackedLineages.length <= 1) {
+      return;
+    }
+    this.state.trackedLineages = this.state.trackedLineages.filter(id => id !== lineageId);
+    this.recomputeProjections();
+    this.syncUrl();
+  }
+
+  get availableAddableLineages(): Array<{
+    lineage: LineageDefinition;
+    latestScore: number;
+    gain: number;
+  }> {
+    if (!this.dataset) {
+      return [];
+    }
+    const active = new Set(this.state.trackedLineages);
+    const q = this.lineageSearchQuery.trim().toLowerCase();
+    return this.dataset.lineages
+      .filter(l => {
+        if (active.has(l.id)) {
+          return false;
+        }
+        if (!q) {
+          return true;
+        }
+        return (
+          l.title.toLowerCase().includes(q) ||
+          l.subtitle.toLowerCase().includes(q) ||
+          l.shortMeta.toLowerCase().includes(q)
+        );
+      })
+      .map(lineage => {
+        const first = lineage.points[0];
+        const last = lineage.points[lineage.points.length - 1];
+        return {
+          lineage,
+          latestScore: last.score,
+          gain: last.score - first.score,
+        };
+      });
+  }
+
+  get dumbbellHeight(): number {
+    return (
+      this.dumbbellBox.top +
+      Math.max(1, this.dumbbellRows.length) * this.dumbbellBox.rowHeight +
+      this.dumbbellBox.bottomPad
+    );
+  }
+
+  dumbbellX(pct: number): number {
+    return (
+      this.dumbbellBox.left +
+      (Math.max(0, Math.min(100, pct)) / 100) * (this.dumbbellBox.right - this.dumbbellBox.left)
+    );
+  }
+
+  forecastYearX(year: number): number {
+    return (
+      this.forecastBox.left +
+      ((year - 2025) / 4) * (this.forecastBox.right - this.forecastBox.left)
+    );
+  }
+
+  forecastPctY(pct: number): number {
+    return this.forecastBox.bottom - (pct / 100) * (this.forecastBox.bottom - this.forecastBox.top);
+  }
+
+  setHoveredForecastPoint(cardId: string, label: string, date: string, score: number): void {
+    this.hoveredForecastInfo = {
+      cardId,
+      text: `${label} (${date}): ${score.toFixed(1)}%`,
+    };
+  }
+
+  setHoveredForecastCrossover(cardId: string, label: string, score: number, date: string): void {
+    this.hoveredForecastInfo = {
+      cardId,
+      text: `${label} (~${score.toFixed(0)}%) around ${date}`,
+    };
+  }
+
+  setHoveredForecastEnd(card: ModelForecastCardViewModel): void {
+    this.hoveredForecastInfo = {
+      cardId: card.lineage.id,
+      text: `2029 range: ${card.endScoreConservative.toFixed(1)}% (Conservative) – ${card.endScoreModerate.toFixed(1)}% (Moderate)`,
+    };
+  }
+
+  // ── Recomputation helpers ───────────────────────────────────────────────────
+
+  private recomputeAll(): void {
+    this.recomputeMatrix();
+    this.recomputeRanking();
+    this.recomputeProjections();
+  }
+
+  private recomputeMatrix(): void {
+    this.matrixModels = this.state.cols
+      .map(id => this.modelById.get(id))
+      .filter((m): m is BenchmarkModel => Boolean(m));
+
+    this.matrixRows = MATRIX_ROWS.map(meta => {
+      const rawValues = this.matrixModels.map(m => {
+        const val = this.extractMatrixMetric(m, meta.key);
+        return {model: m, val};
+      });
+
+      const validVals = rawValues.filter((r): r is {model: BenchmarkModel; val: number} => r.val !== null);
+      const maxVal = validVals.length ? Math.max(...validVals.map(r => r.val)) : null;
+
+      const localVals = validVals.filter(r => r.model.deployment === 'local');
+      const maxLocalVal = localVals.length ? Math.max(...localVals.map(r => r.val)) : null;
+
+      const winnerIsServer =
+        maxVal !== null &&
+        validVals.some(r => r.val === maxVal && r.model.deployment === 'server') &&
+        !validVals.some(r => r.val === maxVal && r.model.deployment === 'local');
+
+      return {
+        meta,
+        cells: rawValues.map(({model, val}) => {
+          const isWinner = val !== null && maxVal !== null && val === maxVal;
+          const isLocalBest =
+            !isWinner &&
+            winnerIsServer &&
+            val !== null &&
+            maxLocalVal !== null &&
+            model.deployment === 'local' &&
+            val === maxLocalVal;
+
+          let formatted = '—';
+          if (val !== null) {
+            formatted = meta.isDelta ? `+${val.toFixed(1)}` : `${val.toFixed(1)}%`;
+          }
+          return {
+            modelId: model.id,
+            value: val,
+            formatted,
+            isWinner,
+            isLocalBest,
+          };
+        }),
+      };
+    });
+  }
+
+  private extractMatrixMetric(model: BenchmarkModel, key: MatrixRowMeta['key']): number | null {
+    switch (key) {
+      case 'ifeval':
+        return model.scores.ifeval;
+      case 'ifbench':
+        return model.scores.ifbench;
+      case 'ifbenchFast':
+        return model.scores.ifbenchFast;
+      case 'thinkingLift':
+        if (model.scores.ifbench !== null && model.scores.ifbenchFast !== null) {
+          const lift = model.scores.ifbench - model.scores.ifbenchFast;
+          return lift > 0.5 ? lift : null;
+        }
+        return null;
+      case 'multichallenge':
+        return model.scores.multichallenge;
+    }
+  }
+
+  private recomputeRanking(): void {
+    if (!this.dataset) {
+      this.rankingRows = [];
+      return;
+    }
+    const bench = this.state.rankingBenchmark;
+    const targetScore = this.activeRankingTarget?.score ?? 0;
+
+    const localModels = this.dataset.models
+      .filter(m => m.deployment === 'local')
+      .map(m => ({model: m, score: m.scores[bench]}))
+      .filter((item): item is {model: BenchmarkModel; score: number} => item.score !== null)
+      .sort((a, b) => b.score - a.score);
+
+    this.rankingRows = localModels.map(({model, score}) => {
+      const fastScore =
+        bench === 'ifbench' && model.scores.ifbenchFast !== null && model.scores.ifbenchFast < score - 1
+          ? model.scores.ifbenchFast
+          : null;
+      const delta = score - targetScore;
+      const deltaFormatted = delta >= 0 ? `+${delta.toFixed(1)}` : `−${Math.abs(delta).toFixed(1)}`;
+      const isSpotlighted =
+        this.state.spotlight === 'all' || model.family === this.state.spotlight;
+
+      return {
+        model,
+        score,
+        fastScore,
+        delta,
+        deltaFormatted,
+        source: model.sources[bench] ?? 'Official',
+        isSpotlighted,
+        barWidthPct: score,
+        fastTickPct: fastScore,
+      };
+    });
+  }
+
+  private recomputeProjections(): void {
+    if (!this.dataset) {
+      this.dumbbellRows = [];
+      this.forecastCards = [];
+      this.multiChallengeSnapshotRows = [];
+      return;
+    }
+
+    const target = this.activeProjectionTarget;
+    if (this.state.projectionBenchmark === 'ifbench' && target) {
+      const selectedLineages = this.state.trackedLineages
+        .map(id => this.lineageById.get(id))
+        .filter((l): l is LineageDefinition => Boolean(l));
+
+      this.dumbbellRows = ForecastCalculator.buildDumbbellRows(selectedLineages);
+      this.forecastCards = selectedLineages.map(lineage =>
+        ForecastCalculator.buildForecastCard(lineage, target, this.state.pace)
+      );
+    } else {
+      this.dumbbellRows = [];
+      this.forecastCards = [];
+    }
+
+    // Also compute Scale Labs MultiChallenge verified snapshot rows
+    const mcTargetScore =
+      this.state.projectionBenchmark === 'multichallenge'
+        ? target?.score ?? 82.9
+        : 82.9;
+    const mcTargetId =
+      this.state.projectionBenchmark === 'multichallenge'
+        ? target?.id ?? 'gemini-4-neon'
+        : 'gemini-4-neon';
+
+    this.multiChallengeSnapshotRows = this.dataset.models
+      .filter(m => m.scores.multichallenge !== null)
+      .map(m => {
+        const score = m.scores.multichallenge as number;
+        const delta = score - mcTargetScore;
+        return {
+          model: m,
+          score,
+          delta,
+          deltaFormatted:
+            m.id === mcTargetId
+              ? 'TARGET'
+              : delta >= 0
+                ? `+${delta.toFixed(1)}`
+                : `−${Math.abs(delta).toFixed(1)}`,
+          isTarget: m.id === mcTargetId,
+        };
+      })
+      .sort((a, b) => b.score - a.score);
+  }
+}
