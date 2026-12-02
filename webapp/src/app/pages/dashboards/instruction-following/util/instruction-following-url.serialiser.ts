@@ -4,6 +4,7 @@ import {
   InstructionFollowingDataset,
   InstructionFollowingTab,
   InstructionFollowingViewState,
+  MatrixRowKey,
   ProjectionBenchmarkKey,
   SpotlightFamily,
 } from '../interfaces/instruction-following.interface';
@@ -11,6 +12,7 @@ import {
 export const IF_URL_PARAMS = {
   tab: 'tab',
   cols: 'cols',
+  rows: 'rows',
   rankingBenchmark: 'bench',
   rankingTarget: 'target',
   spotlight: 'spot',
@@ -21,6 +23,13 @@ export const IF_URL_PARAMS = {
 } as const;
 
 const ALLOWED_TABS: ReadonlyArray<InstructionFollowingTab> = ['matrix', 'ranking', 'projections'];
+const ALLOWED_MATRIX_ROWS: ReadonlyArray<MatrixRowKey> = [
+  'ifbench',
+  'ifbenchFast',
+  'thinkingLift',
+  'ifeval',
+  'multichallenge',
+];
 const ALLOWED_BENCHMARKS: ReadonlyArray<BenchmarkKey> = ['ifbench', 'ifeval', 'multichallenge'];
 const ALLOWED_PROJECTION_BENCHMARKS: ReadonlyArray<ProjectionBenchmarkKey> = ['ifbench', 'multichallenge'];
 const ALLOWED_SPOTLIGHTS: ReadonlyArray<SpotlightFamily> = ['gemma-4', 'gemma-3', 'qwen', 'other-local', 'all'];
@@ -35,19 +44,25 @@ const MAX_TRACKED_LINEAGES = 9;
  */
 export class InstructionFollowingUrlSerialiser {
   static buildDefaults(dataset: InstructionFollowingDataset): InstructionFollowingViewState {
-    const defaultCols = dataset.presets[0]?.cols ?? dataset.models.slice(0, 8).map(m => m.id);
+    const defaultPreset =
+      dataset.presets.find(p => p.id === 'vs-claude') ?? dataset.presets[0];
+    const defaultCols = defaultPreset?.cols ?? dataset.models.slice(0, 8).map(m => m.id);
+    const defaultRows: MatrixRowKey[] = defaultPreset?.rows?.length
+      ? [...defaultPreset.rows]
+      : ['ifbench', 'ifbenchFast', 'thinkingLift'];
     const defaultRankingTarget =
       dataset.serverTargets.ifbench.find(t => t.id === 'gemini-3.1-pro')?.id ??
       dataset.serverTargets.ifbench[0]?.id ??
       '';
     const defaultProjectionTarget =
-      dataset.serverTargets.ifbench.find(t => t.id === 'gemini-4-neon')?.id ??
+      dataset.serverTargets.ifbench.find(t => t.id === 'qwen3.8-max')?.id ??
       dataset.serverTargets.ifbench[0]?.id ??
       '';
 
     return {
       tab: 'matrix',
       cols: [...defaultCols],
+      rows: defaultRows,
       rankingBenchmark: 'ifbench',
       rankingTargetId: defaultRankingTarget,
       spotlight: 'gemma-4',
@@ -69,6 +84,9 @@ export class InstructionFollowingUrlSerialiser {
     }
     if (!this.sameStringList(state.cols, defaults.cols) && state.cols.length > 0) {
       params[IF_URL_PARAMS.cols] = state.cols.join(',');
+    }
+    if (!this.sameStringList(state.rows, defaults.rows) && state.rows.length > 0) {
+      params[IF_URL_PARAMS.rows] = state.rows.join(',');
     }
     if (state.rankingBenchmark !== defaults.rankingBenchmark) {
       params[IF_URL_PARAMS.rankingBenchmark] = state.rankingBenchmark;
@@ -102,10 +120,12 @@ export class InstructionFollowingUrlSerialiser {
   ): InstructionFollowingViewState {
     const modelIds = new Set(dataset.models.map(m => m.id));
     const lineageIds = new Set(dataset.lineages.map(l => l.id));
+    const rowAllowSet = new Set<string>(ALLOWED_MATRIX_ROWS);
 
     const state: InstructionFollowingViewState = {
       ...defaults,
       cols: [...defaults.cols],
+      rows: [...defaults.rows],
       trackedLineages: [...defaults.trackedLineages],
     };
 
@@ -117,6 +137,15 @@ export class InstructionFollowingUrlSerialiser {
     const cols = this.parseAllowListedIds(params[IF_URL_PARAMS.cols], modelIds, MAX_COLUMNS);
     if (cols.length > 0) {
       state.cols = cols;
+    }
+
+    const rows = this.parseAllowListedIds(
+      params[IF_URL_PARAMS.rows],
+      rowAllowSet,
+      ALLOWED_MATRIX_ROWS.length
+    ) as MatrixRowKey[];
+    if (rows.length > 0) {
+      state.rows = rows;
     }
 
     const bench = this.oneOf(params[IF_URL_PARAMS.rankingBenchmark], ALLOWED_BENCHMARKS);

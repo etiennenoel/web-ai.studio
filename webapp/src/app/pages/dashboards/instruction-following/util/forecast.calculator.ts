@@ -11,6 +11,20 @@ export const FORECAST_CEILING_PCT = 92;
 export const FORECAST_MIN_YEAR = 2025.0;
 export const FORECAST_MAX_YEAR = 2029.0;
 
+/**
+ * Empirically calibrated post-RLVR annual logit improvement rates (at 92% ceiling):
+ * - Conservative (0.35/yr): calibrated to verified cloud post-RLVR pairs
+ *   (Claude Opus 4.5 -> Fable 5.2: 0.28/yr; OpenAI o3 -> GPT-5.2: 0.41/yr).
+ * - Moderate (0.65/yr): calibrated to verified local post-RLVR progress
+ *   (Qwen3.5 27B -> Qwen3.8 27B: 0.66/yr).
+ *
+ * Using explicit empirical post-RLVR scenario rates avoids overstating an N=2
+ * extrapolation as a statistical regression and avoids confounding the one-time
+ * 2025->2026 Thinking Mode adoption step with recurring annual improvement.
+ */
+export const POST_RLVR_SLOPE_CONSERVATIVE = 0.35;
+export const POST_RLVR_SLOPE_MODERATE = 0.65;
+
 export const FORECAST_CHART_BOX = {
   width: 480,
   height: 200,
@@ -30,9 +44,7 @@ export const DUMBBELL_CHART_BOX = {
 };
 
 /**
- * Pure bounded-logit projection engine for individual model lineages.
- * Fits OLS in bounded-logit space (ceiling = 92%) over each model's verified
- * 2025 -> 2026 history, then applies realistic post-RLVR damping.
+ * Pure bounded-logit scenario projection calculator for individual model lineages.
  */
 export class ForecastCalculator {
   static boundedLogit(scorePct: number, ceilingPct = FORECAST_CEILING_PCT): number {
@@ -44,29 +56,10 @@ export class ForecastCalculator {
     return ceilingPct / (1 + Math.exp(-logitVal));
   }
 
-  static fitLogitSlope(points: ReadonlyArray<{ year: number; score: number }>): number {
-    if (points.length < 2) {
-      return 0;
-    }
-    const xs = points.map(p => p.year);
-    const ys = points.map(p => this.boundedLogit(p.score));
-    const meanX = xs.reduce((a, b) => a + b, 0) / xs.length;
-    const meanY = ys.reduce((a, b) => a + b, 0) / ys.length;
-
-    let num = 0;
-    let den = 0;
-    for (let i = 0; i < xs.length; i++) {
-      const dx = xs[i] - meanX;
-      num += dx * (ys[i] - meanY);
-      den += dx * dx;
-    }
-    return den > 1e-9 ? Math.max(0, num / den) : 0;
-  }
-
-  static dampedSlopes(rawSlope: number): { conservative: number; moderate: number } {
+  static scenarioSlopes(): { conservative: number; moderate: number } {
     return {
-      conservative: Math.min(rawSlope * 0.35, 0.55),
-      moderate: Math.min(rawSlope * 0.55, 0.85),
+      conservative: POST_RLVR_SLOPE_CONSERVATIVE,
+      moderate: POST_RLVR_SLOPE_MODERATE,
     };
   }
 
@@ -88,8 +81,7 @@ export class ForecastCalculator {
     target: ServerTargetOption,
     pace: ForecastPace
   ): ModelForecastCardViewModel {
-    const rawSlope = this.fitLogitSlope(lineage.points);
-    const slopes = this.dampedSlopes(rawSlope);
+    const slopes = this.scenarioSlopes();
     const activeSlope = pace === 'moderate' ? slopes.moderate : slopes.conservative;
     const altSlope = pace === 'moderate' ? slopes.conservative : slopes.moderate;
 
@@ -206,7 +198,6 @@ export class ForecastCalculator {
       ? `${target.name} (~${target.score.toFixed(0)}%)`
       : `${target.name} (${target.score.toFixed(1)}%)`;
 
-    // Place 2029 endpoint label above unless it sits close below the target line
     const endLabelAbove = endScore >= target.score - 1 || target.score - endScore > 14;
     const altSlopeLine = altSlope > 0 ? toPath(altCurve) : '';
 
