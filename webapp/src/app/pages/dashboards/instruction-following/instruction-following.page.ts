@@ -21,6 +21,8 @@ import {
   MatrixRowViewModel,
   ModelForecastCardViewModel,
   ProjectionBenchmarkKey,
+  ProjectionDropdownOption,
+  ProjectionFamilyDropdownViewModel,
   RankingRowViewModel,
   ServerTargetOption,
   SpotlightFamily,
@@ -98,6 +100,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
   loadError = false;
   addPopoverOpen = false;
+  openFamilyDropdownId: string | null = null;
   addSearchQuery = '';
   copiedLink = false;
   hoveredRankingId: string | null = null;
@@ -130,6 +133,8 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   rankingRows: RankingRowViewModel[] = [];
   dumbbellRows: DumbbellRowViewModel[] = [];
   forecastCards: ModelForecastCardViewModel[] = [];
+  projectionFamilyDropdowns: ProjectionFamilyDropdownViewModel[] = [];
+  selectedProjectionChips: Array<{id: string; label: string; score: number}> = [];
   multiChallengeSnapshotRows: Array<{
     model: BenchmarkModel;
     score: number;
@@ -186,7 +191,12 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
+    this.closeAllPopovers();
+  }
+
+  closeAllPopovers(): void {
     this.addPopoverOpen = false;
+    this.openFamilyDropdownId = null;
   }
 
   // ── Navigation & URL sync ───────────────────────────────────────────────────
@@ -196,7 +206,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       return;
     }
     this.state.tab = tab;
-    this.addPopoverOpen = false;
+    this.closeAllPopovers();
     this.syncUrl();
   }
 
@@ -601,6 +611,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       return;
     }
     this.state.projectionBenchmark = bench;
+    this.openFamilyDropdownId = null;
     const targets = this.availableProjectionTargets;
     const preferred =
       bench === 'ifbench'
@@ -622,6 +633,63 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       return;
     }
     this.state.pace = pace;
+    this.recomputeProjections();
+    this.syncUrl();
+  }
+
+  toggleFamilyDropdown(familyId: string, event: MouseEvent): void {
+    event.stopPropagation();
+    this.openFamilyDropdownId = this.openFamilyDropdownId === familyId ? null : familyId;
+  }
+
+  toggleProjectionModel(id: string): void {
+    if (this.state.projectionBenchmark === 'ifbench') {
+      this.toggleTrackedLineage(id);
+    } else {
+      this.toggleTrackedMcModel(id);
+    }
+  }
+
+  selectProjectionFamily(familyId: string, selectAll: boolean): void {
+    const group = this.projectionFamilyDropdowns.find(g => g.familyId === familyId);
+    if (!group) {
+      return;
+    }
+    const groupIds = group.options.map(o => o.id);
+    const groupSet = new Set(groupIds);
+
+    if (this.state.projectionBenchmark === 'ifbench') {
+      if (selectAll) {
+        const existing = new Set(this.state.trackedLineages);
+        this.state.trackedLineages = [
+          ...this.state.trackedLineages,
+          ...groupIds.filter(id => !existing.has(id)),
+        ];
+      } else {
+        this.state.trackedLineages = this.state.trackedLineages.filter(id => !groupSet.has(id));
+      }
+    } else {
+      if (selectAll) {
+        const existing = new Set(this.state.trackedMcModels);
+        this.state.trackedMcModels = [
+          ...this.state.trackedMcModels,
+          ...groupIds.filter(id => !existing.has(id)),
+        ];
+      } else {
+        this.state.trackedMcModels = this.state.trackedMcModels.filter(id => !groupSet.has(id));
+      }
+    }
+    this.recomputeProjections();
+    this.syncUrl();
+  }
+
+  clearProjectionSelection(): void {
+    if (this.state.projectionBenchmark === 'ifbench') {
+      this.state.trackedLineages = [];
+    } else {
+      this.state.trackedMcModels = [];
+    }
+    this.openFamilyDropdownId = null;
     this.recomputeProjections();
     this.syncUrl();
   }
@@ -841,25 +909,11 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       }
 
       const maxVal = validVals.length ? Math.max(...validVals.map(r => r.val)) : null;
-      const localVals = validVals.filter(r => r.model.deployment === 'local');
-      const maxLocalVal = localVals.length ? Math.max(...localVals.map(r => r.val)) : null;
-
-      const winnerIsServer =
-        maxVal !== null &&
-        validVals.some(r => r.val === maxVal && r.model.deployment === 'server') &&
-        !validVals.some(r => r.val === maxVal && r.model.deployment === 'local');
 
       visibleRows.push({
         meta,
         cells: rawValues.map(({model, val}) => {
           const isWinner = val !== null && maxVal !== null && val === maxVal;
-          const isLocalBest =
-            !isWinner &&
-            winnerIsServer &&
-            val !== null &&
-            maxLocalVal !== null &&
-            model.deployment === 'local' &&
-            val === maxLocalVal;
 
           let formatted = '—';
           if (val !== null) {
@@ -870,7 +924,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
             value: val,
             formatted,
             isWinner,
-            isLocalBest,
           };
         }),
       });
@@ -941,6 +994,8 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     if (!this.dataset) {
       this.dumbbellRows = [];
       this.forecastCards = [];
+      this.projectionFamilyDropdowns = [];
+      this.selectedProjectionChips = [];
       this.multiChallengeSnapshotRows = [];
       return;
     }
@@ -955,10 +1010,18 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       this.forecastCards = selectedLineages.map(lineage =>
         ForecastCalculator.buildForecastCard(lineage, target, this.state.pace)
       );
+      this.selectedProjectionChips = selectedLineages.map(l => ({
+        id: l.id,
+        label: l.title,
+        score: l.points[l.points.length - 1].score,
+      }));
     } else {
       this.dumbbellRows = [];
       this.forecastCards = [];
     }
+
+    // Build per-family dropdown view models for the active projection benchmark
+    this.projectionFamilyDropdowns = this.buildProjectionFamilyDropdowns();
 
     // Also compute Scale Labs MultiChallenge verified snapshot rows
     const mcTargetScore =
@@ -990,5 +1053,89 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         };
       })
       .sort((a, b) => b.score - a.score);
+
+    if (this.state.projectionBenchmark === 'multichallenge') {
+      this.selectedProjectionChips = this.multiChallengeSnapshotRows.map(r => ({
+        id: r.model.id,
+        label: r.model.name,
+        score: r.score,
+      }));
+    }
+  }
+
+  private buildProjectionFamilyDropdowns(): ProjectionFamilyDropdownViewModel[] {
+    if (!this.dataset) {
+      return [];
+    }
+
+    if (this.state.projectionBenchmark === 'ifbench') {
+      const activeSet = new Set(this.state.trackedLineages);
+      const specs: ReadonlyArray<{familyId: string; label: string; match: (id: string) => boolean}> = [
+        {familyId: 'gemma-4', label: 'Gemma 4', match: id => id.startsWith('gemma-4')},
+        {familyId: 'qwen', label: 'Qwen', match: id => id.startsWith('qwen')},
+        {familyId: 'gemini', label: 'Gemini', match: id => id.startsWith('gemini')},
+        {familyId: 'claude', label: 'Claude', match: id => id.startsWith('claude')},
+      ];
+
+      return specs
+        .map(spec => {
+          const options: ProjectionDropdownOption[] = this.dataset!.lineages
+            .filter(l => spec.match(l.id))
+            .map(l => {
+              const first = l.points[0];
+              const last = l.points[l.points.length - 1];
+              return {
+                id: l.id,
+                title: l.title,
+                meta: l.shortMeta,
+                score: last.score,
+                gain: last.score - first.score,
+                active: activeSet.has(l.id),
+              };
+            });
+          return {
+            familyId: spec.familyId,
+            label: spec.label,
+            selectedCount: options.filter(o => o.active).length,
+            totalCount: options.length,
+            options,
+          };
+        })
+        .filter(g => g.totalCount > 0);
+    }
+
+    const activeMcSet = new Set(this.state.trackedMcModels);
+    const mcModels = this.dataset.models
+      .filter(m => m.scores.multichallenge !== null)
+      .sort((a, b) => (b.scores.multichallenge ?? 0) - (a.scores.multichallenge ?? 0));
+
+    const mcSpecs: ReadonlyArray<{familyId: string; label: string; match: (m: BenchmarkModel) => boolean}> = [
+      {familyId: 'gemma-4', label: 'Gemma 4', match: m => m.id.startsWith('gemma-4')},
+      {familyId: 'gemini-4', label: 'Gemini 4', match: m => m.id.startsWith('gemini-4')},
+      {familyId: 'gemini-3', label: 'Gemini 2.5 / 3', match: m => m.family === 'gemini' && !m.id.startsWith('gemini-4')},
+      {familyId: 'claude', label: 'Claude', match: m => m.family === 'claude'},
+      {familyId: 'nemotron', label: 'Nemotron', match: m => m.id.startsWith('nemotron')},
+    ];
+
+    return mcSpecs
+      .map(spec => {
+        const options: ProjectionDropdownOption[] = mcModels
+          .filter(spec.match)
+          .map(m => ({
+            id: m.id,
+            title: m.name,
+            meta: m.paramsDetail,
+            score: m.scores.multichallenge as number,
+            active: activeMcSet.has(m.id),
+          }));
+        return {
+          familyId: spec.familyId,
+          label: spec.label,
+          selectedCount: options.filter(o => o.active).length,
+          totalCount: options.length,
+          options,
+        };
+      })
+      .filter(g => g.totalCount > 0);
   }
 }

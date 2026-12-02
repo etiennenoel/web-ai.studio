@@ -58,8 +58,8 @@
   background: var(--if-surface); border: 1px solid var(--if-border); color: var(--if-ink-2); cursor: pointer;
   &:hover { border-color: var(--if-border-strong); color: var(--if-ink); }
   &.est { border-style: dashed; }
-  &.active { background: var(--if-target-bg); color: var(--if-target-ink); border: 1.5px solid var(--if-target-border); font-weight: 700; }
-  &.active-family { background: var(--if-local-soft); color: var(--if-local); border: 1.5px solid var(--if-local); font-weight: 700; }
+  &.active { background: var(--if-target-bg); color: var(--if-target-ink); border-color: var(--if-target-border); font-weight: 600; }
+  &.active-family { background: var(--if-local-soft); color: var(--if-local); border-color: var(--if-local-border); font-weight: 600; }
 }
 .if-chip-dot { background: var(--if-target-dot); }
 
@@ -72,11 +72,16 @@
 .if-row-cov { background: var(--if-surface-2); color: var(--if-ink-3); .if-row-chip.active & { background: var(--if-surface); color: var(--if-local); } }
 
 .if-bcard {
-  border: 1.5px solid var(--if-border); background: var(--if-surface); color: var(--if-ink-2); cursor: pointer;
+  border: 1px solid var(--if-border); background: var(--if-surface); color: var(--if-ink-2); cursor: pointer;
   &:hover { border-color: var(--if-border-strong); }
-  &.active { border-color: var(--if-local); background: var(--if-local-soft); color: var(--if-local); }
+  &.active { border-color: var(--if-local-border); background: var(--if-local-soft); color: var(--if-local); }
 }
 .if-bcard-dot { background: var(--if-border-strong); .if-bcard.active & { background: var(--if-local); } }
+
+.if-chk {
+  border: 1px solid var(--if-border-strong); background: var(--if-surface); color: transparent;
+  &.checked { border-color: var(--if-local); background: var(--if-local); color: #fff; }
+}
 
 .if-icon-btn {
   border: 1px solid transparent; background: transparent; color: var(--if-ink-3); cursor: pointer;
@@ -86,10 +91,10 @@
 .if-row-hide { border-color: var(--if-border); }
 
 /* Matrix table */
-.if-table { width: 100%; border-collapse: collapse; min-width: 780px; }
+.if-table { width: auto; border-collapse: collapse; }
 .if-sticky { position: sticky; left: 0; z-index: 2; background: var(--if-surface); }
 .if-th-model {
-  min-width: 96px; border-bottom: 1px solid var(--if-border); background: var(--if-surface);
+  min-width: 84px; width: 96px; border-bottom: 1px solid var(--if-border); background: var(--if-surface);
   &:hover .if-move, &:focus-within .if-move { opacity: 1; }
   &:hover .if-move:disabled, &:focus-within .if-move:disabled { opacity: 0.25; }
 }

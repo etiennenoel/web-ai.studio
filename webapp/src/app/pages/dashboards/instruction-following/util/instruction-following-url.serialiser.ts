@@ -37,7 +37,7 @@ const ALLOWED_SPOTLIGHTS: ReadonlyArray<SpotlightFamily> = ['gemma-4', 'gemma-3'
 const ALLOWED_PACES: ReadonlyArray<ForecastPace> = ['conservative', 'moderate'];
 
 const MAX_COLUMNS = 32;
-const MAX_TRACKED_LINEAGES = 9;
+const MAX_TRACKED_LINEAGES = 16;
 
 /**
  * Serialises dashboard state to clean query parameters and parses untrusted URL

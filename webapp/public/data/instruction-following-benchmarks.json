@@ -1,7 +1,7 @@
 {
   "metadata": {
     "updatedAt": "2026-12-02",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), and Scale Labs Text MultiChallenge."
   },
   "presets": [
@@ -1248,6 +1248,53 @@
       "points": [
         { "year": 2025.33, "score": 32.5, "label": "Qwen3 4B", "date": "Apr 2025" },
         { "year": 2026.17, "score": 59.2, "label": "Qwen3.5 4B", "date": "Mar 2026" }
+      ]
+    },
+    {
+      "id": "gemini-3.1-pro",
+      "title": "Gemini 3.1 Pro",
+      "subtitle": "Cloud · Lineage from Gemini 2.5 Pro → 3 Pro",
+      "shortMeta": "from Gemini 2.5 Pro",
+      "dumbbellSub": "Gemini 2.5 Pro → Gemini 3.1 Pro",
+      "points": [
+        { "year": 2025.22, "score": 48.7, "label": "Gemini 2.5 Pro", "date": "Mar 2025" },
+        { "year": 2025.88, "score": 70.4, "label": "Gemini 3 Pro", "date": "Nov 2025" },
+        { "year": 2026.12, "score": 77.1, "label": "Gemini 3.1 Pro", "date": "Feb 2026" }
+      ]
+    },
+    {
+      "id": "gemini-3-flash",
+      "title": "Gemini 3 Flash",
+      "subtitle": "Cloud Fast · Lineage from Gemini 2.5 Pro",
+      "shortMeta": "from Gemini 2.5 Pro",
+      "dumbbellSub": "Gemini 2.5 Pro → Gemini 3 Flash",
+      "points": [
+        { "year": 2025.22, "score": 48.7, "label": "Gemini 2.5 Pro", "date": "Mar 2025" },
+        { "year": 2025.96, "score": 78.0, "label": "Gemini 3 Flash", "date": "Dec 2025" }
+      ]
+    },
+    {
+      "id": "claude-fable-5.2",
+      "title": "Claude Fable 5.2",
+      "subtitle": "Cloud · Lineage from Claude 3.7 Sonnet → Opus 4.5 / 4.7",
+      "shortMeta": "from Claude 3.7 Sonnet",
+      "dumbbellSub": "Claude 3.7 Sonnet → Fable 5.2",
+      "points": [
+        { "year": 2025.15, "score": 48.3, "label": "Claude 3.7 Sonnet", "date": "Feb 2025" },
+        { "year": 2025.9, "score": 58.0, "label": "Claude Opus 4.5", "date": "Nov 2025" },
+        { "year": 2026.28, "score": 58.6, "label": "Claude Opus 4.7", "date": "Apr 2026" },
+        { "year": 2026.86, "score": 63.5, "label": "Claude Fable 5.2", "date": "Nov 2026" }
+      ]
+    },
+    {
+      "id": "claude-sonnet-4.6",
+      "title": "Claude Sonnet 4.6",
+      "subtitle": "Cloud · Lineage from Claude 3.7 Sonnet",
+      "shortMeta": "from Claude 3.7 Sonnet",
+      "dumbbellSub": "Claude 3.7 Sonnet → Sonnet 4.6",
+      "points": [
+        { "year": 2025.15, "score": 48.3, "label": "Claude 3.7 Sonnet", "date": "Feb 2025" },
+        { "year": 2026.12, "score": 56.6, "label": "Claude Sonnet 4.6", "date": "Feb 2026" }
       ]
     }
   ],
