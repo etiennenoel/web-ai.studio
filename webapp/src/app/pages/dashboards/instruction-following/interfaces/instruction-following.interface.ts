@@ -93,6 +93,7 @@ export interface InstructionFollowingViewState {
   projectionTargetId: string;
   pace: ForecastPace;
   trackedLineages: string[];
+  trackedMcModels: string[];
 }
 
 export interface MatrixRowMeta {

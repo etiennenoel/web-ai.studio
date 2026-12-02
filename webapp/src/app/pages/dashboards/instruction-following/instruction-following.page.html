@@ -92,22 +92,24 @@
           </div>
         </header>
 
-        <!-- Split Preset Card: Model Families | Head-to-Head Comparisons -->
+        <!-- Split Preset Card: Model Families | Head-to-Head Comparisons (Both Multi-Select) -->
         <div class="if-subtle rounded-[14px] px-4 py-3 mb-3.5">
           <div class="flex flex-col lg:flex-row lg:items-stretch gap-3 lg:gap-5">
             <!-- Left: Model Families -->
             <div class="flex-1 min-w-0">
-              <div class="font-mono text-[10px] font-bold tracking-wider if-ink-3 mb-2">MODEL FAMILIES</div>
-              <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Model family presets">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="font-mono text-[10px] font-bold tracking-wider if-ink-3">MODEL FAMILIES</span>
+                <span class="font-mono text-[9.5px] if-ink-3 opacity-80">· MULTI-SELECT</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Model family presets (multi-select)">
                 @for (preset of familyPresets; track preset.id) {
                   <button type="button"
                           class="if-srv-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] text-[12px] font-semibold whitespace-nowrap transition-colors"
-                          [class.active-family]="activeFamilyPresetId === preset.id"
-                          [attr.aria-pressed]="activeFamilyPresetId === preset.id"
-                          (click)="applyFamilyPreset(preset)">
-                    @if (activeFamilyPresetId === preset.id) {
-                      <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background: var(--if-local)" aria-hidden="true"></span>
-                    }
+                          [class.active-family]="isPresetActive(preset.id)"
+                          [attr.aria-pressed]="isPresetActive(preset.id)"
+                          [title]="isPresetActive(preset.id) ? 'Remove ' + preset.label : 'Add ' + preset.label"
+                          (click)="togglePreset(preset)">
+                    <span class="text-[11px] leading-none" aria-hidden="true">{{ isPresetActive(preset.id) ? '✓' : '+' }}</span>
                     <span>{{ preset.label }}</span>
                   </button>
                 }
@@ -117,21 +119,30 @@
             <!-- Hairline Divider -->
             <div class="h-px w-full lg:h-auto lg:w-px lg:self-stretch shrink-0" style="background: var(--if-border)" aria-hidden="true"></div>
 
-            <!-- Right: Head-to-Head Comparisons (Multi-select) -->
+            <!-- Right: Head-to-Head Comparisons -->
             <div class="lg:flex-[0.9] min-w-0">
-              <div class="flex items-center gap-2 mb-2">
-                <span class="font-mono text-[10px] font-bold tracking-wider if-ink-3">HEAD-TO-HEAD COMPARISONS</span>
-                <span class="font-mono text-[9.5px] if-ink-3 opacity-80">· MULTI-SELECT</span>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-[10px] font-bold tracking-wider if-ink-3">HEAD-TO-HEAD COMPARISONS</span>
+                  <span class="font-mono text-[9.5px] if-ink-3 opacity-80">· MULTI-SELECT</span>
+                </div>
+                @if (matrixModels.length > 0) {
+                  <button type="button"
+                          class="text-[11px] font-semibold if-ink-3 hover:if-ink bg-transparent border-0 p-0 cursor-pointer"
+                          (click)="clearMatrixSelection()">
+                    Clear all
+                  </button>
+                }
               </div>
               <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Head-to-head comparison presets (multi-select)">
                 @for (preset of comparisonPresets; track preset.id) {
                   <button type="button"
                           class="if-srv-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] text-[12px] font-semibold whitespace-nowrap transition-colors"
-                          [class.active]="isComparisonActive(preset.id)"
-                          [attr.aria-pressed]="isComparisonActive(preset.id)"
-                          [title]="isComparisonActive(preset.id) && activeComparisonPresets.length <= 1 ? 'Select another comparison or family to switch' : (isComparisonActive(preset.id) ? 'Remove ' + preset.label : 'Combine ' + preset.label)"
-                          (click)="toggleComparisonPreset(preset)">
-                    <span class="text-[11px] leading-none" aria-hidden="true">{{ isComparisonActive(preset.id) ? '✓' : '+' }}</span>
+                          [class.active]="isPresetActive(preset.id)"
+                          [attr.aria-pressed]="isPresetActive(preset.id)"
+                          [title]="isPresetActive(preset.id) ? 'Remove ' + preset.label : 'Add ' + preset.label"
+                          (click)="togglePreset(preset)">
+                    <span class="text-[11px] leading-none" aria-hidden="true">{{ isPresetActive(preset.id) ? '✓' : '+' }}</span>
                     <span>{{ preset.label }}</span>
                   </button>
                 }
@@ -165,15 +176,31 @@
             <span class="if-pill-gap inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap">
               Custom · {{ matrixModels.length }} models · {{ matrixRows.length }} rows
             </span>
-          } @else if (activeComparisonPresets.length > 1) {
+          } @else if (activePresetCount > 1) {
             <span class="if-pill-gap inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap">
-              {{ activeComparisonPresets.length }} comparisons · {{ matrixModels.length }} models
+              {{ activePresetCount }} groups · {{ matrixModels.length }} models
             </span>
           }
         </div>
 
         <!-- Matrix Card -->
         <div class="if-card rounded-2xl relative">
+          @if (matrixModels.length === 0) {
+            <div class="py-12 px-6 text-center">
+              <div class="if-pill-local w-10 h-10 rounded-xl inline-flex items-center justify-center mb-3">
+                <i class="bi bi-table text-lg"></i>
+              </div>
+              <p class="text-[15px] font-bold if-ink m-0">Select models to build your benchmark matrix</p>
+              <p class="text-xs if-ink-2 mt-1 mb-4 max-w-md mx-auto">
+                Combine any Model Families and Head-to-Head Comparisons above, or pick individual models directly.
+              </p>
+              <button type="button"
+                      class="if-srv-chip active-family inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-bold"
+                      (click)="toggleAddPopover($event)">
+                <span>+ Add individual model</span>
+              </button>
+            </div>
+          } @else {
           <div class="overflow-x-auto">
             <table class="if-table">
               <thead>
@@ -209,7 +236,6 @@
                                   title="Move right">›</button>
                           <button type="button"
                                   class="if-icon-btn w-5 h-5 rounded text-[13px] font-semibold inline-flex items-center justify-center leading-none"
-                                  [disabled]="matrixModels.length <= 1"
                                   (click)="removeMatrixColumn(model.id)"
                                   [attr.aria-label]="'Remove ' + model.name"
                                   title="Remove column">×</button>
@@ -304,6 +330,7 @@
               </tbody>
             </table>
           </div>
+          }
 
           <!-- Searchable Add-Model Popover -->
           @if (addPopoverOpen) {
@@ -520,7 +547,7 @@
         <header class="mb-4">
           <h1 class="text-[27px] font-extrabold tracking-tight if-ink m-0 mb-1">Progress &amp; Projections</h1>
           <p class="text-[13.5px] if-ink-2 m-0">
-            Track real one-year gains for individual models and project when each model catches up to your server target.
+            Select the models you want to compare below to inspect one-year verified gains and 2029 projections against any server target.
           </p>
         </header>
 
@@ -591,13 +618,81 @@
         </div>
 
         @if (state.projectionBenchmark === 'ifbench') {
+          <!-- TOP MODEL SELECTOR BAR (IFBENCH LINEAGES) -->
+          <div class="if-subtle rounded-[14px] px-4 py-3 mb-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-[10px] font-bold tracking-wider if-ink-3">SELECT MODELS TO SHOW</span>
+                <span class="if-pill-gap font-mono text-[10px] font-bold px-2 py-0.5 rounded-md tabular-nums">
+                  {{ state.trackedLineages.length }}/{{ allLineageOptions.length }} selected
+                </span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                <button type="button" class="if-ink-2 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectLineageGroup('gemma-4')">Gemma 4 (5)</button>
+                <span class="if-ink-3" aria-hidden="true">·</span>
+                <button type="button" class="if-ink-2 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectLineageGroup('qwen')">Qwen (4)</button>
+                <span class="if-ink-3" aria-hidden="true">·</span>
+                <button type="button" class="if-ink-2 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectLineageGroup('all')">Select all</button>
+                @if (state.trackedLineages.length > 0) {
+                  <span class="if-ink-3" aria-hidden="true">·</span>
+                  <button type="button" class="if-ink-3 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectLineageGroup('clear')">Clear</button>
+                }
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Select models for progress and projections">
+              @for (opt of allLineageOptions; track opt.lineage.id) {
+                <button type="button"
+                        class="if-row-chip inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-[9px] text-[11.5px] font-semibold whitespace-nowrap transition-colors"
+                        [class.active]="opt.active"
+                        [attr.aria-pressed]="opt.active"
+                        (click)="toggleTrackedLineage(opt.lineage.id)">
+                  <span class="text-[11px] leading-none" aria-hidden="true">{{ opt.active ? '✓' : '+' }}</span>
+                  <span>{{ opt.lineage.title }}</span>
+                  <span class="if-row-cov font-mono text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums">
+                    {{ opt.latestScore | number:'1.1-1' }}%
+                  </span>
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (forecastCards.length === 0) {
+            <div class="if-card rounded-2xl py-12 px-6 text-center">
+              <div class="if-pill-local w-10 h-10 rounded-xl inline-flex items-center justify-center mb-3">
+                <i class="bi bi-graph-up-arrow text-lg"></i>
+              </div>
+              <p class="text-[15.5px] font-bold if-ink m-0">Select models above to view progress &amp; 2029 projections</p>
+              <p class="text-xs if-ink-2 mt-1.5 mb-5 max-w-lg mx-auto leading-relaxed">
+                Pick any combination of local models from the selector above to compare their verified 2025 → 2026 IFBench leap and 2029 catch-up trajectories against <strong class="if-ink">{{ activeProjectionTarget?.name }}</strong>.
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button"
+                        class="if-srv-chip active-family inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-bold"
+                        (click)="selectLineageGroup('gemma-4')">
+                  Compare Gemma 4 lineup (5)
+                </button>
+                <button type="button"
+                        class="if-srv-chip inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-semibold"
+                        (click)="selectLineageGroup('flagships')">
+                  Compare Flagships (3)
+                </button>
+                <button type="button"
+                        class="if-srv-chip inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-semibold"
+                        (click)="selectLineageGroup('all')">
+                  Show all {{ allLineageOptions.length }} models
+                </button>
+              </div>
+            </div>
+          } @else {
           <!-- SECTION 1: SHARED-SCALE 1-YEAR MEASURED PROGRESS ARROW CHART -->
           <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
             <div class="text-[14.5px] font-bold if-ink flex items-center gap-2">
               <span class="if-seg inline-flex items-center justify-center w-5 h-5 rounded-md text-[11px] font-extrabold if-ink-2">1</span>
               One Year of Measured Progress (2025 → 2026)
             </div>
-            <span class="font-mono text-[11px] if-ink-3">Shared 0–100% scale · Mirrors your selected models below</span>
+            <span class="font-mono text-[11px] if-ink-3">Shared 0–100% scale · Mirrors your selected models above</span>
           </div>
 
           <div class="if-card rounded-2xl px-5 pt-4 pb-2.5 mb-6">
@@ -698,7 +793,6 @@
                     </span>
                     <button type="button"
                             class="if-icon-btn w-[22px] h-[22px] rounded-md text-[13px] font-semibold inline-flex items-center justify-center leading-none"
-                            [disabled]="forecastCards.length <= 1"
                             (click)="removeTrackedLineage(card.lineage.id)"
                             [attr.aria-label]="'Remove ' + card.lineage.title + ' forecast'"
                             title="Remove model">×</button>
@@ -808,61 +902,76 @@
                 </div>
               </div>
             }
-
-            <!-- Inline "+ Add a model to track" Slot Card -->
-            <div class="if-add-slot rounded-2xl p-4.5 flex flex-col justify-between">
-              <div>
-                <div class="flex items-center justify-between mb-2.5">
-                  <div class="flex items-center gap-2 text-sm font-bold if-ink">
-                    <span class="if-pill-local w-6 h-6 rounded-[7px] text-[15px] font-extrabold inline-flex items-center justify-center">+</span>
-                    <span>Add a model to track</span>
-                  </div>
-                  <span class="text-[11px] if-ink-3">Synced to URL</span>
-                </div>
-
-                <input type="search"
-                       class="if-input w-full px-3 py-2 rounded-[9px] text-xs mb-2.5"
-                       [(ngModel)]="lineageSearchQuery"
-                       placeholder="Search local models with 2025 → 2026 history…"
-                       aria-label="Search models to add to projections" />
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  @for (item of availableAddableLineages; track item.lineage.id) {
-                    <button type="button"
-                            class="if-add-opt flex items-center justify-between gap-2 px-2.5 py-2 rounded-[9px] transition-colors"
-                            (click)="addTrackedLineage(item.lineage.id)">
-                      <div class="text-left min-w-0">
-                        <div class="text-xs font-bold if-ink truncate">+ {{ item.lineage.title }}</div>
-                        <div class="text-[10px] if-ink-3 truncate">{{ item.lineage.shortMeta }}</div>
-                      </div>
-                      <div class="text-right shrink-0">
-                        <div class="text-[11px] font-bold if-local tabular-nums">{{ item.latestScore | number:'1.1-1' }}%</div>
-                        <div class="text-[9.5px] font-bold if-win tabular-nums">+{{ item.gain | number:'1.1-1' }}</div>
-                      </div>
-                    </button>
-                  } @empty {
-                    <div class="col-span-2 py-5 text-center text-xs if-ink-3">
-                      @if (lineageSearchQuery.trim()) {
-                        No matching models found.
-                      } @else {
-                        All tracked multi-generation models are currently shown.
-                      }
-                    </div>
-                  }
-                </div>
-              </div>
-
-              <div class="flex items-center justify-between text-[11px] if-ink-3 mt-3">
-                <span>Click any model to add its progress row &amp; forecast card</span>
-                <span class="font-mono">{{ availableAddableLineages.length }} available</span>
-              </div>
-            </div>
           </div>
 
           <div class="if-subtle rounded-xl px-4 py-2.5 mt-4 text-[11.5px] leading-relaxed if-ink-2">
             <strong class="if-ink">Scenario methodology (not a 2-point regression):</strong> Much of the 2025→2026 jump came from the one-time addition of Thinking Mode (e.g., +22.1 pts on Gemma 4 31B). Forward 2027–2029 trajectories therefore anchor at each model's latest verified IFBench score and apply empirically calibrated post-RLVR bounded-logit rates (92% ceiling): <strong class="if-ink">Conservative (0.35/yr)</strong> matches Cloud post-RLVR progress (Claude Opus 4.5→Fable 5.2, o3→GPT-5.2) and <strong class="if-ink">Moderate (0.65/yr)</strong> matches Local post-RLVR progress (Qwen3.5→Qwen3.8 27B). Standalone AA IFBench runs for Gemini 4 are not published yet; switch to <strong class="if-ink">MultiChallenge</strong> for exact verified Gemini 4 scores (Carbon 85.9%, Hydrogen 80.6%, Argon 78.7%).
           </div>
+          }
         } @else {
+          <!-- TOP MODEL SELECTOR BAR (MULTICHALLENGE) -->
+          <div class="if-subtle rounded-[14px] px-4 py-3 mb-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-[10px] font-bold tracking-wider if-ink-3">SELECT MODELS TO SHOW</span>
+                <span class="if-pill-gap font-mono text-[10px] font-bold px-2 py-0.5 rounded-md tabular-nums">
+                  {{ state.trackedMcModels.length }}/{{ allMultiChallengeOptions.length }} selected
+                </span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                <button type="button" class="if-ink-2 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectMcGroup('gemini-4')">Gemini 4</button>
+                <span class="if-ink-3" aria-hidden="true">·</span>
+                <button type="button" class="if-ink-2 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectMcGroup('local')">Local</button>
+                <span class="if-ink-3" aria-hidden="true">·</span>
+                <button type="button" class="if-ink-2 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectMcGroup('all')">Select all</button>
+                @if (state.trackedMcModels.length > 0) {
+                  <span class="if-ink-3" aria-hidden="true">·</span>
+                  <button type="button" class="if-ink-3 hover:if-ink bg-transparent border-0 p-0 cursor-pointer" (click)="selectMcGroup('clear')">Clear</button>
+                }
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Select models for MultiChallenge comparison">
+              @for (opt of allMultiChallengeOptions; track opt.model.id) {
+                <button type="button"
+                        class="if-row-chip inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-[9px] text-[11.5px] font-semibold whitespace-nowrap transition-colors"
+                        [class.active]="opt.active"
+                        [attr.aria-pressed]="opt.active"
+                        (click)="toggleTrackedMcModel(opt.model.id)">
+                  <span class="text-[11px] leading-none" aria-hidden="true">{{ opt.active ? '✓' : '+' }}</span>
+                  <span>{{ opt.model.name }}</span>
+                  <span class="if-row-cov font-mono text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums">
+                    {{ opt.score | number:'1.1-1' }}%
+                  </span>
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (multiChallengeSnapshotRows.length === 0) {
+            <div class="if-card rounded-2xl py-12 px-6 text-center">
+              <div class="if-pill-local w-10 h-10 rounded-xl inline-flex items-center justify-center mb-3">
+                <i class="bi bi-chat-square-text text-lg"></i>
+              </div>
+              <p class="text-[15.5px] font-bold if-ink m-0">Select models above to compare Scale MultiChallenge scores</p>
+              <p class="text-xs if-ink-2 mt-1.5 mb-5 max-w-lg mx-auto leading-relaxed">
+                Pick any combination of verified Gemini 4, Claude, and local models above to compare them against <strong class="if-ink">{{ activeProjectionTarget?.name }}</strong>.
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button"
+                        class="if-srv-chip active-family inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-bold"
+                        (click)="selectMcGroup('gemini-vs-local')">
+                  Compare Gemini 4 vs Local
+                </button>
+                <button type="button"
+                        class="if-srv-chip inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-semibold"
+                        (click)="selectMcGroup('all')">
+                  Show all {{ allMultiChallengeOptions.length }} models
+                </button>
+              </div>
+            </div>
+          } @else {
           <!-- MULTICHALLENGE VERIFIED SNAPSHOT -->
           <div class="if-card rounded-2xl p-5">
             <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
@@ -877,7 +986,7 @@
 
             <div class="space-y-2">
               @for (item of multiChallengeSnapshotRows; track item.model.id) {
-                <div class="if-mc-row grid grid-cols-[1fr_56px_56px] sm:grid-cols-[minmax(170px,230px)_1fr_62px_64px] items-center gap-3.5 px-3 py-2.5 rounded-[10px]"
+                <div class="if-mc-row grid grid-cols-[1fr_56px_56px_24px] sm:grid-cols-[minmax(170px,230px)_1fr_62px_64px_24px] items-center gap-3.5 px-3 py-2.5 rounded-[10px]"
                      [class.is-local]="item.model.deployment === 'local'"
                      [class.is-target]="item.isTarget">
                   <div class="min-w-0">
@@ -912,6 +1021,12 @@
                        [class.if-ink-3]="item.isTarget || item.delta <= 0">
                     {{ item.deltaFormatted }}
                   </div>
+
+                  <button type="button"
+                          class="if-icon-btn w-5 h-5 rounded text-[13px] font-semibold inline-flex items-center justify-center leading-none"
+                          (click)="removeTrackedMcModel(item.model.id)"
+                          [attr.aria-label]="'Remove ' + item.model.name"
+                          title="Remove model">×</button>
                 </div>
               }
             </div>
@@ -920,6 +1035,7 @@
           <div class="if-subtle rounded-xl px-4 py-2.5 mt-4 text-[11.5px] leading-relaxed if-ink-2">
             <strong class="if-ink">Why no MultiChallenge time-series forecast yet?</strong> Scale Labs published its first on-device SLM MultiChallenge scores in 2026 (Gemma 4 E4B: 43.2%, Nemotron Bolt E4B: 56.0%). Rather than fabricate a trend curve from a single generation, we display exact verified scores until multi-year local measurements exist.
           </div>
+          }
         }
       }
     }

@@ -93,15 +93,16 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     projectionTargetId: 'qwen3.8-max',
     pace: 'conservative',
     trackedLineages: [],
+    trackedMcModels: [],
   };
 
   loadError = false;
   addPopoverOpen = false;
   addSearchQuery = '';
-  lineageSearchQuery = '';
   copiedLink = false;
   hoveredRankingId: string | null = null;
   hoveredForecastInfo: {cardId: string; text: string} | null = null;
+  activePresetIds = new Set<string>();
 
   readonly forecastBox = FORECAST_CHART_BOX;
   readonly dumbbellBox = DUMBBELL_CHART_BOX;
@@ -166,6 +167,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
           const rawParams = this.route.snapshot.queryParams as Record<string, string | undefined>;
           this.state = InstructionFollowingUrlSerialiser.fromParams(rawParams, dataset, this.defaults);
+          this.reconcileActivePresetsFromState(false);
           this.recomputeAll();
         },
         error: () => {
@@ -204,6 +206,9 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     }
     const params = InstructionFollowingUrlSerialiser.toParams(this.state, this.defaults);
     if (this.state.tab === 'matrix') {
+      if (this.state.cols.length === 0) {
+        return 'No models selected';
+      }
       const explicitCols = params['cols'] ?? this.state.cols.join(',');
       const explicitRows = params['rows'] ?? this.state.rows.join(',');
       return `?cols=${explicitCols}&rows=${explicitRows}`;
@@ -278,43 +283,24 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       .join(', ');
   }
 
-  get activeFamilyPresetId(): string | null {
-    const activeRowSet = new Set(this.state.rows);
-    for (const preset of this.familyPresets) {
-      const sameCols =
-        preset.cols.length === this.state.cols.length &&
-        preset.cols.every((id, i) => id === this.state.cols[i]);
-      const sameRows =
-        preset.rows.length === activeRowSet.size &&
-        preset.rows.every(r => activeRowSet.has(r));
-      if (sameCols && sameRows) {
-        return preset.id;
-      }
-    }
-    return null;
+  isPresetActive(presetId: string): boolean {
+    return this.activePresetIds.has(presetId);
   }
 
-  get activeComparisonPresets(): MatrixPreset[] {
-    const colSet = new Set(this.state.cols);
-    return this.comparisonPresets.filter(
-      preset => preset.cols.length > 0 && preset.cols.every(id => colSet.has(id))
-    );
-  }
-
-  isComparisonActive(presetId: string): boolean {
-    return this.activeComparisonPresets.some(p => p.id === presetId);
+  get activePresetCount(): number {
+    return this.activePresetIds.size;
   }
 
   get isCustomMatrixSelection(): boolean {
-    if (this.activeFamilyPresetId !== null) {
+    if (!this.dataset || this.state.cols.length === 0) {
       return false;
     }
-    const activeComps = this.activeComparisonPresets;
-    if (activeComps.length === 0) {
+    const activePresets = this.dataset.presets.filter(p => this.activePresetIds.has(p.id));
+    if (activePresets.length === 0) {
       return true;
     }
-    const expectedCols = new Set(activeComps.flatMap(p => p.cols));
-    const expectedRows = new Set<MatrixRowKey>(activeComps.flatMap(p => p.rows));
+    const expectedCols = new Set(activePresets.flatMap(p => p.cols));
+    const expectedRows = new Set<MatrixRowKey>(activePresets.flatMap(p => p.rows));
     const sameCols =
       this.state.cols.length === expectedCols.size &&
       this.state.cols.every(id => expectedCols.has(id));
@@ -324,54 +310,108 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     return !(sameCols && sameRows);
   }
 
-  applyFamilyPreset(preset: MatrixPreset): void {
-    this.state.cols = [...preset.cols];
-    this.state.rows = [...preset.rows];
+  togglePreset(preset: MatrixPreset): void {
+    if (!this.dataset) {
+      return;
+    }
+    this.addPopoverOpen = false;
+    const isActive = this.activePresetIds.has(preset.id);
+
+    if (!isActive) {
+      const wasEmpty = this.state.cols.length === 0;
+      const nextActive = new Set(this.activePresetIds);
+      nextActive.add(preset.id);
+      this.activePresetIds = nextActive;
+
+      const existingCols = new Set(this.state.cols);
+      const addedCols = preset.cols.filter(id => !existingCols.has(id));
+      this.state.cols = [...this.state.cols, ...addedCols];
+
+      const mergedRows = wasEmpty
+        ? new Set<MatrixRowKey>(preset.rows)
+        : new Set<MatrixRowKey>([...this.state.rows, ...preset.rows]);
+      this.state.rows = MATRIX_ROWS.map(r => r.key).filter(k => mergedRows.has(k));
+    } else {
+      const nextActive = new Set(this.activePresetIds);
+      nextActive.delete(preset.id);
+      this.activePresetIds = nextActive;
+
+      const remainingPresets = this.dataset.presets.filter(p => nextActive.has(p.id));
+      if (remainingPresets.length === 0) {
+        const presetColSet = new Set(preset.cols);
+        this.state.cols = this.state.cols.filter(id => !presetColSet.has(id));
+      } else {
+        const keptCols = new Set(remainingPresets.flatMap(p => p.cols));
+        const removedExclusiveCols = new Set(preset.cols.filter(id => !keptCols.has(id)));
+        this.state.cols = this.state.cols.filter(id => !removedExclusiveCols.has(id));
+
+        const keptRows = new Set<MatrixRowKey>(remainingPresets.flatMap(p => p.rows));
+        const removedExclusiveRows = new Set<MatrixRowKey>(preset.rows.filter(r => !keptRows.has(r)));
+        const nextRows = this.state.rows.filter(r => !removedExclusiveRows.has(r));
+        this.state.rows =
+          nextRows.length > 0
+            ? nextRows
+            : MATRIX_ROWS.map(r => r.key).filter(k => keptRows.has(k));
+      }
+    }
+
+    this.recomputeMatrix();
+    this.syncUrl();
+  }
+
+  clearMatrixSelection(): void {
+    this.activePresetIds = new Set();
+    this.state.cols = [];
     this.addPopoverOpen = false;
     this.recomputeMatrix();
     this.syncUrl();
   }
 
-  toggleComparisonPreset(preset: MatrixPreset): void {
-    const activeComps = this.activeComparisonPresets;
-    const alreadyActive = activeComps.some(p => p.id === preset.id);
-    this.addPopoverOpen = false;
+  private reconcileActivePresetsFromState(preserveExisting: boolean): void {
+    if (!this.dataset || this.state.cols.length === 0) {
+      this.activePresetIds = new Set();
+      return;
+    }
+    const colSet = new Set(this.state.cols);
 
-    if (activeComps.length === 0) {
-      // Switching from a model family or custom view into head-to-head comparisons.
-      this.state.cols = [...preset.cols];
-      this.state.rows = [...preset.rows];
-    } else if (!alreadyActive) {
-      // Multi-select: append new models and union benchmark rows in canonical order.
-      const existingCols = new Set(this.state.cols);
-      const addedCols = preset.cols.filter(id => !existingCols.has(id));
-      this.state.cols = [...this.state.cols, ...addedCols];
-
-      const mergedRows = new Set<MatrixRowKey>([...this.state.rows, ...preset.rows]);
-      this.state.rows = MATRIX_ROWS.map(r => r.key).filter(k => mergedRows.has(k));
-    } else {
-      // Deselect one comparison while keeping at least one active.
-      const remaining = activeComps.filter(p => p.id !== preset.id);
-      if (remaining.length === 0) {
-        return;
+    if (preserveExisting) {
+      const next = new Set<string>();
+      for (const preset of this.dataset.presets) {
+        if (this.activePresetIds.has(preset.id) && preset.cols.every(id => colSet.has(id))) {
+          next.add(preset.id);
+        }
       }
-
-      const keptCols = new Set(remaining.flatMap(p => p.cols));
-      const removedExclusiveCols = new Set(preset.cols.filter(id => !keptCols.has(id)));
-      const nextCols = this.state.cols.filter(id => !removedExclusiveCols.has(id));
-      this.state.cols = nextCols.length > 0 ? nextCols : [...remaining[0].cols];
-
-      const keptRows = new Set<MatrixRowKey>(remaining.flatMap(p => p.rows));
-      const removedExclusiveRows = new Set<MatrixRowKey>(preset.rows.filter(r => !keptRows.has(r)));
-      const nextRows = this.state.rows.filter(r => !removedExclusiveRows.has(r));
-      this.state.rows =
-        nextRows.length > 0
-          ? nextRows
-          : MATRIX_ROWS.map(r => r.key).filter(k => keptRows.has(k));
+      this.activePresetIds = next;
+      return;
     }
 
-    this.recomputeMatrix();
-    this.syncUrl();
+    const exact = this.dataset.presets.find(
+      p => p.cols.length === this.state.cols.length && p.cols.every((id, i) => id === this.state.cols[i])
+    );
+    if (exact) {
+      this.activePresetIds = new Set([exact.id]);
+      return;
+    }
+
+    const contained = this.dataset.presets.filter(
+      p => p.cols.length > 0 && p.cols.every(id => colSet.has(id))
+    );
+    const next = new Set<string>();
+    const covered = new Set<string>();
+    for (const p of contained) {
+      const otherModels = new Set(contained.filter(o => o.id !== p.id).flatMap(o => o.cols));
+      if (p.cols.some(id => !otherModels.has(id))) {
+        next.add(p.id);
+        p.cols.forEach(id => covered.add(id));
+      }
+    }
+    for (const p of contained) {
+      if (!next.has(p.id) && p.cols.some(id => !covered.has(id))) {
+        next.add(p.id);
+        p.cols.forEach(id => covered.add(id));
+      }
+    }
+    this.activePresetIds = next;
   }
 
   toggleMatrixRow(key: MatrixRowKey): void {
@@ -422,10 +462,8 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   }
 
   removeMatrixColumn(modelId: string): void {
-    if (this.state.cols.length <= 1) {
-      return;
-    }
     this.state.cols = this.state.cols.filter(id => id !== modelId);
+    this.reconcileActivePresetsFromState(true);
     this.recomputeMatrix();
     this.syncUrl();
   }
@@ -592,58 +630,132 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     this.syncUrl();
   }
 
-  addTrackedLineage(lineageId: string): void {
-    if (!this.lineageById.has(lineageId) || this.state.trackedLineages.includes(lineageId)) {
+  toggleTrackedLineage(lineageId: string): void {
+    if (!this.lineageById.has(lineageId)) {
       return;
     }
-    this.state.trackedLineages = [...this.state.trackedLineages, lineageId];
-    this.lineageSearchQuery = '';
+    if (this.state.trackedLineages.includes(lineageId)) {
+      this.state.trackedLineages = this.state.trackedLineages.filter(id => id !== lineageId);
+    } else {
+      this.state.trackedLineages = [...this.state.trackedLineages, lineageId];
+    }
     this.recomputeProjections();
     this.syncUrl();
   }
 
   removeTrackedLineage(lineageId: string): void {
-    if (this.state.trackedLineages.length <= 1) {
-      return;
-    }
     this.state.trackedLineages = this.state.trackedLineages.filter(id => id !== lineageId);
     this.recomputeProjections();
     this.syncUrl();
   }
 
-  get availableAddableLineages(): Array<{
+  selectLineageGroup(group: 'gemma-4' | 'qwen' | 'flagships' | 'all' | 'clear'): void {
+    if (!this.dataset) {
+      return;
+    }
+    if (group === 'clear') {
+      this.state.trackedLineages = [];
+    } else if (group === 'all') {
+      this.state.trackedLineages = this.dataset.lineages.map(l => l.id);
+    } else if (group === 'flagships') {
+      this.state.trackedLineages = [...this.dataset.defaultTrackedLineages];
+    } else if (group === 'gemma-4') {
+      this.state.trackedLineages = this.dataset.lineages
+        .filter(l => l.id.startsWith('gemma-4'))
+        .map(l => l.id);
+    } else if (group === 'qwen') {
+      this.state.trackedLineages = this.dataset.lineages
+        .filter(l => l.id.startsWith('qwen'))
+        .map(l => l.id);
+    }
+    this.recomputeProjections();
+    this.syncUrl();
+  }
+
+  get allLineageOptions(): Array<{
     lineage: LineageDefinition;
     latestScore: number;
     gain: number;
+    active: boolean;
   }> {
     if (!this.dataset) {
       return [];
     }
     const active = new Set(this.state.trackedLineages);
-    const q = this.lineageSearchQuery.trim().toLowerCase();
-    return this.dataset.lineages
-      .filter(l => {
-        if (active.has(l.id)) {
-          return false;
-        }
-        if (!q) {
-          return true;
-        }
-        return (
-          l.title.toLowerCase().includes(q) ||
-          l.subtitle.toLowerCase().includes(q) ||
-          l.shortMeta.toLowerCase().includes(q)
-        );
-      })
-      .map(lineage => {
-        const first = lineage.points[0];
-        const last = lineage.points[lineage.points.length - 1];
-        return {
-          lineage,
-          latestScore: last.score,
-          gain: last.score - first.score,
-        };
-      });
+    return this.dataset.lineages.map(lineage => {
+      const first = lineage.points[0];
+      const last = lineage.points[lineage.points.length - 1];
+      return {
+        lineage,
+        latestScore: last.score,
+        gain: last.score - first.score,
+        active: active.has(lineage.id),
+      };
+    });
+  }
+
+  toggleTrackedMcModel(modelId: string): void {
+    const model = this.modelById.get(modelId);
+    if (!model || model.scores.multichallenge === null) {
+      return;
+    }
+    if (this.state.trackedMcModels.includes(modelId)) {
+      this.state.trackedMcModels = this.state.trackedMcModels.filter(id => id !== modelId);
+    } else {
+      this.state.trackedMcModels = [...this.state.trackedMcModels, modelId];
+    }
+    this.recomputeProjections();
+    this.syncUrl();
+  }
+
+  removeTrackedMcModel(modelId: string): void {
+    this.state.trackedMcModels = this.state.trackedMcModels.filter(id => id !== modelId);
+    this.recomputeProjections();
+    this.syncUrl();
+  }
+
+  selectMcGroup(group: 'gemini-4' | 'local' | 'gemini-vs-local' | 'all' | 'clear'): void {
+    if (!this.dataset) {
+      return;
+    }
+    const mcModels = this.dataset.models
+      .filter(m => m.scores.multichallenge !== null)
+      .sort((a, b) => (b.scores.multichallenge ?? 0) - (a.scores.multichallenge ?? 0));
+
+    if (group === 'clear') {
+      this.state.trackedMcModels = [];
+    } else if (group === 'all') {
+      this.state.trackedMcModels = mcModels.map(m => m.id);
+    } else if (group === 'gemini-4') {
+      this.state.trackedMcModels = mcModels.filter(m => m.id.startsWith('gemini-4')).map(m => m.id);
+    } else if (group === 'local') {
+      this.state.trackedMcModels = mcModels.filter(m => m.deployment === 'local').map(m => m.id);
+    } else if (group === 'gemini-vs-local') {
+      this.state.trackedMcModels = mcModels
+        .filter(m => m.id.startsWith('gemini-4') || m.deployment === 'local')
+        .map(m => m.id);
+    }
+    this.recomputeProjections();
+    this.syncUrl();
+  }
+
+  get allMultiChallengeOptions(): Array<{
+    model: BenchmarkModel;
+    score: number;
+    active: boolean;
+  }> {
+    if (!this.dataset) {
+      return [];
+    }
+    const active = new Set(this.state.trackedMcModels);
+    return this.dataset.models
+      .filter(m => m.scores.multichallenge !== null)
+      .sort((a, b) => (b.scores.multichallenge ?? 0) - (a.scores.multichallenge ?? 0))
+      .map(model => ({
+        model,
+        score: model.scores.multichallenge as number,
+        active: active.has(model.id),
+      }));
   }
 
   get dumbbellHeight(): number {
@@ -862,8 +974,9 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         ? target?.id ?? 'gemini-4-carbon'
         : 'gemini-4-carbon';
 
+    const selectedMcSet = new Set(this.state.trackedMcModels);
     this.multiChallengeSnapshotRows = this.dataset.models
-      .filter(m => m.scores.multichallenge !== null)
+      .filter(m => m.scores.multichallenge !== null && selectedMcSet.has(m.id))
       .map(m => {
         const score = m.scores.multichallenge as number;
         const delta = score - mcTargetScore;
