@@ -3,6 +3,7 @@ import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import { TitleStrategy } from '@angular/router';
 import { WebAiTitleStrategy } from './core/strategies/web-ai-title.strategy';
 import {DialogModule} from '@angular/cdk/dialog';
+import {DragDropModule} from '@angular/cdk/drag-drop';
 import { LayoutComponent } from './components/layout/layout.component';
 import { HeaderComponent } from './components/header/header.component';
 import { SidebarComponent } from './components/sidebar/sidebar.component';
@@ -214,6 +215,7 @@ import { ClassifierPlaygroundPage } from './pages/playgrounds/classifier/classif
 import { WebSpeechPlaygroundPage } from './pages/playgrounds/web-speech/web-speech.page';
 import { NoteEditorPage } from './pages/labs/note-editor/note-editor.page';
 import { ConsumerHardwareAnalysisPage } from './pages/dashboards/consumer-hardware-analysis/consumer-hardware-analysis.page';
+import { InstructionFollowingPage } from './pages/dashboards/instruction-following/instruction-following.page';
 import { ClassifierStatusComponent } from './pages/demos/components/classifier-status/classifier-status.component';
 import { System1TicketRouterDemoComponent } from './pages/demos/features/system1-ticket-router-demo.component';
 import { LiveDraftGuardrailsDemoComponent } from './pages/demos/features/live-draft-guardrails-demo.component';
@@ -273,6 +275,7 @@ import { InstantFormAutofillDemoComponent } from './pages/demos/features/instant
     WebSpeechPlaygroundPage,
     NoteEditorPage,
     ConsumerHardwareAnalysisPage,
+    InstructionFollowingPage,
     DemoLayoutComponent,
     DemoPreviewComponent,
     SafeHtmlPipe,
@@ -380,6 +383,7 @@ import { InstantFormAutofillDemoComponent } from './pages/demos/features/instant
     ReactiveFormsModule,
     FormsModule,
     DialogModule,
+    DragDropModule,
     LatencyLoaderComponent,
     ServiceWorkerModule.register('ngsw-worker.js', {
       enabled: !isDevMode(),

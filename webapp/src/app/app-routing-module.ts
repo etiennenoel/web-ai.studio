@@ -107,6 +107,7 @@ import { ClassifierPlaygroundPage } from './pages/playgrounds/classifier/classif
 import { WebSpeechPlaygroundPage } from './pages/playgrounds/web-speech/web-speech.page';
 import { NoteEditorPage } from './pages/labs/note-editor/note-editor.page';
 import { ConsumerHardwareAnalysisPage } from './pages/dashboards/consumer-hardware-analysis/consumer-hardware-analysis.page';
+import { InstructionFollowingPage } from './pages/dashboards/instruction-following/instruction-following.page';
 import { System1TicketRouterDemoComponent } from './pages/demos/features/system1-ticket-router-demo.component';
 import { LiveDraftGuardrailsDemoComponent } from './pages/demos/features/live-draft-guardrails-demo.component';
 import { ChameleonAdaptiveUiDemoComponent } from './pages/demos/features/chameleon-adaptive-ui-demo.component';
@@ -495,6 +496,15 @@ const routes: Routes = [
         component: ConsumerHardwareAnalysisPage,
         data: {
           route: RouteEnum.DashboardsConsumerHardware
+        }
+      },
+      {
+        path: "dashboards/instruction-following",
+
+        title: "Instruction Following Benchmarks",
+        component: InstructionFollowingPage,
+        data: {
+          route: RouteEnum.DashboardsInstructionFollowing
         }
       },
       {

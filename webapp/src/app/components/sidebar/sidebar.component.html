@@ -716,6 +716,14 @@
         <span>Consumer Hardware Analysis</span>
       </a>
 
+      <!-- Instruction Following -->
+      <a [routerLink]="getRouterLink(RouteEnum.DashboardsInstructionFollowing)"
+         class="!no-underline flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer"
+         [ngClass]="routeEnum === RouteEnum.DashboardsInstructionFollowing ? 'bg-[#ffffff] dark:bg-zinc-800 !text-slate-900 dark:!text-white shadow-sm ring-1 ring-slate-200/60 dark:ring-zinc-700' : '!text-slate-600 dark:!text-slate-400 hover:bg-slate-200/60 dark:hover:bg-zinc-800/50 hover:!text-slate-900 dark:hover:!text-white'">
+        <i class="bi bi-list-check text-lg w-7 flex justify-start"></i>
+        <span>Instruction Following</span>
+      </a>
+
     </nav>
   </div>
 
