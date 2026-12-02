@@ -10,6 +10,10 @@ export type SpotlightFamily = 'gemma-4' | 'gemma-3' | 'qwen' | 'other-local' | '
 
 export type ModelDeployment = 'local' | 'server';
 
+export type MatrixRowKey = 'ifbench' | 'ifbenchFast' | 'thinkingLift' | 'ifeval' | 'multichallenge';
+
+export type PresetGroup = 'family' | 'comparison';
+
 export interface ModelScores {
   ifeval: number | null;
   ifbench: number | null;
@@ -60,7 +64,9 @@ export interface ServerTargetOption {
 export interface MatrixPreset {
   id: string;
   label: string;
+  group: PresetGroup;
   cols: string[];
+  rows: MatrixRowKey[];
 }
 
 export interface InstructionFollowingDataset {
@@ -79,6 +85,7 @@ export interface InstructionFollowingDataset {
 export interface InstructionFollowingViewState {
   tab: InstructionFollowingTab;
   cols: string[];
+  rows: MatrixRowKey[];
   rankingBenchmark: BenchmarkKey;
   rankingTargetId: string;
   spotlight: SpotlightFamily;
@@ -89,11 +96,20 @@ export interface InstructionFollowingViewState {
 }
 
 export interface MatrixRowMeta {
-  key: 'ifeval' | 'ifbench' | 'ifbenchFast' | 'thinkingLift' | 'multichallenge';
+  key: MatrixRowKey;
   title: string;
+  chipLabel: string;
   description: string;
   source: string;
   isDelta?: boolean;
+}
+
+export interface MatrixBenchmarkToggleViewModel {
+  key: MatrixRowKey;
+  label: string;
+  filledCount: number;
+  totalCount: number;
+  active: boolean;
 }
 
 export interface MatrixRowViewModel {

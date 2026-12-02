@@ -14,7 +14,9 @@ import {
   InstructionFollowingTab,
   InstructionFollowingViewState,
   LineageDefinition,
+  MatrixBenchmarkToggleViewModel,
   MatrixPreset,
+  MatrixRowKey,
   MatrixRowMeta,
   MatrixRowViewModel,
   ModelForecastCardViewModel,
@@ -33,35 +35,40 @@ import {InstructionFollowingUrlSerialiser} from './util/instruction-following-ur
 
 const MATRIX_ROWS: ReadonlyArray<MatrixRowMeta> = [
   {
-    key: 'ifeval',
-    title: 'IFEval',
-    description: '25 standard verifiable formatting rules',
-    source: 'Official Reports · Prompt-level',
-  },
-  {
     key: 'ifbench',
     title: 'IFBench (Thinking)',
-    description: '58 unseen out-of-domain rules · reasoning on',
+    chipLabel: 'IFBench (Thinking)',
+    description: '58 unseen out-of-domain rules · prompt-level loose',
     source: 'Artificial Analysis + arXiv:2607.02770',
   },
   {
     key: 'ifbenchFast',
     title: 'IFBench (Fast)',
+    chipLabel: 'IFBench (Fast)',
     description: '58 unseen out-of-domain rules · no reasoning',
     source: 'Artificial Analysis',
   },
   {
     key: 'thinkingLift',
     title: 'Thinking Lift (Δ)',
+    chipLabel: 'Thinking Lift (Δ)',
     description: 'Accuracy gained by enabling reasoning mode',
     source: 'IFBench (Thinking) − IFBench (Fast)',
     isDelta: true,
   },
   {
+    key: 'ifeval',
+    title: 'IFEval',
+    chipLabel: 'IFEval',
+    description: '25 standard verifiable formatting rules (vendor-reported)',
+    source: 'Official Reports · Sub-metrics vary by lab',
+  },
+  {
     key: 'multichallenge',
     title: 'MultiChallenge',
-    description: 'Multi-turn chat memory, editing & steering',
-    source: 'Scale Labs MultiChallenge ONLY',
+    chipLabel: 'MultiChallenge',
+    description: 'Multi-turn chat memory, editing & steering (Text)',
+    source: 'Scale Labs SEAL MultiChallenge ONLY',
   },
 ];
 
@@ -78,11 +85,12 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   state: InstructionFollowingViewState = {
     tab: 'matrix',
     cols: [],
+    rows: ['ifbench', 'ifbenchFast', 'thinkingLift'],
     rankingBenchmark: 'ifbench',
     rankingTargetId: 'gemini-3.1-pro',
     spotlight: 'gemma-4',
     projectionBenchmark: 'ifbench',
-    projectionTargetId: 'gemini-4-neon',
+    projectionTargetId: 'qwen3.8-max',
     pace: 'conservative',
     trackedLineages: [],
   };
@@ -117,6 +125,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   // Derived view models
   matrixModels: BenchmarkModel[] = [];
   matrixRows: MatrixRowViewModel[] = [];
+  benchmarkToggles: MatrixBenchmarkToggleViewModel[] = [];
   rankingRows: RankingRowViewModel[] = [];
   dumbbellRows: DumbbellRowViewModel[] = [];
   forecastCards: ModelForecastCardViewModel[] = [];
@@ -194,9 +203,14 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       return '?cols=...';
     }
     const params = InstructionFollowingUrlSerialiser.toParams(this.state, this.defaults);
+    if (this.state.tab === 'matrix') {
+      const explicitCols = params['cols'] ?? this.state.cols.join(',');
+      const explicitRows = params['rows'] ?? this.state.rows.join(',');
+      return `?cols=${explicitCols}&rows=${explicitRows}`;
+    }
     const entries = Object.entries(params);
     if (!entries.length) {
-      return `?cols=${this.state.cols.join(',')}`;
+      return `?cols=${this.state.cols.join(',')}&rows=${this.state.rows.join(',')}`;
     }
     const qs = entries.map(([k, v]) => `${k}=${v}`).join('&');
     return `?${qs}`;
@@ -207,8 +221,13 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       return;
     }
     const params = InstructionFollowingUrlSerialiser.toParams(this.state, this.defaults);
-    if (!params['cols'] && this.state.tab === 'matrix' && this.state.cols.length > 0) {
-      params['cols'] = this.state.cols.join(',');
+    if (this.state.tab === 'matrix') {
+      if (!params['cols'] && this.state.cols.length > 0) {
+        params['cols'] = this.state.cols.join(',');
+      }
+      if (!params['rows'] && this.state.rows.length > 0) {
+        params['rows'] = this.state.rows.join(',');
+      }
     }
     const url = new URL(window.location.href);
     url.search = '';
@@ -244,15 +263,34 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
   // ── Tab 1: Matrix actions ───────────────────────────────────────────────────
 
+  get familyPresets(): MatrixPreset[] {
+    return this.dataset?.presets.filter(p => p.group === 'family') ?? [];
+  }
+
+  get comparisonPresets(): MatrixPreset[] {
+    return this.dataset?.presets.filter(p => p.group === 'comparison') ?? [];
+  }
+
+  get hiddenBenchmarksSummary(): string {
+    return this.benchmarkToggles
+      .filter(t => !t.active)
+      .map(t => `${t.label} ${t.filledCount}/${t.totalCount}`)
+      .join(', ');
+  }
+
   get activePresetId(): string | null {
     if (!this.dataset) {
       return null;
     }
+    const activeRowSet = new Set(this.state.rows);
     for (const preset of this.dataset.presets) {
-      if (
+      const sameCols =
         preset.cols.length === this.state.cols.length &&
-        preset.cols.every((id, i) => id === this.state.cols[i])
-      ) {
+        preset.cols.every((id, i) => id === this.state.cols[i]);
+      const sameRows =
+        preset.rows.length === activeRowSet.size &&
+        preset.rows.every(r => activeRowSet.has(r));
+      if (sameCols && sameRows) {
         return preset.id;
       }
     }
@@ -261,7 +299,32 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
   applyPreset(preset: MatrixPreset): void {
     this.state.cols = [...preset.cols];
+    this.state.rows = [...preset.rows];
     this.addPopoverOpen = false;
+    this.recomputeMatrix();
+    this.syncUrl();
+  }
+
+  toggleMatrixRow(key: MatrixRowKey): void {
+    const activeSet = new Set(this.state.rows);
+    if (activeSet.has(key)) {
+      if (this.state.rows.length <= 1) {
+        return;
+      }
+      activeSet.delete(key);
+    } else {
+      activeSet.add(key);
+    }
+    this.state.rows = MATRIX_ROWS.map(r => r.key).filter(k => activeSet.has(k));
+    this.recomputeMatrix();
+    this.syncUrl();
+  }
+
+  removeMatrixRow(key: MatrixRowKey): void {
+    if (this.state.rows.length <= 1 || !this.state.rows.includes(key)) {
+      return;
+    }
+    this.state.rows = this.state.rows.filter(r => r !== key);
     this.recomputeMatrix();
     this.syncUrl();
   }
@@ -403,13 +466,13 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
   rankingBarX(pct: number): number {
     const left = 278;
-    const right = 768;
+    const right = 730;
     return left + (Math.max(0, Math.min(100, pct)) / 100) * (right - left);
   }
 
   rankingTargetLabelX(pct: number): number {
     const x = this.rankingBarX(pct);
-    return Math.max(278 + 98, Math.min(768 - 98, x));
+    return Math.max(278 + 102, Math.min(730 - 102, x));
   }
 
   get hoveredRankingRow(): RankingRowViewModel | null {
@@ -438,8 +501,8 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     const targets = this.availableProjectionTargets;
     const preferred =
       bench === 'ifbench'
-        ? targets.find(t => t.id === 'gemini-4-neon') ?? targets[0]
-        : targets.find(t => t.id === 'gemini-4-neon') ?? targets[0];
+        ? targets.find(t => t.id === 'qwen3.8-max') ?? targets[0]
+        : targets.find(t => t.id === 'gemini-4-carbon') ?? targets[0];
     this.state.projectionTargetId = preferred?.id ?? '';
     this.recomputeProjections();
     this.syncUrl();
@@ -574,15 +637,33 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       .map(id => this.modelById.get(id))
       .filter((m): m is BenchmarkModel => Boolean(m));
 
-    this.matrixRows = MATRIX_ROWS.map(meta => {
+    const activeRowSet = new Set<MatrixRowKey>(this.state.rows);
+    const totalCount = this.matrixModels.length;
+    const toggles: MatrixBenchmarkToggleViewModel[] = [];
+    const visibleRows: MatrixRowViewModel[] = [];
+
+    for (const meta of MATRIX_ROWS) {
       const rawValues = this.matrixModels.map(m => {
         const val = this.extractMatrixMetric(m, meta.key);
         return {model: m, val};
       });
 
       const validVals = rawValues.filter((r): r is {model: BenchmarkModel; val: number} => r.val !== null);
-      const maxVal = validVals.length ? Math.max(...validVals.map(r => r.val)) : null;
+      const isActive = activeRowSet.has(meta.key);
 
+      toggles.push({
+        key: meta.key,
+        label: meta.chipLabel,
+        filledCount: validVals.length,
+        totalCount,
+        active: isActive,
+      });
+
+      if (!isActive) {
+        continue;
+      }
+
+      const maxVal = validVals.length ? Math.max(...validVals.map(r => r.val)) : null;
       const localVals = validVals.filter(r => r.model.deployment === 'local');
       const maxLocalVal = localVals.length ? Math.max(...localVals.map(r => r.val)) : null;
 
@@ -591,7 +672,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         validVals.some(r => r.val === maxVal && r.model.deployment === 'server') &&
         !validVals.some(r => r.val === maxVal && r.model.deployment === 'local');
 
-      return {
+      visibleRows.push({
         meta,
         cells: rawValues.map(({model, val}) => {
           const isWinner = val !== null && maxVal !== null && val === maxVal;
@@ -615,8 +696,11 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
             isLocalBest,
           };
         }),
-      };
-    });
+      });
+    }
+
+    this.benchmarkToggles = toggles;
+    this.matrixRows = visibleRows;
   }
 
   private extractMatrixMetric(model: BenchmarkModel, key: MatrixRowMeta['key']): number | null {
@@ -702,12 +786,12 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     // Also compute Scale Labs MultiChallenge verified snapshot rows
     const mcTargetScore =
       this.state.projectionBenchmark === 'multichallenge'
-        ? target?.score ?? 82.9
-        : 82.9;
+        ? target?.score ?? 85.9
+        : 85.9;
     const mcTargetId =
       this.state.projectionBenchmark === 'multichallenge'
-        ? target?.id ?? 'gemini-4-neon'
-        : 'gemini-4-neon';
+        ? target?.id ?? 'gemini-4-carbon'
+        : 'gemini-4-carbon';
 
     this.multiChallengeSnapshotRows = this.dataset.models
       .filter(m => m.scores.multichallenge !== null)

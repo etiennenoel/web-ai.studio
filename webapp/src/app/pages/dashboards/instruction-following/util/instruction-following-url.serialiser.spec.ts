@@ -5,7 +5,13 @@ describe('InstructionFollowingUrlSerialiser', () => {
   const dataset: InstructionFollowingDataset = {
     metadata: {updatedAt: '2026-12-02', version: '1.0.0', notes: ''},
     presets: [
-      {id: 'default', label: 'Default', cols: ['gemma-4-31b', 'gemini-3.1-pro']},
+      {
+        id: 'default',
+        label: 'Default',
+        group: 'comparison',
+        cols: ['gemma-4-31b', 'gemini-3.1-pro'],
+        rows: ['ifbench', 'ifeval'],
+      },
     ],
     models: [
       {
@@ -75,7 +81,7 @@ describe('InstructionFollowingUrlSerialiser', () => {
     defaultTrackedLineages: ['gemma-4-31b'],
     serverTargets: {
       ifbench: [
-        {id: 'gemini-4-neon', name: 'Gemini 4 Neon', score: 83, estimated: true},
+        {id: 'qwen3.8-max', name: 'Qwen3.8 Max', score: 82.8, estimated: false},
         {id: 'gemini-3.1-pro', name: 'Gemini 3.1 Pro', score: 77.1, estimated: false},
       ],
       ifeval: [{id: 'claude-3.7-sonnet', name: 'Claude 3.7 Sonnet', score: 93.2, estimated: false}],
@@ -94,12 +100,14 @@ describe('InstructionFollowingUrlSerialiser', () => {
       ...defaults,
       tab: 'projections' as const,
       cols: ['claude-fable-5.2', 'gemma-4-31b'],
+      rows: ['ifbench', 'multichallenge'] as Array<'ifbench' | 'multichallenge'>,
       pace: 'moderate' as const,
       trackedLineages: ['qwen3.8-27b', 'gemma-4-31b'],
     };
     const params = InstructionFollowingUrlSerialiser.toParams(custom, defaults);
     expect(params['tab']).toBe('projections');
     expect(params['cols']).toBe('claude-fable-5.2,gemma-4-31b');
+    expect(params['rows']).toBe('ifbench,multichallenge');
     expect(params['models']).toBe('qwen3.8-27b,gemma-4-31b');
 
     const restored = InstructionFollowingUrlSerialiser.fromParams(params, dataset, defaults);
@@ -112,6 +120,7 @@ describe('InstructionFollowingUrlSerialiser', () => {
       {
         tab: '<script>alert(1)</script>',
         cols: 'unknown-model,gemma-4-31b,gemma-4-31b,../../etc/passwd',
+        rows: 'ifbench,bogus-row,ifbench,<svg>',
         bench: 'invalid',
         target: 'javascript:alert(1)',
         models: 'bad-id,qwen3.8-27b',
@@ -121,6 +130,7 @@ describe('InstructionFollowingUrlSerialiser', () => {
     );
     expect(restored.tab).toBe('matrix');
     expect(restored.cols).toEqual(['gemma-4-31b']);
+    expect(restored.rows).toEqual(['ifbench']);
     expect(restored.rankingBenchmark).toBe('ifbench');
     expect(restored.rankingTargetId).toBe('gemini-3.1-pro');
     expect(restored.trackedLineages).toEqual(['qwen3.8-27b']);

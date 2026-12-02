@@ -26,11 +26,11 @@ describe('ForecastCalculator', () => {
     ],
   };
 
-  const neonTarget: ServerTargetOption = {
-    id: 'gemini-4-neon',
-    name: 'Gemini 4 Neon',
-    score: 83.0,
-    estimated: true,
+  const cloudFrontierTarget: ServerTargetOption = {
+    id: 'qwen3.8-max',
+    name: 'Qwen3.8 Max',
+    score: 82.8,
+    estimated: false,
   };
 
   const fableTarget: ServerTargetOption = {
@@ -46,14 +46,18 @@ describe('ForecastCalculator', () => {
     expect(roundTrip).toBeCloseTo(score, 3);
   });
 
-  it('projects Gemma 4 31B to match Gemini 4 Neon (~83%) around Mid 2027 conservatively', () => {
-    const card = ForecastCalculator.buildForecastCard(gemma4_31b, neonTarget, 'conservative');
-    expect(card.verdictHit).toBeTrue();
-    expect(card.verdictText).toContain('Mid 2027');
-    expect(card.crossoverDot).not.toBeNull();
-    expect(card.endScoreConservative).toBeGreaterThan(87);
-    expect(card.endScoreConservative).toBeLessThan(89);
-    expect(card.endScoreModerate).toBeGreaterThan(card.endScoreConservative);
+  it('projects Gemma 4 31B under empirically calibrated post-RLVR scenarios', () => {
+    const cons = ForecastCalculator.buildForecastCard(gemma4_31b, cloudFrontierTarget, 'conservative');
+    expect(cons.verdictHit).toBeTrue();
+    expect(cons.verdictText).toContain('H1 2028');
+    expect(cons.crossoverDot).not.toBeNull();
+    expect(cons.endScoreConservative).toBeCloseTo(85.0, 0);
+    expect(cons.endScoreModerate).toBeCloseTo(88.8, 0);
+    expect(cons.endScoreModerate).toBeGreaterThan(cons.endScoreConservative);
+
+    const mod = ForecastCalculator.buildForecastCard(gemma4_31b, cloudFrontierTarget, 'moderate');
+    expect(mod.verdictHit).toBeTrue();
+    expect(mod.verdictText).toContain('H1 2027');
   });
 
   it('reports already matched when current score exceeds target', () => {
@@ -63,12 +67,12 @@ describe('ForecastCalculator', () => {
     expect(card.crossoverDot).toBeNull();
   });
 
-  it('honestly reports a 2029 gap for compact models below target', () => {
-    const card = ForecastCalculator.buildForecastCard(gemma4_e4b, neonTarget, 'conservative');
+  it('honestly reports a 2029 gap for compact models below cloud frontier target', () => {
+    const card = ForecastCalculator.buildForecastCard(gemma4_e4b, cloudFrontierTarget, 'conservative');
     expect(card.verdictHit).toBeFalse();
     expect(card.verdictText).toContain('below by 2029');
     expect(card.crossoverDot).toBeNull();
-    expect(card.endScore).toBeCloseTo(59.3, 0);
+    expect(card.endScore).toBeCloseTo(65.1, 0);
   });
 
   it('builds horizontal dumbbell rows with exact 1-year gains', () => {

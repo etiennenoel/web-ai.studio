@@ -9,10 +9,18 @@ import {
   InstructionFollowingDataset,
   LineageDefinition,
   MatrixPreset,
+  MatrixRowKey,
   ServerTargetOption,
 } from '../interfaces/instruction-following.interface';
 
 const DATASET_URL = '/data/instruction-following-benchmarks.json';
+const ALLOWED_MATRIX_ROWS: ReadonlySet<MatrixRowKey> = new Set([
+  'ifbench',
+  'ifbenchFast',
+  'thinkingLift',
+  'ifeval',
+  'multichallenge',
+]);
 
 @Injectable({
   providedIn: 'root',
@@ -191,8 +199,15 @@ export class InstructionFollowingDatasetService {
       const cols = p['cols'].filter(
         (c): c is string => typeof c === 'string' && allowedModelIds.has(c)
       );
+      const rawRows = Array.isArray(p['rows'])
+        ? p['rows'].filter(
+            (r): r is MatrixRowKey => typeof r === 'string' && ALLOWED_MATRIX_ROWS.has(r as MatrixRowKey)
+          )
+        : [];
+      const rows: MatrixRowKey[] = rawRows.length > 0 ? rawRows : ['ifbench'];
+      const group = p['group'] === 'family' ? 'family' : 'comparison';
       if (cols.length > 0) {
-        out.push({id, label, cols});
+        out.push({id, label, group, cols, rows});
       }
     }
     return out;
