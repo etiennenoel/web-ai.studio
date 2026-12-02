@@ -1,8 +1,8 @@
 {
   "metadata": {
     "updatedAt": "2026-12-02",
-    "version": "1.0.0",
-    "notes": "Single-harness verified instruction-following scores. Harnesses are never mixed across rows or charts."
+    "version": "1.1.0",
+    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), and Scale Labs Text MultiChallenge."
   },
   "presets": [
     {
@@ -15,7 +15,7 @@
         "gemma-4-26b-a4b",
         "qwen3.8-27b",
         "gemma-4-e4b",
-        "gemini-4-neon",
+        "gemini-4-hydrogen",
         "gemini-4-carbon"
       ]
     },
@@ -50,24 +50,26 @@
       "cols": [
         "gemma-4-31b",
         "qwen3.8-27b",
-        "gemma-4-12b",
+        "qwen3.5-27b",
+        "gemma-4-26b-a4b",
         "claude-fable-5.2",
-        "claude-opus-5.5",
-        "claude-sonnet-4.6",
-        "claude-haiku-5.5"
+        "claude-opus-4.7",
+        "claude-opus-4.6",
+        "claude-haiku-4.5"
       ]
     },
     {
       "id": "vs-gemini-4",
       "label": "vs Gemini 4",
       "cols": [
-        "gemma-4-31b",
-        "gemma-4-e4b",
-        "nemotron-bolt-e4b",
         "gemini-4-carbon",
-        "gemini-4-neon",
         "gemini-4-hydrogen",
-        "gemini-4-argon"
+        "claude-fable-5.2",
+        "gemini-4-argon",
+        "claude-haiku-5.5",
+        "nemotron-bolt-e4b",
+        "gemma-4-e4b",
+        "nemotron-nano-4b"
       ]
     }
   ],
@@ -90,7 +92,7 @@
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
-        "ifbench": "AA + arXiv"
+        "ifbench": "AA (TR: 76.0)"
       }
     },
     {
@@ -132,7 +134,7 @@
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
-        "ifbench": "arXiv"
+        "ifbench": "arXiv:2607.02770"
       }
     },
     {
@@ -153,7 +155,7 @@
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
-        "ifbench": "AA + arXiv",
+        "ifbench": "AA (TR: 44.0)",
         "multichallenge": "Scale Labs"
       }
     },
@@ -170,12 +172,12 @@
       "scores": {
         "ifeval": 94.6,
         "ifbench": 38.0,
-        "ifbenchFast": 33.6,
+        "ifbenchFast": null,
         "multichallenge": null
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
-        "ifbench": "arXiv"
+        "ifbench": "AA / BenchLM"
       }
     },
     {
@@ -195,7 +197,7 @@
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "Gemma 3 TR",
+        "ifeval": "arXiv:2503.19786",
         "ifbench": "AA + arXiv"
       }
     },
@@ -216,7 +218,7 @@
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "Gemma 3 TR",
+        "ifeval": "arXiv:2503.19786",
         "ifbench": "AA"
       }
     },
@@ -237,7 +239,7 @@
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "Gemma 3 TR",
+        "ifeval": "arXiv:2503.19786",
         "ifbench": "AA"
       }
     },
@@ -258,7 +260,7 @@
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "Gemma 3 TR",
+        "ifeval": "arXiv:2503.19786",
         "ifbench": "AA"
       }
     },
@@ -293,13 +295,13 @@
       "releasedLabel": "Jun 2024",
       "releasedYear": 2024.48,
       "scores": {
-        "ifeval": 77.9,
+        "ifeval": 91.1,
         "ifbench": null,
         "ifbenchFast": null,
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "Gemma 2 TR"
+        "ifeval": "arXiv:2503.19786 T18"
       }
     },
     {
@@ -313,13 +315,33 @@
       "releasedLabel": "Jun 2024",
       "releasedYear": 2024.48,
       "scores": {
-        "ifeval": 74.4,
+        "ifeval": 88.4,
         "ifbench": null,
         "ifbenchFast": null,
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "Gemma 2 TR"
+        "ifeval": "arXiv:2503.19786 T18"
+      }
+    },
+    {
+      "id": "gemma-2-2b",
+      "name": "Gemma 2 2B",
+      "provider": "Google",
+      "family": "gemma-3",
+      "deployment": "local",
+      "paramsShort": "2B Dense",
+      "paramsDetail": "2B Dense · 2024",
+      "releasedLabel": "Jul 2024",
+      "releasedYear": 2024.55,
+      "scores": {
+        "ifeval": 80.4,
+        "ifbench": null,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifeval": "arXiv:2503.19786 T18"
       }
     },
     {
@@ -354,7 +376,7 @@
       "releasedYear": 2026.13,
       "scores": {
         "ifeval": 95.0,
-        "ifbench": 76.0,
+        "ifbench": 75.6,
         "ifbenchFast": 46.9,
         "multichallenge": null
       },
@@ -375,7 +397,7 @@
       "releasedYear": 2026.13,
       "scores": {
         "ifeval": 91.9,
-        "ifbench": 71.0,
+        "ifbench": 72.5,
         "ifbenchFast": null,
         "multichallenge": null
       },
@@ -418,12 +440,12 @@
       "scores": {
         "ifeval": 89.8,
         "ifbench": 59.2,
-        "ifbenchFast": null,
+        "ifbenchFast": 33.3,
         "multichallenge": null
       },
       "sources": {
         "ifeval": "Qwen",
-        "ifbench": "AA"
+        "ifbench": "AA / HF"
       }
     },
     {
@@ -460,7 +482,7 @@
       "scores": {
         "ifeval": 91.0,
         "ifbench": 41.5,
-        "ifbenchFast": 21.7,
+        "ifbenchFast": 31.9,
         "multichallenge": null
       },
       "sources": {
@@ -482,6 +504,27 @@
         "ifeval": 90.4,
         "ifbench": 40.5,
         "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifeval": "Qwen",
+        "ifbench": "AA"
+      }
+    },
+    {
+      "id": "qwen3-8b",
+      "name": "Qwen3 8B",
+      "provider": "Alibaba",
+      "family": "qwen",
+      "deployment": "local",
+      "paramsShort": "8B Dense",
+      "paramsDetail": "8B Dense · 2025",
+      "releasedLabel": "Apr 2025",
+      "releasedYear": 2025.33,
+      "scores": {
+        "ifeval": 89.8,
+        "ifbench": 33.5,
+        "ifbenchFast": 28.6,
         "multichallenge": null
       },
       "sources": {
@@ -607,7 +650,7 @@
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "Mistral",
+        "ifeval": "Mistral (strict)",
         "ifbench": "AA"
       }
     },
@@ -628,7 +671,7 @@
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "Meta"
+        "ifeval": "Meta (prompt-strict)"
       }
     },
     {
@@ -648,7 +691,7 @@
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "Meta",
+        "ifeval": "Meta (prompt-strict)",
         "ifbench": "AA"
       }
     },
@@ -689,7 +732,7 @@
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "Microsoft",
+        "ifeval": "Microsoft (strict)",
         "ifbench": "AA"
       }
     },
@@ -710,7 +753,7 @@
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "Microsoft",
+        "ifeval": "Microsoft (strict)",
         "ifbench": "AA"
       }
     },
@@ -730,32 +773,6 @@
         "ifbenchFast": null,
         "multichallenge": 85.9
       },
-      "estimatedScores": {
-        "ifbench": 85.0
-      },
-      "sources": {
-        "multichallenge": "Scale Labs"
-      }
-    },
-    {
-      "id": "gemini-4-neon",
-      "name": "Gemini 4 Neon",
-      "provider": "Google",
-      "family": "gemini",
-      "deployment": "server",
-      "paramsShort": "Cloud",
-      "paramsDetail": "Cloud · Flagship",
-      "releasedLabel": "Oct 2026",
-      "releasedYear": 2026.78,
-      "scores": {
-        "ifeval": null,
-        "ifbench": null,
-        "ifbenchFast": null,
-        "multichallenge": 82.9
-      },
-      "estimatedScores": {
-        "ifbench": 83.0
-      },
       "sources": {
         "multichallenge": "Scale Labs"
       }
@@ -768,16 +785,13 @@
       "deployment": "server",
       "paramsShort": "Cloud",
       "paramsDetail": "Cloud · Fast",
-      "releasedLabel": "Oct 2026",
-      "releasedYear": 2026.78,
+      "releasedLabel": "Nov 2026",
+      "releasedYear": 2026.86,
       "scores": {
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
         "multichallenge": 80.6
-      },
-      "estimatedScores": {
-        "ifbench": 81.0
       },
       "sources": {
         "multichallenge": "Scale Labs"
@@ -791,20 +805,35 @@
       "deployment": "server",
       "paramsShort": "Cloud",
       "paramsDetail": "Cloud · Reasoning",
-      "releasedLabel": "Sep 2026",
-      "releasedYear": 2026.7,
+      "releasedLabel": "Oct 2026",
+      "releasedYear": 2026.78,
       "scores": {
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
         "multichallenge": 78.7
       },
-      "estimatedScores": {
-        "ifbench": 79.0
-      },
       "sources": {
         "multichallenge": "Scale Labs"
       }
+    },
+    {
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "provider": "Google",
+      "family": "gemini",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Balanced (Audio MC #1)",
+      "releasedLabel": "Nov 2026",
+      "releasedYear": 2026.88,
+      "scores": {
+        "ifeval": null,
+        "ifbench": null,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {}
     },
     {
       "id": "gemini-3-flash",
@@ -911,19 +940,39 @@
       }
     },
     {
-      "id": "claude-opus-5.5",
-      "name": "Claude Opus 5.5",
+      "id": "claude-opus-4.7",
+      "name": "Claude Opus 4.7",
       "provider": "Anthropic",
       "family": "claude",
       "deployment": "server",
       "paramsShort": "Cloud",
       "paramsDetail": "Cloud",
-      "releasedLabel": "Oct 2026",
-      "releasedYear": 2026.78,
+      "releasedLabel": "Apr 2026",
+      "releasedYear": 2026.28,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 58.6,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA"
+      }
+    },
+    {
+      "id": "claude-opus-4.5",
+      "name": "Claude Opus 4.5",
+      "provider": "Anthropic",
+      "family": "claude",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud",
+      "releasedLabel": "Nov 2025",
+      "releasedYear": 2025.9,
       "scores": {
         "ifeval": null,
         "ifbench": 58.0,
-        "ifbenchFast": null,
+        "ifbenchFast": 43.0,
         "multichallenge": null
       },
       "sources": {
@@ -942,8 +991,8 @@
       "releasedYear": 2026.1,
       "scores": {
         "ifeval": null,
-        "ifbench": 58.0,
-        "ifbenchFast": 43.0,
+        "ifbench": 53.1,
+        "ifbenchFast": 45.0,
         "multichallenge": 56.0
       },
       "sources": {
@@ -1003,7 +1052,7 @@
       "releasedYear": 2025.78,
       "scores": {
         "ifeval": null,
-        "ifbench": 54.0,
+        "ifbench": 54.3,
         "ifbenchFast": 42.0,
         "multichallenge": 50.5
       },
@@ -1026,12 +1075,11 @@
         "ifeval": 93.2,
         "ifbench": 48.3,
         "ifbenchFast": 44.0,
-        "multichallenge": 51.6
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Anthropic",
-        "ifbench": "AA",
-        "multichallenge": "Scale Labs"
+        "ifbench": "AA"
       }
     },
     {
@@ -1041,7 +1089,7 @@
       "family": "other-server",
       "deployment": "server",
       "paramsShort": "Cloud",
-      "paramsDetail": "Cloud",
+      "paramsDetail": "Cloud · Frontier",
       "releasedLabel": "Aug 2026",
       "releasedYear": 2026.59,
       "scores": {
@@ -1059,7 +1107,7 @@
     {
       "id": "gemma-4-31b",
       "title": "Gemma 4 31B",
-      "subtitle": "31B Dense · Lineage from Gemma 3 27B",
+      "subtitle": "31B Dense · Lineage from Gemma 3 27B (adds Thinking Mode)",
       "shortMeta": "from Gemma 3 27B",
       "dumbbellSub": "Gemma 3 27B → Gemma 4 31B",
       "points": [
@@ -1075,7 +1123,7 @@
       "dumbbellSub": "Qwen3 32B → Qwen3.8 27B",
       "points": [
         { "year": 2025.33, "score": 36.3, "label": "Qwen3 32B", "date": "Apr 2025" },
-        { "year": 2026.13, "score": 76.0, "label": "Qwen3.5 27B", "date": "Feb 2026" },
+        { "year": 2026.13, "score": 75.6, "label": "Qwen3.5 27B", "date": "Feb 2026" },
         { "year": 2026.62, "score": 79.5, "label": "Qwen3.8 27B", "date": "Aug 2026" }
       ]
     },
@@ -1104,7 +1152,7 @@
     {
       "id": "gemma-4-26b-a4b",
       "title": "Gemma 4 26B-A4B",
-      "subtitle": "26B MoE (3.8B act) · Lineage from Gemma 3 27B",
+      "subtitle": "26B MoE (3.8B act) · vs Gemma 3 27B total-param tier",
       "shortMeta": "26B MoE · 3.8B act",
       "dumbbellSub": "Gemma 3 27B → Gemma 4 26B-A4B",
       "points": [
@@ -1131,17 +1179,17 @@
       "dumbbellSub": "Qwen3 30B-A3B → Qwen3.5 35B-A3B",
       "points": [
         { "year": 2025.33, "score": 41.5, "label": "Qwen3 30B-A3B", "date": "Apr 2025" },
-        { "year": 2026.13, "score": 71.0, "label": "Qwen3.5 35B-A3B", "date": "Feb 2026" }
+        { "year": 2026.13, "score": 72.5, "label": "Qwen3.5 35B-A3B", "date": "Feb 2026" }
       ]
     },
     {
       "id": "qwen3.5-9b",
       "title": "Qwen3.5 9B",
-      "subtitle": "9B Dense · Lineage from Qwen3 14B",
-      "shortMeta": "from Qwen3 14B",
-      "dumbbellSub": "Qwen3 14B → Qwen3.5 9B",
+      "subtitle": "9B Dense · Lineage from Qwen3 8B",
+      "shortMeta": "from Qwen3 8B",
+      "dumbbellSub": "Qwen3 8B → Qwen3.5 9B",
       "points": [
-        { "year": 2025.33, "score": 40.5, "label": "Qwen3 14B", "date": "Apr 2025" },
+        { "year": 2025.33, "score": 33.5, "label": "Qwen3 8B", "date": "Apr 2025" },
         { "year": 2026.17, "score": 66.7, "label": "Qwen3.5 9B", "date": "Mar 2026" }
       ]
     },
@@ -1164,16 +1212,16 @@
   ],
   "serverTargets": {
     "ifbench": [
-      { "id": "gemini-4-carbon", "name": "Gemini 4 Carbon", "score": 85.0, "estimated": true },
-      { "id": "gemini-4-neon", "name": "Gemini 4 Neon", "score": 83.0, "estimated": true },
-      { "id": "gemini-4-hydrogen", "name": "Gemini 4 Hydrogen", "score": 81.0, "estimated": true },
-      { "id": "gemini-4-argon", "name": "Gemini 4 Argon", "score": 79.0, "estimated": true },
+      { "id": "qwen3.8-max", "name": "Qwen3.8 Max", "score": 82.8, "estimated": false },
       { "id": "gemini-3-flash", "name": "Gemini 3 Flash", "score": 78.0, "estimated": false },
       { "id": "gemini-3.1-pro", "name": "Gemini 3.1 Pro", "score": 77.1, "estimated": false },
+      { "id": "gemini-3-pro", "name": "Gemini 3 Pro", "score": 70.4, "estimated": false },
       { "id": "claude-fable-5.2", "name": "Claude Fable 5.2", "score": 63.5, "estimated": false },
-      { "id": "claude-opus-5.5", "name": "Claude Opus 5.5", "score": 58.0, "estimated": false },
+      { "id": "claude-opus-4.7", "name": "Claude Opus 4.7", "score": 58.6, "estimated": false },
+      { "id": "claude-opus-4.5", "name": "Claude Opus 4.5", "score": 58.0, "estimated": false },
       { "id": "claude-sonnet-4.6", "name": "Claude Sonnet 4.6", "score": 56.6, "estimated": false },
-      { "id": "claude-haiku-4.5", "name": "Claude Haiku 4.5", "score": 54.0, "estimated": false }
+      { "id": "claude-haiku-4.5", "name": "Claude Haiku 4.5", "score": 54.3, "estimated": false },
+      { "id": "claude-opus-4.6", "name": "Claude Opus 4.6", "score": 53.1, "estimated": false }
     ],
     "ifeval": [
       { "id": "claude-3.7-sonnet", "name": "Claude 3.7 Sonnet", "score": 93.2, "estimated": false },
@@ -1181,7 +1229,6 @@
     ],
     "multichallenge": [
       { "id": "gemini-4-carbon", "name": "Gemini 4 Carbon", "score": 85.9, "estimated": false },
-      { "id": "gemini-4-neon", "name": "Gemini 4 Neon", "score": 82.9, "estimated": false },
       { "id": "gemini-4-hydrogen", "name": "Gemini 4 Hydrogen", "score": 80.6, "estimated": false },
       { "id": "claude-fable-5.2", "name": "Claude Fable 5.2", "score": 80.4, "estimated": false },
       { "id": "gemini-4-argon", "name": "Gemini 4 Argon", "score": 78.7, "estimated": false },

@@ -35,13 +35,13 @@ const MATRIX_ROWS: ReadonlyArray<MatrixRowMeta> = [
   {
     key: 'ifeval',
     title: 'IFEval',
-    description: '25 standard verifiable formatting rules',
-    source: 'Official Reports · Prompt-level',
+    description: '25 standard verifiable formatting rules (vendor-reported)',
+    source: 'Official Reports · Sub-metrics vary by lab',
   },
   {
     key: 'ifbench',
     title: 'IFBench (Thinking)',
-    description: '58 unseen out-of-domain rules · reasoning on',
+    description: '58 unseen out-of-domain rules · prompt-level loose',
     source: 'Artificial Analysis + arXiv:2607.02770',
   },
   {
@@ -60,8 +60,8 @@ const MATRIX_ROWS: ReadonlyArray<MatrixRowMeta> = [
   {
     key: 'multichallenge',
     title: 'MultiChallenge',
-    description: 'Multi-turn chat memory, editing & steering',
-    source: 'Scale Labs MultiChallenge ONLY',
+    description: 'Multi-turn chat memory, editing & steering (Text)',
+    source: 'Scale Labs SEAL MultiChallenge ONLY',
   },
 ];
 
@@ -82,7 +82,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     rankingTargetId: 'gemini-3.1-pro',
     spotlight: 'gemma-4',
     projectionBenchmark: 'ifbench',
-    projectionTargetId: 'gemini-4-neon',
+    projectionTargetId: 'qwen3.8-max',
     pace: 'conservative',
     trackedLineages: [],
   };
@@ -438,8 +438,8 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     const targets = this.availableProjectionTargets;
     const preferred =
       bench === 'ifbench'
-        ? targets.find(t => t.id === 'gemini-4-neon') ?? targets[0]
-        : targets.find(t => t.id === 'gemini-4-neon') ?? targets[0];
+        ? targets.find(t => t.id === 'qwen3.8-max') ?? targets[0]
+        : targets.find(t => t.id === 'gemini-4-carbon') ?? targets[0];
     this.state.projectionTargetId = preferred?.id ?? '';
     this.recomputeProjections();
     this.syncUrl();
@@ -702,12 +702,12 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     // Also compute Scale Labs MultiChallenge verified snapshot rows
     const mcTargetScore =
       this.state.projectionBenchmark === 'multichallenge'
-        ? target?.score ?? 82.9
-        : 82.9;
+        ? target?.score ?? 85.9
+        : 85.9;
     const mcTargetId =
       this.state.projectionBenchmark === 'multichallenge'
-        ? target?.id ?? 'gemini-4-neon'
-        : 'gemini-4-neon';
+        ? target?.id ?? 'gemini-4-carbon'
+        : 'gemini-4-carbon';
 
     this.multiChallengeSnapshotRows = this.dataset.models
       .filter(m => m.scores.multichallenge !== null)

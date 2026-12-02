@@ -41,7 +41,7 @@ export class InstructionFollowingUrlSerialiser {
       dataset.serverTargets.ifbench[0]?.id ??
       '';
     const defaultProjectionTarget =
-      dataset.serverTargets.ifbench.find(t => t.id === 'gemini-4-neon')?.id ??
+      dataset.serverTargets.ifbench.find(t => t.id === 'qwen3.8-max')?.id ??
       dataset.serverTargets.ifbench[0]?.id ??
       '';
 

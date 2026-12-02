@@ -75,7 +75,7 @@ describe('InstructionFollowingUrlSerialiser', () => {
     defaultTrackedLineages: ['gemma-4-31b'],
     serverTargets: {
       ifbench: [
-        {id: 'gemini-4-neon', name: 'Gemini 4 Neon', score: 83, estimated: true},
+        {id: 'qwen3.8-max', name: 'Qwen3.8 Max', score: 82.8, estimated: false},
         {id: 'gemini-3.1-pro', name: 'Gemini 3.1 Pro', score: 77.1, estimated: false},
       ],
       ifeval: [{id: 'claude-3.7-sonnet', name: 'Claude 3.7 Sonnet', score: 93.2, estimated: false}],

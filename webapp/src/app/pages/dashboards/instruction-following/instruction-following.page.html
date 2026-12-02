@@ -274,7 +274,7 @@
         </div>
 
         <div class="if-subtle rounded-xl px-4 py-2.5 mt-4 text-[11.5px] leading-relaxed if-ink-2">
-          <strong class="if-ink">Single-harness integrity:</strong> Each row comes from one evaluation harness — scores from different benchmarks are never blended. Blank cells (<span class="font-mono">—</span>) mean no verified single-harness score is published for that model yet.
+          <strong class="if-ink">Harness transparency:</strong> IFBench (Artificial Analysis + arXiv:2607.02770) and MultiChallenge (Scale Labs SEAL Text) are strictly single-harness comparisons. Vendor-reported IFEval sub-metrics vary by lab (Google reports its 0-shot Gemma protocol; Meta/Microsoft report prompt-strict), so use <strong class="if-ink">IFBench</strong> for strict cross-lab rankings. Blank cells (<span class="font-mono">—</span>) mean no verified score is published yet.
         </div>
       }
 
@@ -790,7 +790,7 @@
           </div>
 
           <div class="if-subtle rounded-xl px-4 py-2.5 mt-4 text-[11.5px] leading-relaxed if-ink-2">
-            <strong class="if-ink">Methodology &amp; EST badges:</strong> Each model's curve fits its own verified 2025→2026 single-harness IFBench trajectory with a damped saturation model (92% ceiling) so gains slow realistically near saturation. Standalone AA IFBench runs for Gemini 4 are pending (<span class="font-mono">EST</span> anchors Gemini 4 from Gemini 3.1 Pro 77.1% + Scale MultiChallenge lift); switch to <strong class="if-ink">MultiChallenge</strong> for exact verified Gemini 4 scores (78.7–85.9%).
+            <strong class="if-ink">Scenario methodology (not a 2-point regression):</strong> Much of the 2025→2026 jump came from the one-time addition of Thinking Mode (e.g., +22.1 pts on Gemma 4 31B). Forward 2027–2029 trajectories therefore anchor at each model's latest verified IFBench score and apply empirically calibrated post-RLVR bounded-logit rates (92% ceiling): <strong class="if-ink">Conservative (0.35/yr)</strong> matches Cloud post-RLVR progress (Claude Opus 4.5→Fable 5.2, o3→GPT-5.2) and <strong class="if-ink">Moderate (0.65/yr)</strong> matches Local post-RLVR progress (Qwen3.5→Qwen3.8 27B). Standalone AA IFBench runs for Gemini 4 are not published yet; switch to <strong class="if-ink">MultiChallenge</strong> for exact verified Gemini 4 scores (Carbon 85.9%, Hydrogen 80.6%, Argon 78.7%).
           </div>
         } @else {
           <!-- MULTICHALLENGE VERIFIED SNAPSHOT -->
