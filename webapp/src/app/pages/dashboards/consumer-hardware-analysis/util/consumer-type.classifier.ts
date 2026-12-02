@@ -26,6 +26,12 @@ export class ConsumerTypeClassifier {
     if (/^M\d+ (Pro|Max)$/.test(name)) {
       return ConsumerTypeEnum.ProLaptop;
     }
+    // Base Apple Silicon sits on a unified-memory GPU path (10 ms overhead, ~85% realised)
+    // rather than an x86 CPU memory path (45 ms overhead, ~50% realised), so mixing them
+    // into one mainstream laptop cohort makes the yearly trend whipsaw by chip maker.
+    if (segment === HardwareSegmentEnum.AppleSoc) {
+      return ConsumerTypeEnum.AppleLaptop;
+    }
     if (segment === HardwareSegmentEnum.DiscreteGpu) {
       return FLAGSHIP_CARDS.has(name)
         ? ConsumerTypeEnum.FlagshipGraphicsCard

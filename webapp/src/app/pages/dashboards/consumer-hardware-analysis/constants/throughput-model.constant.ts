@@ -1,10 +1,38 @@
 import {HardwareSegmentEnum} from '../enums/hardware-segment.enum';
+import {KvCacheQuantEnum} from '../enums/kv-cache-quant.enum';
+import {WeightQuantEnum} from '../enums/weight-quant.enum';
 
 /** Context lengths the reader can pick, in tokens. Zero charges no cache at all. */
 export const CONTEXT_STEPS = [0, 1024, 2048, 4096, 8192, 16384, 32768];
 
 /** A working context, rather than the source's implicit near-zero one. */
 export const DEFAULT_CONTEXT_TOKENS = 4096;
+
+export const DEFAULT_WEIGHT_QUANT = WeightQuantEnum.Q4;
+export const DEFAULT_KV_CACHE_QUANT = KvCacheQuantEnum.Fp16;
+
+/** Weight size multiplier relative to the dataset's Q4 baseline. */
+export const WEIGHT_QUANT_OPTIONS: {key: WeightQuantEnum, label: string, scale: number}[] = [
+  {key: WeightQuantEnum.Fp16, label: 'FP16', scale: 4},
+  {key: WeightQuantEnum.Q8, label: 'Q8', scale: 2},
+  {key: WeightQuantEnum.Q4, label: 'Q4', scale: 1},
+  {key: WeightQuantEnum.Q3, label: 'Q3', scale: 0.75},
+  {key: WeightQuantEnum.Q2, label: 'Q2', scale: 0.5},
+];
+
+export const WEIGHT_QUANT_BY_KEY: Record<WeightQuantEnum, {label: string, scale: number}> =
+  WEIGHT_QUANT_OPTIONS.reduce((map, option) => {
+    map[option.key] = {label: option.label, scale: option.scale};
+    return map;
+  }, {} as Record<WeightQuantEnum, {label: string, scale: number}>);
+
+export const KV_CACHE_QUANT_OPTIONS: {key: KvCacheQuantEnum, label: string, scale: number}[] = [
+  {key: KvCacheQuantEnum.Fp16, label: 'FP16', scale: 1},
+  {key: KvCacheQuantEnum.Q8, label: 'Q8', scale: 0.5},
+];
+
+/** Quick minimum-RAM filter thresholds offered in the Matrix tab. */
+export const MATRIX_MIN_MEMORY_OPTIONS = [0, 16, 32, 64, 128];
 
 /**
  * How much of its rated peak a machine actually moves. Wide-parallel GPUs come close; a

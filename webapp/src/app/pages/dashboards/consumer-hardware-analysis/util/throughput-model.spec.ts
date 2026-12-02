@@ -1,11 +1,13 @@
-import {MODEL_CLASS_BY_KEY} from '../constants/model-classes.constant';
+import {MODEL_CLASS_BY_KEY, MOE_MODEL_CLASS} from '../constants/model-classes.constant';
 import {SPEECH_DECODER_EFFICIENCY} from '../constants/speech-model.constant';
 import {
   DEFAULT_REALISED_BANDWIDTH,
   DEFAULT_TOKEN_OVERHEAD_MS,
 } from '../constants/throughput-model.constant';
 import {HardwareSegmentEnum} from '../enums/hardware-segment.enum';
+import {KvCacheQuantEnum} from '../enums/kv-cache-quant.enum';
 import {ModelClassEnum} from '../enums/model-class.enum';
+import {WeightQuantEnum} from '../enums/weight-quant.enum';
 import {ThroughputModel} from './throughput-model';
 
 describe('ThroughputModel', () => {
@@ -212,6 +214,46 @@ describe('ThroughputModel', () => {
 
       model.reset();
       expect(model.isTuned).toBeFalse();
+    });
+  });
+
+  describe('software levers (quantisation, KV cache, MoE)', () => {
+
+    const large = MODEL_CLASS_BY_KEY[ModelClassEnum.Large];
+
+    it('doubles streaming bytes and raises VRAM when switching from Q4 to Q8 weights', () => {
+      model.contextTokens = 0;
+      const q4Stream = model.streamMilliseconds(100, light, gpu, SOURCE_EFFICIENCY);
+      const q4Mem = model.memoryNeededGb(light);
+
+      model.weightQuant = WeightQuantEnum.Q8;
+      expect(model.streamMilliseconds(100, light, gpu, SOURCE_EFFICIENCY)).toBeCloseTo(q4Stream * 2, 6);
+      expect(model.memoryNeededGb(light)).toBeGreaterThan(q4Mem);
+      expect(model.isTuned).toBeTrue();
+
+      model.reset();
+      expect(model.weightQuant).toBe(WeightQuantEnum.Q4);
+      expect(model.isTuned).toBeFalse();
+    });
+
+    it('halves KV cache traffic and memory when switching KV cache to Q8', () => {
+      model.contextTokens = 32768;
+      const fp16Cache = model.contextGb(light);
+      const fp16Retention = model.contextRetention(light);
+
+      model.kvCacheQuant = KvCacheQuantEnum.Q8;
+      expect(model.contextGb(light)).toBeCloseTo(fp16Cache / 2, 6);
+      expect(model.contextRetention(light)).toBeGreaterThan(fp16Retention);
+      expect(model.isTuned).toBeTrue();
+    });
+
+    it('decouples resident RAM from per-token streaming weights for sparse MoE 30B/3B', () => {
+      model.contextTokens = 4096;
+
+      // MoE 30B needs the same ~20 GB RAM as Dense 32B (Large),
+      // yet streams nearly 10× fewer active weight bytes per token.
+      expect(model.memoryNeededGb(MOE_MODEL_CLASS)).toBeCloseTo(model.memoryNeededGb(large), 1);
+      expect(model.activeWeightsGb(MOE_MODEL_CLASS)).toBeLessThan(model.activeWeightsGb(large) / 8);
     });
   });
 });

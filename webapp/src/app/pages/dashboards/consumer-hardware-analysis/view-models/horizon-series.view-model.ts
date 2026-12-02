@@ -19,5 +19,10 @@ export interface HorizonSeriesViewModel {
 
   labelX: number;
   labelY: number;
+  /** The unshifted y-coordinate at the series's right end, for leader lines when labels separate. */
+  anchorY: number;
   labelDetail: string;
+
+  /** Coordinates where a projected curve crosses the current Goal threshold, if within the horizon. */
+  goalCrossing: {x: number, y: number, year: number} | null;
 }

@@ -1,7 +1,9 @@
+import {ConsumerTypeEnum} from '../enums/consumer-type.enum';
 import {HeroCellViewModel} from './hero-cell.view-model';
 
 /** One kind of machine, as of the year the reader picked. */
 export interface HeroRowViewModel {
+  type: ConsumerTypeEnum;
   label: string;
 
   /** "2024 · 3 machines", or "none yet" before this kind existed. */

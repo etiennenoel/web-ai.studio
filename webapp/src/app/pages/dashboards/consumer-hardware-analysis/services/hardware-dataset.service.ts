@@ -12,7 +12,7 @@ import {
 } from '../constants/csv-columns.constant';
 import {AUDIO_MODEL_CLASSES} from '../constants/audio-model-classes.constant';
 import {FOLDED_DEVICE_NAMES} from '../constants/folded-devices.constant';
-import {MODEL_CLASSES} from '../constants/model-classes.constant';
+import {MODEL_CLASSES, MOE_MODEL_CLASS} from '../constants/model-classes.constant';
 import {SPEECH_DECODER_EFFICIENCY} from '../constants/speech-model.constant';
 import {ModelClassEnum} from '../enums/model-class.enum';
 import {SourceColumnEnum} from '../enums/source-column.enum';
@@ -185,6 +185,24 @@ export class HardwareDatasetService {
         bandwidthEfficiency: gbPerToken > 0 ? modelClass.quantisedWeightsGb / gbPerToken : 0,
       };
     }
+
+    // Optional sparse MoE preset (30B total / 3B active): modelled from active weights using
+    // the average measured text-model bus efficiency, so capacity and speed decouple cleanly.
+    const lawfulEfficiencies = MODEL_CLASSES
+      .filter(modelClass => modelClass.followsBandwidthLaw && modelClass.multiplier === 1)
+      .map(modelClass => fits[modelClass.key].bandwidthEfficiency)
+      .filter(value => value > 0);
+    const moeEfficiency = lawfulEfficiencies.length ? this.average(lawfulEfficiencies) : SPEECH_DECODER_EFFICIENCY;
+    const moeTokensPerGbps = moeEfficiency / MOE_MODEL_CLASS.quantisedWeightsGb;
+    fits[MOE_MODEL_CLASS.key] = {
+      modelClass: MOE_MODEL_CLASS.key,
+      derived: true,
+      sampleCount: 0,
+      tokensPerGbps: moeTokensPerGbps,
+      rSquared: null,
+      gbPerToken: 1 / moeTokensPerGbps,
+      bandwidthEfficiency: moeEfficiency,
+    };
 
     // No source measures a speech model, so there is no fit to make: the decode half is
     // stated to convert the same share of realised bandwidth the text sizes settle at,

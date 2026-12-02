@@ -1,16 +1,24 @@
-import {DEFAULT_AUDIO_BAND_EDGES, DEFAULT_BAND_EDGES} from '../constants/speed-bands.constant';
+import {
+  DEFAULT_AUDIO_BAND_EDGES,
+  DEFAULT_BAND_EDGES,
+  DEFAULT_REFERENCE_BAND_INDEX,
+} from '../constants/speed-bands.constant';
 import {DEFAULT_FLOP_PER_BYTE, DEFAULT_TOKENS_PER_SECOND_OF_AUDIO} from '../constants/speech-model.constant';
 import {
   DEFAULT_CONTEXT_TOKENS,
+  DEFAULT_KV_CACHE_QUANT,
   DEFAULT_REALISED_BANDWIDTH,
   DEFAULT_TOKEN_OVERHEAD_MS,
+  DEFAULT_WEIGHT_QUANT,
 } from '../constants/throughput-model.constant';
 import {ConsumerHardwareTabEnum} from '../enums/consumer-hardware-tab.enum';
 import {ConsumerTypeEnum} from '../enums/consumer-type.enum';
 import {HardwareSegmentEnum} from '../enums/hardware-segment.enum';
+import {KvCacheQuantEnum} from '../enums/kv-cache-quant.enum';
 import {MatrixGroupingEnum} from '../enums/matrix-grouping.enum';
 import {ModelClassEnum} from '../enums/model-class.enum';
 import {TaskModeEnum} from '../enums/task-mode.enum';
+import {WeightQuantEnum} from '../enums/weight-quant.enum';
 import {DashboardViewStateInterface} from '../interfaces/dashboard-view-state.interface';
 import {DashboardUrlSerialiser} from './dashboard-url.serialiser';
 
@@ -19,12 +27,15 @@ describe('DashboardUrlSerialiser', () => {
   const defaults: DashboardViewStateInterface = {
     mode: TaskModeEnum.Text,
     tab: ConsumerHardwareTabEnum.Horizon,
-    year: 2025,
+    year: 2026,
     showModelledValues: true,
     advancedOpen: false,
     bandLows: [...DEFAULT_BAND_EDGES],
     bandHighs: [...DEFAULT_BAND_EDGES],
     contextTokens: DEFAULT_CONTEXT_TOKENS,
+    weightQuant: DEFAULT_WEIGHT_QUANT,
+    kvCacheQuant: DEFAULT_KV_CACHE_QUANT,
+    showMoe: false,
     realisedBandwidth: {
       [HardwareSegmentEnum.DiscreteGpu]: DEFAULT_REALISED_BANDWIDTH[HardwareSegmentEnum.DiscreteGpu] * 100,
       [HardwareSegmentEnum.AppleSoc]: DEFAULT_REALISED_BANDWIDTH[HardwareSegmentEnum.AppleSoc] * 100,
@@ -36,11 +47,17 @@ describe('DashboardUrlSerialiser', () => {
     flopPerByte: {...DEFAULT_FLOP_PER_BYTE},
     matrixGrouping: MatrixGroupingEnum.Type,
     matrixFilter: 'all',
+    matrixMinMemoryGb: 0,
+    matrixSortColumn: 'default',
+    matrixSortDirection: -1,
     matrixSearch: '',
+    comparedMachines: [],
+    selectedMachine: '',
     explorerSearch: '',
     sortColumn: 'bandwidth',
     sortDirection: -1,
     horizonClass: ModelClassEnum.Nano2B,
+    goalBandIndex: DEFAULT_REFERENCE_BAND_INDEX,
     horizonYears: 5,
     horizonCategories: [
       ConsumerTypeEnum.MainstreamLaptop,
@@ -163,12 +180,17 @@ describe('DashboardUrlSerialiser', () => {
       const back = roundTrip({
         horizonClass: ModelClassEnum.Tiny,
         horizonYears: 3,
-        horizonCategories: [ConsumerTypeEnum.BoardOrPhone, ConsumerTypeEnum.FlagshipGraphicsCard],
+        horizonCategories: [
+          ConsumerTypeEnum.BoardOrPhone,
+          ConsumerTypeEnum.FlagshipGraphicsCard,
+          ConsumerTypeEnum.AppleLaptop,
+        ],
       });
 
       expect(back.horizonClass).toBe(ModelClassEnum.Tiny);
       expect(back.horizonYears).toBe(3);
       expect(back.horizonCategories).toEqual([
+        ConsumerTypeEnum.AppleLaptop,
         ConsumerTypeEnum.FlagshipGraphicsCard,
         ConsumerTypeEnum.BoardOrPhone,
       ]);
@@ -179,6 +201,30 @@ describe('DashboardUrlSerialiser', () => {
       expect(params['cats']).toBe('none');
 
       expect(DashboardUrlSerialiser.fromParams(params, defaults).horizonCategories).toEqual([]);
+    });
+
+    it('software levers, goal band, machine verdict and matrix filters/comparison', () => {
+      const back = roundTrip({
+        weightQuant: WeightQuantEnum.Q8,
+        kvCacheQuant: KvCacheQuantEnum.Q8,
+        showMoe: true,
+        goalBandIndex: 4,
+        selectedMachine: 'M5 Max',
+        matrixMinMemoryGb: 32,
+        matrixSortColumn: 'class:light',
+        matrixSortDirection: 1,
+        comparedMachines: ['RTX 5090', 'M5 Max', 'M5 Ultra'],
+      });
+
+      expect(back.weightQuant).toBe(WeightQuantEnum.Q8);
+      expect(back.kvCacheQuant).toBe(KvCacheQuantEnum.Q8);
+      expect(back.showMoe).toBeTrue();
+      expect(back.goalBandIndex).toBe(4);
+      expect(back.selectedMachine).toBe('M5 Max');
+      expect(back.matrixMinMemoryGb).toBe(32);
+      expect(back.matrixSortColumn).toBe('class:light');
+      expect(back.matrixSortDirection).toBe(1);
+      expect(back.comparedMachines).toEqual(['RTX 5090', 'M5 Max', 'M5 Ultra']);
     });
   });
 
@@ -270,6 +316,24 @@ describe('DashboardUrlSerialiser', () => {
     it('ignores an implausible year', () => {
       expect(DashboardUrlSerialiser.fromParams({year: '1'}, defaults).year).toBe(defaults.year);
       expect(DashboardUrlSerialiser.fromParams({year: '2019'}, defaults).year).toBe(2019);
+    });
+
+    it('validates software levers, goal band, RAM filter, matrix sort and caps comparisons at 4', () => {
+      const state = DashboardUrlSerialiser.fromParams({
+        quant: 'int1',
+        kv: 'int2',
+        goal: '0',
+        ram: '24',
+        msort: '-class:bogus',
+        cmp: 'A|B|C|D|E|F',
+      }, defaults);
+
+      expect(state.weightQuant).toBe(defaults.weightQuant);
+      expect(state.kvCacheQuant).toBe(defaults.kvCacheQuant);
+      expect(state.goalBandIndex).toBe(defaults.goalBandIndex);
+      expect(state.matrixMinMemoryGb).toBe(defaults.matrixMinMemoryGb);
+      expect(state.matrixSortColumn).toBe(defaults.matrixSortColumn);
+      expect(state.comparedMachines).toEqual(['A', 'B', 'C', 'D']);
     });
   });
 });

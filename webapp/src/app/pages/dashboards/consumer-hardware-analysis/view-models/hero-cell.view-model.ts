@@ -6,6 +6,12 @@ export interface HeroCellViewModel {
   /** "conversational", "won't fit", or empty when the type did not exist yet. */
   display: string;
 
+  /** Compact band label printed under the inline speed inside a Hero cell ("conv.", "reading", "crawl"). */
+  shortDisplay: string;
+
+  /** Numeric rate printed directly inside the Hero cell ("51", "8.6", "15×"), or empty when absent. */
+  valueLabel: string;
+
   /** True when every machine behind the average was modelled rather than measured. */
   modelled: boolean;
 

@@ -43,4 +43,52 @@ export class LogTrendCalculator {
       },
     };
   }
+
+  /**
+   * Projects bandwidth-governed throughput while honouring a fixed per-unit overhead.
+   *
+   * Memory bandwidth grows roughly exponentially over a decade, so fitting compound growth
+   * on bandwidth rather than post-overhead throughput keeps projections physically honest:
+   * the scalable streaming/compute share shrinks with `1 / bandwidthGrowth`, while the fixed
+   * overhead stays put. Small models naturally bend toward their `1000 / fixedMs` ceiling
+   * instead of extrapolating past it, and the curve stays seamlessly anchored at `lastValue`.
+   */
+  static fitThroughOverhead(bandwidthPoints: {year: number, value: number}[],
+                            lastThroughput: number,
+                            fixedMsPerUnit: number,
+                            horizonYears = 5): LogTrendInterface | null {
+    if (lastThroughput <= 0) {
+      return null;
+    }
+
+    const bandwidthTrend = this.fit(bandwidthPoints);
+    if (!bandwidthTrend) {
+      return null;
+    }
+
+    const lastYear = bandwidthTrend.lastYear;
+    const bwSlope = Math.log(1 + bandwidthTrend.ratePerYear);
+    const totalMs = 1000 / lastThroughput;
+    const boundedFixedMs = Math.max(0, Math.min(fixedMsPerUnit, totalMs - 0.01));
+    const scalableMs = Math.max(0.01, totalMs - boundedFixedMs);
+
+    const valueAt = (year: number): number => {
+      const years = year - lastYear;
+      if (years <= 0) {
+        return lastThroughput;
+      }
+      const growth = Math.exp(bwSlope * years);
+      return Math.max(1000 / (scalableMs / growth + boundedFixedMs), 0.1);
+    };
+
+    const span = Math.max(horizonYears, 1);
+    const ratePerYear = Math.pow(valueAt(lastYear + span) / lastThroughput, 1 / span) - 1;
+
+    return {
+      ratePerYear,
+      lastYear,
+      lastValue: lastThroughput,
+      valueAt,
+    };
+  }
 }

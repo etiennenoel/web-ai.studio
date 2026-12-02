@@ -5,15 +5,19 @@ import {ALL_MODEL_CLASSES} from '../constants/model-classes.constant';
 import {FLOP_PER_BYTE_RANGE, TOKENS_PER_SECOND_RANGE} from '../constants/speech-model.constant';
 import {
   CONTEXT_STEPS,
+  MATRIX_MIN_MEMORY_OPTIONS,
   REALISED_BANDWIDTH_RANGE,
   TOKEN_OVERHEAD_RANGE,
 } from '../constants/throughput-model.constant';
+import {SPEED_BAND_META} from '../constants/speed-bands.constant';
 import {ConsumerHardwareTabEnum} from '../enums/consumer-hardware-tab.enum';
 import {ConsumerTypeEnum} from '../enums/consumer-type.enum';
 import {HardwareSegmentEnum} from '../enums/hardware-segment.enum';
+import {KvCacheQuantEnum} from '../enums/kv-cache-quant.enum';
 import {MatrixGroupingEnum} from '../enums/matrix-grouping.enum';
 import {ModelClassEnum} from '../enums/model-class.enum';
 import {TaskModeEnum} from '../enums/task-mode.enum';
+import {WeightQuantEnum} from '../enums/weight-quant.enum';
 import {DashboardViewStateInterface} from '../interfaces/dashboard-view-state.interface';
 
 /** Highest speed a band edge may be set to, matching the sliders. */
@@ -70,6 +74,15 @@ export class DashboardUrlSerialiser {
     if (state.contextTokens !== defaults.contextTokens) {
       put(URL_PARAMS.context, String(state.contextTokens));
     }
+    if (state.weightQuant !== defaults.weightQuant) {
+      put(URL_PARAMS.weightQuant, state.weightQuant);
+    }
+    if (state.kvCacheQuant !== defaults.kvCacheQuant) {
+      put(URL_PARAMS.kvQuant, state.kvCacheQuant);
+    }
+    if (state.showMoe !== defaults.showMoe) {
+      put(URL_PARAMS.showMoe, state.showMoe ? '1' : '0');
+    }
     const realised = this.segmentValues(state.realisedBandwidth);
     if (!this.sameNumbers(realised, this.segmentValues(defaults.realisedBandwidth))) {
       put(URL_PARAMS.realised, this.joinNumbers(realised));
@@ -93,8 +106,20 @@ export class DashboardUrlSerialiser {
     if (state.matrixFilter !== defaults.matrixFilter) {
       put(URL_PARAMS.matrixFilter, state.matrixFilter);
     }
+    if (state.matrixMinMemoryGb !== defaults.matrixMinMemoryGb) {
+      put(URL_PARAMS.matrixMinRam, String(state.matrixMinMemoryGb));
+    }
+    if (state.matrixSortColumn !== defaults.matrixSortColumn || state.matrixSortDirection !== defaults.matrixSortDirection) {
+      put(URL_PARAMS.matrixSort, `${state.matrixSortDirection === -1 ? '-' : ''}${state.matrixSortColumn}`);
+    }
     if (state.matrixSearch.trim() !== defaults.matrixSearch.trim()) {
       put(URL_PARAMS.matrixSearch, state.matrixSearch.trim());
+    }
+    if (!this.sameStrings(state.comparedMachines, defaults.comparedMachines)) {
+      put(URL_PARAMS.compare, state.comparedMachines.join('|'));
+    }
+    if (state.selectedMachine.trim() !== defaults.selectedMachine.trim()) {
+      put(URL_PARAMS.myMachine, state.selectedMachine.trim());
     }
     if (state.explorerSearch.trim() !== defaults.explorerSearch.trim()) {
       put(URL_PARAMS.explorerSearch, state.explorerSearch.trim());
@@ -105,6 +130,9 @@ export class DashboardUrlSerialiser {
 
     if (state.horizonClass !== defaults.horizonClass) {
       put(URL_PARAMS.horizonClass, state.horizonClass);
+    }
+    if (state.goalBandIndex !== defaults.goalBandIndex) {
+      put(URL_PARAMS.goalBand, String(state.goalBandIndex));
     }
     if (state.horizonYears !== defaults.horizonYears) {
       put(URL_PARAMS.horizonYears, String(state.horizonYears));
@@ -131,6 +159,7 @@ export class DashboardUrlSerialiser {
       realisedBandwidth: {...defaults.realisedBandwidth},
       overheadMsPerToken: {...defaults.overheadMsPerToken},
       flopPerByte: {...defaults.flopPerByte},
+      comparedMachines: [...defaults.comparedMachines],
       horizonCategories: [...defaults.horizonCategories],
     };
 
@@ -175,6 +204,18 @@ export class DashboardUrlSerialiser {
     if (context !== null && CONTEXT_STEPS.includes(context)) {
       state.contextTokens = context;
     }
+    const weightQuant = this.oneOf(params[URL_PARAMS.weightQuant], Object.values(WeightQuantEnum));
+    if (weightQuant) {
+      state.weightQuant = weightQuant;
+    }
+    const kvQuant = this.oneOf(params[URL_PARAMS.kvQuant], Object.values(KvCacheQuantEnum));
+    if (kvQuant) {
+      state.kvCacheQuant = kvQuant;
+    }
+    const showMoe = this.boolean(params[URL_PARAMS.showMoe]);
+    if (showMoe !== null) {
+      state.showMoe = showMoe;
+    }
 
     const realised = this.numberList(
       params[URL_PARAMS.realised], HARDWARE_SEGMENT_ORDER.length,
@@ -213,9 +254,36 @@ export class DashboardUrlSerialiser {
     if (filter) {
       state.matrixFilter = filter;
     }
+    const minRam = this.integer(params[URL_PARAMS.matrixMinRam], 0, 512);
+    if (minRam !== null && MATRIX_MIN_MEMORY_OPTIONS.includes(minRam)) {
+      state.matrixMinMemoryGb = minRam;
+    }
+    const matrixSort = (params[URL_PARAMS.matrixSort] ?? '').trim();
+    if (matrixSort) {
+      const descending = matrixSort.startsWith('-');
+      const column = descending ? matrixSort.slice(1) : matrixSort;
+      if (column === 'default' || this.isModelClassSortColumn(column)) {
+        state.matrixSortColumn = column;
+        state.matrixSortDirection = descending ? -1 : 1;
+      }
+    }
     const matrixSearch = this.text(params[URL_PARAMS.matrixSearch]);
     if (matrixSearch !== null) {
       state.matrixSearch = matrixSearch;
+    }
+    const compare = (params[URL_PARAMS.compare] ?? '').trim();
+    if (compare) {
+      const names = compare.split('|')
+        .map(part => part.trim().slice(0, 80))
+        .filter(Boolean)
+        .slice(0, 4);
+      if (names.length) {
+        state.comparedMachines = [...new Set(names)];
+      }
+    }
+    const myMachine = this.text(params[URL_PARAMS.myMachine]);
+    if (myMachine !== null) {
+      state.selectedMachine = myMachine;
     }
     const explorerSearch = this.text(params[URL_PARAMS.explorerSearch]);
     if (explorerSearch !== null) {
@@ -235,6 +303,10 @@ export class DashboardUrlSerialiser {
     const horizonClass = this.oneOf(params[URL_PARAMS.horizonClass], Object.values(ModelClassEnum));
     if (horizonClass) {
       state.horizonClass = horizonClass;
+    }
+    const goalBand = this.integer(params[URL_PARAMS.goalBand], 1, SPEED_BAND_META.length - 1);
+    if (goalBand !== null) {
+      state.goalBandIndex = goalBand;
     }
     const horizonYears = this.integer(params[URL_PARAMS.horizonYears], 1, 50);
     if (horizonYears !== null) {
@@ -316,10 +388,17 @@ export class DashboardUrlSerialiser {
     return value.trim().slice(0, 80);
   }
 
+  private static isModelClassSortColumn(column: string): boolean {
+    return ALL_MODEL_CLASSES.some(modelClass => `class:${modelClass.key}` === column);
+  }
+
   private static isSortableColumn(column: string): boolean {
     const fixed = ['manufacturer', 'name', 'type', 'year', 'memory', 'memoryType', 'bandwidth'];
-    return fixed.includes(column)
-      || ALL_MODEL_CLASSES.some(modelClass => `class:${modelClass.key}` === column);
+    return fixed.includes(column) || this.isModelClassSortColumn(column);
+  }
+
+  private static sameStrings(left: string[], right: string[]): boolean {
+    return left.length === right.length && left.every((value, index) => value === right[index]);
   }
 
   private static segmentValues(bySegment: Record<HardwareSegmentEnum, number>): number[] {
