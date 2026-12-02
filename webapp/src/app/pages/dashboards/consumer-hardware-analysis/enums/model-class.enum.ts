@@ -10,6 +10,8 @@ export enum ModelClassEnum {
   Nano4B = 'nano-4b',
   Light = 'light',
   Mid = 'mid',
+  /** Optional sparse Mixture-of-Experts preset: 30B total weights, ~3B active per token. */
+  Moe30B = 'moe-30b',
   Large = 'large',
   Xl = 'xl',
 

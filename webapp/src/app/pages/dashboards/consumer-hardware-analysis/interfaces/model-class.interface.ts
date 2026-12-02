@@ -10,6 +10,9 @@ export interface ModelClassInterface {
   /** Parameter range the size covers, e.g. "7–9B". */
   sizeLabel: string;
 
+  /** Plain-English capability anchor shown under headers, e.g. "Daily chat" or "Coding". */
+  capabilityLabel?: string;
+
   /**
    * Which column of the source this size reads from. Absent when no column measures it —
    * nothing in the file was benchmarked on transcription — in which case every figure the
@@ -24,8 +27,15 @@ export interface ModelClassInterface {
    */
   multiplier: number;
 
-  /** Weights at 4-bit quantisation, in GB — the bytes a decode step must move. */
+  /** Active weights at 4-bit quantisation, in GB — the bytes a decode step must move. */
   quantisedWeightsGb: number;
+
+  /**
+   * Total weights resident in memory at 4-bit, in GB. Equals `quantisedWeightsGb` for
+   * dense models; larger than active weights for Mixture-of-Experts models (e.g. 18 GB
+   * total vs 1.9 GB active per token).
+   */
+  totalWeightsGb?: number;
 
   /**
    * The source's own memory allowance for this size, in GB. It acts as a floor: the

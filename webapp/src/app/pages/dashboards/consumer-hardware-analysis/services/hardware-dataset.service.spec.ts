@@ -160,4 +160,14 @@ describe('HardwareDatasetService', () => {
     expect(second).toBeDefined();
     http.expectNone(HARDWARE_DATASET_URL);
   });
+
+  it('derives the optional MoE 30B/3B bandwidth slope without inflating measured figure counts', () => {
+    const dataset = loadFixture();
+    const moeFit = dataset.fits[ModelClassEnum.Moe30B];
+
+    expect(moeFit).toBeDefined();
+    expect(moeFit.derived).toBeTrue();
+    expect(moeFit.tokensPerGbps).toBeGreaterThan(dataset.fits[ModelClassEnum.Large].tokensPerGbps * 5);
+    expect(dataset.figureCountAtOneBillionPlus).toBe(23);
+  });
 });

@@ -5,6 +5,7 @@
  */
 export enum ConsumerTypeEnum {
   MainstreamLaptop = 'mainstream-laptop',
+  AppleLaptop = 'apple-laptop',
   ProLaptop = 'pro-laptop',
   MidRangeGraphicsCard = 'mid-range-graphics-card',
   FlagshipGraphicsCard = 'flagship-graphics-card',

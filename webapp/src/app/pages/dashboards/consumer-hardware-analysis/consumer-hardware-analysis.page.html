@@ -1,80 +1,108 @@
-<div class="h-full overflow-y-auto bg-[#ffffff] dark:bg-[#121212] transition-colors duration-200">
+<div class="h-full overflow-y-auto bg-[var(--chw-paper)] text-[var(--chw-ink)] transition-colors duration-200">
 
   <!-- ── Hero: what one machine runs, as of a year ──────────────────────────── -->
-  <div class="relative px-6 py-10 md:py-12 overflow-hidden border-b border-slate-200 dark:border-zinc-800">
-    <div class="absolute inset-0 bg-gradient-to-b from-slate-50 to-[#ffffff] dark:from-[#18181b] dark:to-[#121212] z-0"></div>
-    <div class="absolute -top-10 left-1/3 w-full max-w-3xl h-64 bg-indigo-500/10 dark:bg-indigo-500/5 blur-3xl rounded-full pointer-events-none z-0"></div>
-
-    <div class="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] gap-9 items-center">
+  <div class="relative px-6 py-9 md:py-11 overflow-hidden bg-[var(--chw-paper)] border-b border-[var(--chw-border)]">
+    <div class="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,0.74fr)_minmax(0,1.26fr)] gap-8 xl:gap-10 items-start">
 
       <div>
-        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#ffffff] dark:bg-[#161616] text-indigo-600 dark:text-indigo-400 mb-5 shadow-xl border border-slate-200/60 dark:border-zinc-700/60">
-          <i class="bi bi-cpu text-2xl"></i>
-        </div>
-
-        <p class="text-[11px] font-mono uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500 mb-3">
+        <p class="text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--chw-ink-3)] mb-3">
           @if (dataset) {
-            {{ dataset.devices.length }} machines · {{ yearRangeLabel }} · {{ taskCopy.sizesLabel }}
+            {{ dataset.devices.length }} machines · {{ yearRangeLabel }}
+            @if (isAudio) {
+              · {{ taskCopy.sizesLabel }}
+            } @else {
+              · {{ model.weightQuantLabel }} weights · {{ model.contextLabel }} context
+            }
           } @else {
             Consumer hardware · local inference
           }
         </p>
 
-        <!-- Two different questions of the same machines, not two filters on one answer:
-             each task has its own model sizes, its own arithmetic and its own unit. -->
-        <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-zinc-800/80 mb-4"
+        <!-- Task switch: Text vs Speech -->
+        <div class="inline-flex items-center p-1 rounded-xl bg-[var(--chw-muted)] border border-[var(--chw-border)] mb-5"
              role="group" aria-label="What the hardware is being asked to do">
           @for (option of [modeEnum.Text, modeEnum.Audio]; track option) {
-            <button type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 border-none"
+            <button type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer"
                     [attr.aria-pressed]="mode === option"
-                    [ngClass]="mode === option
-                      ? 'bg-[#ffffff] dark:bg-zinc-700 !text-slate-900 dark:!text-white shadow-sm ring-1 ring-slate-200/60 dark:ring-zinc-600/50'
-                      : 'bg-transparent !text-slate-500 dark:!text-slate-400 hover:!text-slate-800 dark:hover:!text-slate-200'"
+                    [ngClass]="mode === option ? 'bg-[var(--chw-surface)] text-[var(--chw-ink)] border border-[var(--chw-border)] shadow-xs' : 'bg-transparent text-[var(--chw-ink-2)] border border-transparent hover:text-[var(--chw-ink)]'"
                     (click)="onModeChange(option)">{{ taskCopyFor(option).switchLabel }}</button>
           }
         </div>
 
         @if (isAudio) {
-          <h1 class="text-3xl md:text-4xl xl:text-[2.9rem] font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.05] mb-4">
+          <h1 class="text-3xl md:text-4xl xl:text-[2.75rem] font-extrabold text-[var(--chw-ink)] tracking-tight leading-[1.06] mb-5">
             Transcription is a
-            <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600 dark:from-indigo-400 dark:to-violet-400">compute</span>
+            <span class="text-[var(--chw-accent)]">compute</span>
             problem with a memory tail.
           </h1>
 
-          <p class="text-base text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl mb-5">
-            A Whisper-style model does two different jobs for every second of audio: an encoder pass over 50 frames,
-            which is pure compute and never autoregressive, then a handful of decoder tokens, which stream weights out
-            of memory like any other model. The encoder dominates on slow machines and the decoder's per-token
-            overhead on fast ones. Everything below is speed against realtime —
-            <strong class="text-slate-900 dark:text-slate-100">1× transcribes an hour of audio in an hour</strong>.
-            Pick a year to see what each kind of consumer hardware managed.
-          </p>
+          <div class="rounded-2xl bg-[var(--chw-surface)] border border-[var(--chw-border)] p-4 mb-5">
+            <p class="text-sm text-[var(--chw-ink-2)] leading-relaxed m-0 mb-3">
+              Every second of audio runs two distinct stages. Speed is measured in
+              <strong class="text-[var(--chw-ink)] font-semibold">× realtime</strong> (1× keeps up with live speech):
+            </p>
+            <ol class="list-none p-0 m-0 space-y-2 text-[13.5px] leading-snug text-[var(--chw-ink-2)]">
+              <li class="flex items-start gap-2.5">
+                <span class="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-md bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)] text-[var(--chw-accent)] font-mono text-[11px] font-bold mt-0.5">1</span>
+                <span><strong class="text-[var(--chw-ink)] font-semibold">Encoder is compute-bound</strong> — processes 50 frames in parallel, dominating on slower laptops &amp; boards.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-md bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)] text-[var(--chw-accent)] font-mono text-[11px] font-bold mt-0.5">2</span>
+                <span><strong class="text-[var(--chw-ink)] font-semibold">Decoder streams weights</strong> — generates ~{{ model.tokensPerSecondOfAudio }} tok/s of speech; per-token overhead caps fast GPUs.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-md bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)] text-[var(--chw-accent)] font-mono text-[11px] font-bold mt-0.5">3</span>
+                <span><strong class="text-[var(--chw-ink)] font-semibold">Models stay tiny</strong> — even Whisper Large fits under 1 GB, so RAM capacity is rarely the limit.</span>
+              </li>
+            </ol>
+            <button type="button" class="mt-3.5 inline-flex items-center gap-1 text-xs font-semibold text-[var(--chw-accent)] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                    (click)="goToHowItWorks()">
+              Read the full math in How it works <span aria-hidden="true">→</span>
+            </button>
+          </div>
         } @else {
-          <h1 class="text-3xl md:text-4xl xl:text-[2.9rem] font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.05] mb-4">
+          <h1 class="text-3xl md:text-4xl xl:text-[2.75rem] font-extrabold text-[var(--chw-ink)] tracking-tight leading-[1.06] mb-5">
             Local models run at the speed of the
-            <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600 dark:from-indigo-400 dark:to-violet-400">memory bus</span>.
+            <span class="text-[var(--chw-accent)]">memory bus</span>.
           </h1>
 
-          <p class="text-base text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl mb-5">
-            Generating a token means reading the whole model out of memory, so how fast a machine answers comes down to
-            how fast its memory bus is. Two things stand between the spec sheet and reality: a machine only
-            <strong class="text-slate-900 dark:text-slate-100">realises part of its rated peak</strong>
-            @if (realisedRangeLabel) { ({{ realisedRangeLabel }} here) },
-            and the engine only keeps part of what it gets
-            @if (engineShareRangeLabel) { — <strong class="text-slate-900 dark:text-slate-100">{{ engineShareRangeLabel }}</strong> of a token goes on streaming weights, least on the smallest models },
-            because fixed per-token overhead swamps a small model's streaming time. Both are tunable in Advanced
-            settings. Pick a year to see what each kind of consumer hardware averaged on each size of model.
-          </p>
+          <div class="rounded-2xl bg-[var(--chw-surface)] border border-[var(--chw-border)] p-4 mb-5">
+            <p class="text-sm text-[var(--chw-ink-2)] leading-relaxed m-0 mb-3">
+              Every token reads the full model out of memory. Three rules decide what a machine can run:
+            </p>
+            <ol class="list-none p-0 m-0 space-y-2 text-[13.5px] leading-snug text-[var(--chw-ink-2)]">
+              <li class="flex items-start gap-2.5">
+                <span class="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-md bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)] text-[var(--chw-accent)] font-mono text-[11px] font-bold mt-0.5">1</span>
+                <span><strong class="text-[var(--chw-ink)] font-semibold">Bandwidth sets speed</strong> on medium &amp; large models (7B–32B), realising {{ realisedRangeLabel || '45–85%' }} of rated peak.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-md bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)] text-[var(--chw-accent)] font-mono text-[11px] font-bold mt-0.5">2</span>
+                <span><strong class="text-[var(--chw-ink)] font-semibold">Fixed overhead caps speed</strong> on small models (1B–4B) — {{ overheadRangeLabel || '2–80' }} ms/tok regardless of bus width.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-md bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)] text-[var(--chw-accent)] font-mono text-[11px] font-bold mt-0.5">3</span>
+                <span><strong class="text-[var(--chw-ink)] font-semibold">RAM capacity gates size</strong> — if weights + {{ model.contextLabel }} cache don’t fit, it stalls.</span>
+              </li>
+            </ol>
+            <button type="button" class="mt-3.5 inline-flex items-center gap-1 text-xs font-semibold text-[var(--chw-accent)] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                    (click)="goToHowItWorks()">
+              Read the full math in How it works <span aria-hidden="true">→</span>
+            </button>
+          </div>
         }
 
         @if (efficiencyItems.length) {
-          <ul class="flex flex-wrap gap-x-4 gap-y-1.5 list-none p-0 m-0 font-mono text-[11px] text-slate-400 dark:text-slate-500">
-            <li class="text-slate-400 dark:text-slate-500">overhead per token →</li>
+          <ul class="flex flex-wrap gap-x-4 gap-y-1.5 list-none p-0 m-0 font-mono text-[11px] text-[var(--chw-ink-3)]">
+            <li>{{ isAudio ? 'compute & overhead →' : 'overhead per token →' }}</li>
             @for (item of efficiencyItems; track item.name) {
-              <li class="whitespace-nowrap cursor-help"
+              <li class="whitespace-nowrap cursor-help chw-tooltip-trigger chw-focusable rounded-sm"
+                  tabindex="0"
                   (mouseenter)="showHoverCard($event, item.tooltipTitle, item.tooltipLines)"
-                  (mouseleave)="hideHoverCard()">
-                <b class="font-medium text-slate-600 dark:text-slate-300">{{ item.name }}</b>
+                  (mouseleave)="hideHoverCard()"
+                  (focus)="showHoverCard($event, item.tooltipTitle, item.tooltipLines)"
+                  (blur)="hideHoverCard(true)"
+                  (click)="toggleHoverCard($event, item.tooltipTitle, item.tooltipLines)">
+                <b class="font-semibold text-[var(--chw-ink-2)]">{{ item.name }}</b>
                 {{ item.valueLabel }}
               </li>
             }
@@ -82,393 +110,838 @@
         }
       </div>
 
-      <!-- The year grid -->
-      <figure class="m-0 rounded-3xl border border-slate-200 dark:border-zinc-800 bg-[#ffffff] dark:bg-[#161616] p-4 md:p-5 shadow-sm">
+      <!-- The Hero Year Grid -->
+      <figure class="m-0 rounded-3xl bg-[var(--chw-surface)] border border-[var(--chw-border)] p-4 md:p-5 shadow-sm">
         @if (dataset) {
-          <div class="flex items-start gap-3 mb-1">
-            <label for="chw-year" class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500 whitespace-nowrap pt-2.5">As of</label>
-            <!-- min and max must bind before value: a range clamps whatever it is given
-                 against the bounds it has at that moment, and the defaults are 0–100. -->
-            <input id="chw-year" type="number" [min]="yearFloor" [max]="yearCeiling" step="1" [value]="year"
-                   class="chw-year-input w-[92px] shrink-0 font-mono text-base font-semibold text-center px-2 py-1 rounded-lg border border-indigo-300 dark:border-indigo-500/50 bg-slate-50 dark:bg-zinc-800 text-slate-900 dark:text-white"
-                   (input)="onYearInput($event)">
-            <div class="relative flex-1 min-w-0 pt-1">
-              <input type="range" class="chw-range w-full" [min]="yearFloor" [max]="yearCeiling" step="1" [value]="year"
+          <div class="flex flex-wrap items-start gap-3 mb-1">
+            <button type="button"
+                    class="bg-[var(--chw-accent)] hover:bg-[var(--chw-accent-hover)] border border-[var(--chw-accent)] text-[#fffdfa] inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold shrink-0 cursor-pointer transition-colors"
+                    [attr.aria-pressed]="timelapsePlaying"
+                    (click)="toggleTimelapse()">
+              <i class="bi text-xs" [ngClass]="timelapsePlaying ? 'bi-pause-fill' : 'bi-play-fill'"></i>
+              {{ timelapsePlaying ? 'Pause' : 'Play ' + yearFloor + '→' + yearCeiling }}
+            </button>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <label for="chw-year" class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--chw-ink-3)] whitespace-nowrap">As of</label>
+              <input id="chw-year" type="number" [min]="yearFloor" [max]="yearCeiling" step="1" [value]="year"
+                     class="chw-yr-in chw-input w-[76px] font-mono text-sm font-bold text-center px-2 py-1 rounded-lg"
+                     (input)="onYearInput($event)">
+            </div>
+
+            <div class="relative flex-1 min-w-[180px] pt-1">
+              <input type="range" class="w-full accent-[var(--chw-accent)]" [min]="yearFloor" [max]="yearCeiling" step="1" [value]="year"
                      aria-label="Year" (input)="onYearInput($event)">
-              <div class="relative h-5 border-t border-slate-200 dark:border-zinc-800 -mt-px">
+              <div class="relative h-5 border-t border-[var(--chw-border)] -mt-px">
                 @for (tick of yearTicks; track tick.year) {
-                  <button type="button" class="chw-year-tick font-mono" [class.chw-year-on]="tick.active"
+                  <button type="button" class="chw-ytick chw-tooltip-trigger chw-focusable font-mono" [class.chw-yon]="tick.active"
                           [style.left]="tick.offsetStyle"
                           [attr.aria-label]="'Show ' + tick.year"
                           (click)="setYear(tick.year)"
                           (mouseenter)="showHoverCard($event, tick.tooltipTitle, tick.tooltipLines)"
-                          (mouseleave)="hideHoverCard()">
+                          (mouseleave)="hideHoverCard()"
+                          (focus)="showHoverCard($event, tick.tooltipTitle, tick.tooltipLines)"
+                          (blur)="hideHoverCard(true)">
                     <i></i><span>{{ tick.year }}</span>
                   </button>
                 }
               </div>
             </div>
           </div>
-          <p class="font-mono text-[10.5px] text-slate-400 dark:text-slate-500 mt-3 mb-2.5">{{ yearHint }}</p>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-3 mb-2.5 font-mono text-[10.5px] text-[var(--chw-ink-3)]">
+            <span>{{ yearHint }} · click any category row to explore its chips in Matrix</span>
+            <span class="text-[var(--chw-ink-2)] font-medium">{{ unit }} shown inline</span>
+          </div>
 
           <div class="overflow-x-auto">
-            <div class="min-w-[600px]" [style]="{'--chw-label-width': '104px', '--chw-columns': modelClasses.length}">
-              <div class="chw-matrix-row mb-1">
+            <div class="min-w-[660px]" [style]="{'--chw-label-width': '116px', '--chw-columns': modelClasses.length}">
+              <div class="chw-grid-row mb-1.5 items-end">
                 <div></div>
                 @for (modelClass of modelClasses; track modelClass.key) {
-                  <div class="text-center leading-tight px-1">
-                    <span class="block text-[11.5px] font-semibold text-slate-900 dark:text-white">{{ modelClass.name }}</span>
-                    <span class="block font-mono text-[9.5px] text-slate-400 dark:text-slate-500">{{ modelClass.sizeLabel }}</span>
+                  <div class="text-center leading-tight px-1 py-1"
+                       [ngClass]="modelClass.key === modelClassEnum.Moe30B ? 'rounded-lg bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)]' : ''">
+                    <span class="block text-[11px] font-bold"
+                          [ngClass]="modelClass.key === modelClassEnum.Moe30B ? 'text-[var(--chw-accent)]' : 'text-[var(--chw-ink)]'">
+                      {{ modelClass.name }}
+                    </span>
+                    <span class="block font-mono text-[9.5px] text-[var(--chw-ink-3)]">{{ modelClass.sizeLabel }}</span>
+                    @if (modelClass.capabilityLabel) {
+                      <span class="block text-[9.5px] font-semibold mt-0.5 text-[var(--chw-accent)] opacity-85">
+                        {{ modelClass.capabilityLabel }}
+                      </span>
+                    }
                   </div>
                 }
               </div>
 
-              @for (row of heroRows; track row.label) {
-                <div class="chw-matrix-row mb-[3px]">
-                  <div class="flex flex-col justify-center pr-2 py-0.5 min-w-0 cursor-help"
-                       (mouseenter)="showHoverCard($event, row.tooltipTitle, row.tooltipLines)"
-                       (mouseleave)="hideHoverCard()">
-                    <span class="text-[11.5px] font-medium leading-tight"
-                          [ngClass]="row.present ? 'text-slate-800 dark:text-slate-200' : 'text-slate-400 dark:text-slate-600'">{{ row.label }}</span>
-                    <span class="font-mono text-[9.5px] text-slate-400 dark:text-slate-500">{{ row.detail }}</span>
-                  </div>
+              @for (row of heroRows; track row.type) {
+                <div class="chw-grid-row mb-[4px]">
+                  <button type="button"
+                          class="chw-row-link chw-tooltip-trigger chw-focusable flex flex-col justify-center text-left pr-2 pl-1.5 py-0.5 min-w-0 bg-transparent border-0"
+                          [class.cursor-pointer]="row.present"
+                          [class.cursor-default]="!row.present"
+                          [disabled]="!row.present"
+                          (click)="row.present && jumpToCategoryInMatrix(row.type)"
+                          (mouseenter)="showHoverCard($event, row.tooltipTitle, row.tooltipLines)"
+                          (mouseleave)="hideHoverCard()"
+                          (focus)="showHoverCard($event, row.tooltipTitle, row.tooltipLines)"
+                          (blur)="hideHoverCard(true)">
+                    <span class="chw-row-lbl text-[11.5px] font-semibold leading-tight flex items-center gap-1"
+                          [ngClass]="row.present ? 'text-[var(--chw-ink)]' : 'text-[var(--chw-ink-3)] opacity-60'">
+                      <span class="truncate">{{ row.label }}</span>
+                      @if (row.present) {
+                        <span class="text-[10px] text-[var(--chw-ink-3)] opacity-70" aria-hidden="true">→</span>
+                      }
+                    </span>
+                    <span class="font-mono text-[9.5px] text-[var(--chw-ink-3)] truncate">{{ row.detail }}</span>
+                  </button>
 
                   @for (cell of row.cells; track $index) {
-                    <div class="min-h-[31px] rounded-md flex items-center justify-center text-center px-0.5 text-[9.5px] font-medium leading-[1.1] [overflow-wrap:anywhere]"
+                    <div class="min-h-[36px] rounded-lg flex flex-col items-center justify-center text-center px-1 py-0.5 leading-tight chw-tooltip-trigger chw-focusable cursor-default"
+                         tabindex="0"
+                         [attr.aria-label]="cell.tooltipTitle + ': ' + (cell.tooltipLines[0] || cell.display)"
                          [attr.data-speed]="cell.rampStep"
                          [ngClass]="[
-                           cell.rampStep !== null ? 'chw-value-cell' : '',
+                           cell.rampStep !== null ? 'chw-cell' : '',
                            cell.modelled ? 'chw-modelled' : '',
-                           cell.wontFit ? 'chw-cell-hatched' : '',
-                           cell.rampStep === null && !cell.wontFit ? 'chw-cell-empty' : ''
+                           cell.wontFit ? 'chw-hatch' : '',
+                           cell.rampStep === null && !cell.wontFit ? 'bg-[var(--chw-muted)] text-[var(--chw-ink-3)]' : '',
+                           modelClasses[$index].key === modelClassEnum.Moe30B ? 'ring-[1.5px] ring-inset ring-[var(--chw-accent)]' : ''
                          ]"
                          (mouseenter)="showHoverCard($event, cell.tooltipTitle, cell.tooltipLines)"
-                         (mouseleave)="hideHoverCard()">{{ cell.display }}</div>
+                         (mouseleave)="hideHoverCard()"
+                         (focus)="showHoverCard($event, cell.tooltipTitle, cell.tooltipLines)"
+                         (blur)="hideHoverCard(true)"
+                         (click)="toggleHoverCard($event, cell.tooltipTitle, cell.tooltipLines)">
+                      @if (cell.valueLabel) {
+                        <span class="font-mono text-[11.5px] font-bold tabular-nums leading-none">{{ cell.valueLabel }}</span>
+                        <span class="text-[8.5px] font-medium opacity-85 leading-none mt-0.5">{{ cell.shortDisplay }}</span>
+                      } @else {
+                        <span class="text-[9.5px] font-medium">{{ cell.display }}</span>
+                      }
+                    </div>
                   }
                 </div>
               }
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-4 text-[11px] text-slate-500 dark:text-slate-400">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-4 pt-3 border-t border-[var(--chw-border-soft)] text-[11px] text-[var(--chw-ink-2)]">
             @for (band of bandsFastestFirst; track band.key) {
               <span class="flex items-center gap-1.5">
-                <span class="w-3 h-3 rounded-sm chw-fill-swatch" [attr.data-speed]="band.index"></span>
-                {{ band.name }} · {{ withUnit(band.rangeLabel) }}
+                <span class="w-3 h-3 rounded-sm chw-swatch" [attr.data-speed]="band.index"></span>
+                <span>{{ withUnit(band.rangeLabel) }} {{ band.name === 'readable' ? 'reading pace' : band.name }}</span>
               </span>
             }
             <span class="flex items-center gap-1.5">
-              <span class="w-3 h-3 rounded-sm chw-cell-hatched border border-slate-200 dark:border-zinc-800"></span>
-              won't fit
-            </span>
-            <span class="ml-auto font-mono text-[10px] text-slate-400 dark:text-slate-500">
-              @if (isAudio) {
-                {{ audioContextCap }}-token window · hover any cell for {{ unitLong }}
-              } @else {
-                {{ model.contextLabel }} context · hover any cell for {{ unit }}
-              }
+              <span class="w-3 h-3 rounded-sm chw-hatch"></span>
+              won’t fit
             </span>
           </div>
         } @else {
-          <div class="h-72 rounded-2xl bg-slate-50 dark:bg-zinc-900/60 animate-pulse"></div>
+          <div class="h-72 rounded-2xl bg-[var(--chw-muted)] border border-[var(--chw-border)] motion-safe:animate-pulse"></div>
         }
       </figure>
     </div>
   </div>
 
-  <!-- ── Controls: the four band edges everything else derives from ─────────── -->
-  <div class="sticky top-0 z-30 border-b border-slate-200 dark:border-zinc-800 bg-[#ffffff]/90 dark:bg-[#121212]/90 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-6 py-3 flex flex-wrap items-center gap-x-5 gap-y-3">
-      <button type="button" class="flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs transition-colors"
-              [ngClass]="advancedOpen
-                ? 'bg-slate-900 dark:bg-slate-100 border-slate-900 dark:border-slate-100 !text-white dark:!text-slate-900'
-                : 'bg-[#ffffff] dark:bg-[#161616] border-slate-200 dark:border-zinc-800 !text-slate-700 dark:!text-slate-300 hover:border-indigo-300 dark:hover:border-indigo-500/50'"
+  <!-- ── Feature 3: "Check your machine" quiet collapsible bar ──────────────── -->
+  @if (dataset) {
+    <div class="border-b border-[var(--chw-border)] px-6 py-3">
+      <div class="max-w-7xl mx-auto">
+        @if (!machineFinderOpen) {
+          <div class="rounded-2xl bg-[var(--chw-surface)] border border-[var(--chw-border)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-xs md:text-[13px] min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 bg-[var(--chw-forest)]" aria-hidden="true"></span>
+              <span class="text-[var(--chw-ink)] font-semibold">What can your machine run?</span>
+              @if (detectedHardwareSummary) {
+                <span class="text-[var(--chw-ink-2)] truncate">
+                  Detected <strong class="text-[var(--chw-ink)] font-medium">{{ detectedHardwareSummary }}</strong> — open to inspect sizes &amp; bottlenecks.
+                </span>
+              } @else {
+                <span class="text-[var(--chw-ink-2)]">
+                  Pick from {{ dataset.devices.length }} machines, auto-detect via WebAI Extension, or enter custom RAM &amp; bandwidth.
+                </span>
+              }
+            </div>
+            <button type="button"
+                    class="bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)] hover:border-[var(--chw-accent)] text-[var(--chw-accent)] inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer shrink-0 transition-colors"
+                    aria-expanded="false"
+                    aria-controls="chw-machine-finder"
+                    (click)="toggleMachineFinder()">
+              Check my machine <i class="bi bi-chevron-down text-[10px]"></i>
+            </button>
+          </div>
+        } @else {
+          <div id="chw-machine-finder" class="rounded-2xl bg-[var(--chw-surface)] border border-[var(--chw-accent-border)] p-4 md:p-5 shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="font-mono text-[10px] uppercase tracking-[0.14em] font-bold text-[var(--chw-accent)]">
+                    Your machine verdict
+                  </span>
+                  @if (machineVerdict?.autoDetected) {
+                    <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-medium bg-[var(--chw-forest-soft)] border border-[var(--chw-forest-border)] text-[var(--chw-forest)]">
+                      <i class="bi bi-check-circle-fill text-[9px]"></i> Auto-detected via WebAI Extension
+                    </span>
+                  } @else if (machineVerdict?.isCustom) {
+                    <span class="bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)] text-[var(--chw-accent)] inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-medium">
+                      Custom spec simulation
+                    </span>
+                  }
+                </div>
+
+                @if (machineVerdict) {
+                  <h2 class="text-lg md:text-xl font-extrabold text-[var(--chw-ink)] tracking-tight m-0 mb-1">
+                    {{ machineVerdict.headlinePrefix }}<span class="text-[var(--chw-forest)]">{{ machineVerdict.headlineHighlight }}</span>{{ machineVerdict.headlineSuffix }}
+                  </h2>
+                  <p class="text-xs text-[var(--chw-ink-2)] m-0">{{ machineVerdict.bottleneckNote }}</p>
+                }
+              </div>
+
+              <div class="flex flex-col items-end gap-1.5 shrink-0">
+                <div class="flex items-center gap-2">
+                  <label for="chw-machine-select" class="sr-only">Choose a machine from the catalog</label>
+                  <select id="chw-machine-select"
+                          class="chw-input rounded-xl px-3 py-1.5 text-xs font-semibold max-w-[260px]"
+                          [value]="effectivePreviewMachineName"
+                          (change)="onSelectCatalogMachine($event)">
+                    @for (group of groupedCatalogDevices; track group.label) {
+                      <optgroup [label]="group.label">
+                        @for (device of group.devices; track device.name) {
+                          <option [value]="device.name">
+                            {{ device.name }} ({{ device.year ?? 'n/a' }} · {{ device.bandwidthGbps ? formatNumber(device.bandwidthGbps) + ' GB/s' : 'bus n/a' }})
+                          </option>
+                        }
+                      </optgroup>
+                    }
+                  </select>
+
+                  <button type="button"
+                          class="chw-pill inline-flex items-center justify-center w-7 h-7 rounded-full cursor-pointer"
+                          aria-label="Collapse machine verdict card"
+                          (click)="toggleMachineFinder()">
+                    <i class="bi bi-x text-sm"></i>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-3 text-[11px]">
+                  @if (machinePickerMode === 'custom') {
+                    <button type="button" class="chw-link text-[11px] cursor-pointer" (click)="useCatalogMachine()">
+                      Back to catalog machine
+                    </button>
+                  }
+                  <a [routerLink]="routeEnum.Cortex" class="font-semibold text-[var(--chw-accent)] hover:underline no-underline">
+                    Verify real speed in Cortex →
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            @if (machineVerdict) {
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4"
+                   [ngClass]="machineVerdict.cells.length > 8 ? 'lg:grid-cols-9' : (isAudio ? 'lg:grid-cols-5' : 'lg:grid-cols-8')">
+                @for (cell of machineVerdict.cells; track cell.key) {
+                  <div class="rounded-xl px-2 py-2.5 flex flex-col items-center justify-center text-center leading-tight chw-tooltip-trigger chw-focusable cursor-default"
+                       tabindex="0"
+                       [attr.data-speed]="cell.rampStep"
+                       [ngClass]="[
+                         cell.rampStep !== null ? 'chw-cell' : '',
+                         cell.modelled ? 'chw-modelled' : '',
+                         cell.wontFit ? 'chw-hatch' : '',
+                         cell.rampStep === null && !cell.wontFit ? 'bg-[var(--chw-muted)] text-[var(--chw-ink-3)]' : '',
+                         cell.isMoe ? 'ring-[1.5px] ring-inset ring-[var(--chw-accent)]' : ''
+                       ]"
+                       (mouseenter)="showHoverCard($event, cell.tooltipTitle, cell.tooltipLines)"
+                       (mouseleave)="hideHoverCard()"
+                       (focus)="showHoverCard($event, cell.tooltipTitle, cell.tooltipLines)"
+                       (blur)="hideHoverCard(true)"
+                       (click)="toggleHoverCard($event, cell.tooltipTitle, cell.tooltipLines)">
+                    <span class="text-[10px] font-semibold opacity-90">{{ cell.name }} · {{ cell.sizeLabel }}</span>
+                    <span class="font-mono text-base font-extrabold tabular-nums mt-1 leading-none">{{ cell.valueLabel }}</span>
+                    <span class="text-[9.5px] opacity-85 mt-1">{{ cell.shortDisplay }}</span>
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- Custom Spec Simulator -->
+            <div class="rounded-xl border border-dashed border-[var(--chw-border)] bg-[var(--chw-paper)] px-3.5 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span class="text-xs font-semibold text-[var(--chw-ink)]">Not listed? Simulate custom specs:</span>
+
+              <label class="inline-flex items-center gap-1.5 text-xs text-[var(--chw-ink-2)]">
+                <span>RAM</span>
+                <input type="number" min="4" max="2048" step="4" [value]="customRamGb"
+                       class="chw-input w-[68px] text-right font-mono text-xs font-semibold px-2 py-1 rounded-lg"
+                       aria-label="Custom RAM in GB"
+                       (input)="onCustomRamInput($event)">
+                <span class="font-mono text-[10.5px] text-[var(--chw-ink-3)]">GB</span>
+              </label>
+
+              <label class="inline-flex items-center gap-1.5 text-xs text-[var(--chw-ink-2)]">
+                <span>Bandwidth</span>
+                <input type="number" min="10" max="10000" step="10" [value]="customBandwidthGbps"
+                       class="chw-input w-[76px] text-right font-mono text-xs font-semibold px-2 py-1 rounded-lg"
+                       aria-label="Custom memory bandwidth in GB/s"
+                       (input)="onCustomBandwidthInput($event)">
+                <span class="font-mono text-[10.5px] text-[var(--chw-ink-3)]">GB/s</span>
+              </label>
+
+              <label class="inline-flex items-center gap-1.5 text-xs text-[var(--chw-ink-2)]">
+                <span>Family</span>
+                <select class="chw-input rounded-lg px-2.5 py-1 text-xs font-medium"
+                        [value]="customSegment"
+                        aria-label="Custom hardware family"
+                        (change)="onCustomSegmentChange($event)">
+                  @for (segment of segments; track segment) {
+                    <option [value]="segment">{{ segmentLabels[segment] }}</option>
+                  }
+                </select>
+              </label>
+
+              <button type="button"
+                      class="bg-[var(--chw-accent)] hover:bg-[var(--chw-accent-hover)] border border-[var(--chw-accent)] text-[#fffdfa] ml-auto rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+                      (click)="applyCustomMachine()">
+                {{ machinePickerMode === 'custom' ? 'Updating live' : 'Apply custom machine' }}
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ── Sticky controls bar & Advanced settings drawer ─────────────────────── -->
+  <div class="sticky top-0 z-30 bg-[var(--chw-sticky)] border-b border-[var(--chw-border)] backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2.5">
+      <button type="button" class="flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer transition-colors"
+              [ngClass]="advancedOpen ? 'bg-[var(--chw-on-bg)] border border-[var(--chw-on-bg)] text-[var(--chw-on-ink)]' : 'chw-pill'"
               [attr.aria-expanded]="advancedOpen" aria-controls="chw-advanced"
               (click)="toggleAdvanced()">
         <i class="bi bi-sliders text-[11px] opacity-80"></i>
         Advanced settings
-        <span class="font-mono text-[10px] opacity-60">{{ advancedSummary }}</span>
+        <span class="font-mono text-[10px] opacity-70">{{ advancedSummary }}</span>
       </button>
 
-      <!-- Nothing in the file was benchmarked on transcription, so there are no gaps to
-           fill in there and the switch has nothing to act on. It keeps its label either
-           way: it is the same control, not a different one. -->
       <label class="flex items-center gap-2 text-xs select-none"
-             [ngClass]="isAudio
-               ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-               : 'text-slate-500 dark:text-slate-400 cursor-pointer'"
+             [ngClass]="isAudio ? 'text-[var(--chw-ink-3)] opacity-50 cursor-not-allowed' : 'text-[var(--chw-ink-2)] cursor-pointer'"
              [attr.title]="isAudio ? 'Every transcription figure is modelled — there is nothing measured to fall back to' : null">
-        <input type="checkbox" class="chw-range w-4 h-4" [checked]="showModelledValues" [disabled]="isAudio"
+        <input type="checkbox" class="accent-[var(--chw-accent)] w-4 h-4" [checked]="showModelledValues" [disabled]="isAudio"
                (change)="onModelledToggle($event)">
         Fill gaps with modelled values
       </label>
 
-      <div class="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-zinc-800/80 ml-auto" role="tablist" aria-label="Dashboard views">
-        @for (tab of [tabEnum.Horizon, tabEnum.Matrix, tabEnum.Explorer, tabEnum.Notes]; track tab) {
-          <button type="button" role="tab" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all duration-150 border-none"
+      <button type="button"
+              class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors"
+              [ngClass]="copiedLink
+                ? 'bg-[var(--chw-forest-soft)] border border-[var(--chw-forest-border)] text-[var(--chw-forest)]'
+                : 'chw-pill'"
+              (click)="copyShareableLink(false)">
+        <i class="bi text-xs" [ngClass]="copiedLink ? 'bi-check2' : 'bi-link-45deg'"></i>
+        {{ copiedLink ? 'Link copied' : 'Share view' }}
+      </button>
+      <span class="sr-only" aria-live="polite">{{ copiedLink ? 'Shareable dashboard link copied to clipboard.' : '' }}</span>
+
+      <div class="flex items-center p-1 rounded-xl bg-[var(--chw-muted)] border border-[var(--chw-border)] ml-auto" role="tablist" aria-label="Dashboard views">
+        @for (tab of viewTabs; track tab; let index = $index) {
+          <button type="button" role="tab" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all duration-150 cursor-pointer"
                   [id]="'chw-tab-' + tab"
                   [attr.aria-controls]="'chw-panel-' + tab"
                   [attr.aria-selected]="activeTab === tab"
-                  [ngClass]="activeTab === tab
-                    ? 'bg-[#ffffff] dark:bg-zinc-700 !text-slate-900 dark:!text-white shadow-sm ring-1 ring-slate-200/60 dark:ring-zinc-600/50'
-                    : 'bg-transparent !text-slate-500 dark:!text-slate-400 hover:!text-slate-800 dark:hover:!text-slate-200'"
-                  (click)="onTabChange(tab)">{{ tabLabel(tab) }}</button>
+                  [attr.tabindex]="activeTab === tab ? 0 : -1"
+                  [ngClass]="activeTab === tab ? 'bg-[var(--chw-surface)] text-[var(--chw-ink)] border border-[var(--chw-border)] shadow-xs' : 'bg-transparent text-[var(--chw-ink-2)] border border-transparent hover:text-[var(--chw-ink)]'"
+                  (click)="onTabChange(tab)"
+                  (keydown)="onTabKeydown($event, index)">{{ tabLabel(tab) }}</button>
         }
       </div>
     </div>
 
     @if (advancedOpen) {
-      <div id="chw-advanced" class="max-w-7xl mx-auto px-6 pb-3 pt-1 border-t border-slate-100 dark:border-zinc-800/70 flex flex-wrap items-start gap-x-5 gap-y-3">
-        <span class="font-mono text-[10px] uppercase tracking-[0.1em] text-slate-400 dark:text-slate-500 whitespace-nowrap pt-2">
-          Speed bands · {{ unitLong }}
-        </span>
+      <div id="chw-advanced"
+           class="bg-[var(--chw-drawer)] border-t border-[var(--chw-border-soft)] max-h-[52vh] overflow-y-auto overscroll-contain shadow-lg">
+        <div class="max-w-7xl mx-auto px-6 pb-4 pt-3 flex flex-col gap-3.5">
 
-        <!-- Five bands, five columns, so the scale reads left to right as one strip. -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-1.5 flex-1 min-w-[280px]">
-          @for (slider of bandSliders; track slider.index) {
-            <div class="rounded-lg border px-2.5 pt-1.5 pb-2 bg-[#ffffff] dark:bg-[#161616] transition-colors"
-                 [attr.data-speed]="slider.index"
-                 [ngClass]="slider.conflicted
-                   ? 'border-violet-400 dark:border-violet-500 ring-2 ring-violet-100 dark:ring-violet-500/20'
-                   : 'border-slate-200 dark:border-zinc-800'"
-                 (mouseenter)="showHoverCard($event, slider.tooltipTitle, slider.tooltipLines)"
-                 (mouseleave)="hideHoverCard()">
-              <span class="flex items-center gap-1.5 font-mono text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                <span class="w-2.5 h-2.5 rounded-sm shrink-0 chw-fill-swatch"></span>
-                {{ slider.name }}
-                <span class="ml-auto text-slate-900 dark:text-slate-100 font-semibold">{{ slider.rangeLabel }}</span>
-              </span>
+          <!-- Feature 5: Software Levers Strip (Text mode) -->
+          @if (!isAudio) {
+            <div class="rounded-2xl bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)] px-4 py-3 flex flex-col gap-2">
+              <div class="flex flex-wrap items-center gap-x-5 gap-y-2.5">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-[10px] uppercase tracking-[0.12em] font-bold text-[var(--chw-ink)]">Weights</span>
+                  <div class="inline-flex items-center p-0.5 rounded-xl bg-[var(--chw-muted)] border border-[var(--chw-border)]" role="group" aria-label="Weight quantisation precision">
+                    @for (opt of weightQuantOptions; track opt.key) {
+                      <button type="button"
+                              class="px-2.5 py-1 rounded-lg font-mono text-[11px] font-semibold cursor-pointer transition-colors border-0"
+                              [attr.aria-pressed]="model.weightQuant === opt.key"
+                              [ngClass]="model.weightQuant === opt.key ? 'bg-[var(--chw-accent)] text-[#fffdfa]' : 'bg-transparent text-[var(--chw-ink-2)] hover:text-[var(--chw-ink)]'"
+                              (click)="onWeightQuant(opt.key)">{{ opt.label }}</button>
+                    }
+                  </div>
+                </div>
 
-              <div class="chw-dual mt-1">
-                <div class="chw-track"></div>
-                <div class="chw-fill-bar" [style.left.%]="slider.fillLeftPercent" [style.right.%]="slider.fillRightPercent"></div>
-                <input type="range" min="0" [max]="sliderMax" step="1" [value]="slider.lowPosition"
-                       [disabled]="slider.lowLocked"
-                       [attr.aria-label]="slider.lowLocked ? slider.name + ' starts at zero' : slider.name + ' starts at, ' + unitLong"
-                       (input)="onBandEdgeInput(slider.index, 'low', $event)">
-                <input type="range" min="0" [max]="sliderMax" step="1" [value]="slider.highPosition"
-                       [disabled]="slider.highLocked"
-                       [attr.aria-label]="slider.highLocked ? slider.name + ' has no ceiling' : slider.name + ' ends at, ' + unitLong"
-                       (input)="onBandEdgeInput(slider.index, 'high', $event)">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-[10px] uppercase tracking-[0.12em] font-bold text-[var(--chw-ink)]">KV cache</span>
+                  <div class="inline-flex items-center p-0.5 rounded-xl bg-[var(--chw-muted)] border border-[var(--chw-border)]" role="group" aria-label="KV cache quantisation">
+                    @for (opt of kvCacheQuantOptions; track opt.key) {
+                      <button type="button"
+                              class="px-2.5 py-1 rounded-lg font-mono text-[11px] font-semibold cursor-pointer transition-colors border-0"
+                              [attr.aria-pressed]="model.kvCacheQuant === opt.key"
+                              [ngClass]="model.kvCacheQuant === opt.key ? 'bg-[var(--chw-accent)] text-[#fffdfa]' : 'bg-transparent text-[var(--chw-ink-2)] hover:text-[var(--chw-ink)]'"
+                              (click)="onKvCacheQuant(opt.key)">{{ opt.key === kvQuantEnum.Q8 ? 'Q8 (−50% cache)' : 'FP16' }}</button>
+                    }
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-[10px] uppercase tracking-[0.12em] font-bold text-[var(--chw-ink)]">Architecture</span>
+                  <div class="inline-flex items-center p-0.5 rounded-xl bg-[var(--chw-muted)] border border-[var(--chw-border)]" role="group" aria-label="Model architecture columns">
+                    <button type="button"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors border-0"
+                            [attr.aria-pressed]="!showMoe"
+                            [ngClass]="!showMoe ? 'bg-[var(--chw-surface)] text-[var(--chw-ink)] border border-[var(--chw-border)] shadow-xs' : 'bg-transparent text-[var(--chw-ink-2)]'"
+                            (click)="onToggleMoe(false)">Dense only</button>
+                    <button type="button"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors border-0"
+                            [attr.aria-pressed]="showMoe"
+                            [ngClass]="showMoe ? 'bg-[var(--chw-accent)] text-[#fffdfa]' : 'bg-transparent text-[var(--chw-ink-2)]'"
+                            (click)="onToggleMoe(true)">+ MoE (30B / 3B active)</button>
+                  </div>
+                </div>
+
+                <button type="button"
+                        class="chw-pill ml-auto inline-flex items-center justify-center w-6 h-6 rounded-full cursor-pointer"
+                        aria-label="Close advanced settings"
+                        (click)="toggleAdvanced()">
+                  <i class="bi bi-x text-sm"></i>
+                </button>
+              </div>
+
+              <div class="font-mono text-[10.5px] text-[var(--chw-ink-2)]">
+                @if (showMoe) {
+                  {{ moeExplanationNote }}.
+                } @else {
+                  Scaling weights moves both streaming speed and RAM fit live; Q8 KV cache halves context traffic at 8K–32K.
+                }
               </div>
             </div>
           }
-        </div>
 
-        <button type="button" class="text-xs text-indigo-600 dark:text-indigo-400 border-0 border-b border-dashed border-indigo-300 dark:border-indigo-500/60 bg-transparent pb-px whitespace-nowrap mt-2"
-                (click)="resetBands()">Reset bands</button>
+          <!-- Speed bands -->
+          <div class="flex flex-wrap items-start gap-x-4 gap-y-2.5">
+            <span class="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--chw-ink-3)] whitespace-nowrap pt-2">
+              Speed bands · {{ unitLong }}
+            </span>
 
-        <!-- The two losses between a spec sheet and an answer, plus the context that
-             decides how much cache each token has to read. -->
-        <div class="basis-full border-t border-slate-100 dark:border-zinc-800/70 pt-3 mt-0.5 flex flex-col gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-1.5 flex-1 min-w-[280px]">
+              @for (slider of bandSliders; track slider.index) {
+                <div class="rounded-xl bg-[var(--chw-surface)] border px-2.5 pt-1.5 pb-2 transition-colors"
+                     [attr.data-speed]="slider.index"
+                     [ngClass]="slider.conflicted ? 'border-[var(--chw-accent)]' : 'border-[var(--chw-border)]'"
+                     (mouseenter)="showHoverCard($event, slider.tooltipTitle, slider.tooltipLines)"
+                     (mouseleave)="hideHoverCard()">
+                  <span class="flex items-center gap-1.5 font-mono text-[11px] text-[var(--chw-ink-2)] whitespace-nowrap">
+                    <span class="w-2.5 h-2.5 rounded-sm shrink-0 chw-swatch"></span>
+                    {{ slider.name }}
+                    <span class="ml-auto text-[var(--chw-ink)] font-semibold">{{ slider.rangeLabel }}</span>
+                  </span>
 
-          <div class="flex flex-wrap items-center gap-3">
-            <label for="chw-context" class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500 min-w-[132px]">Context window</label>
-            <input id="chw-context" type="range" class="chw-range basis-[220px] grow-0" min="0" [max]="contextSteps.length - 1" step="1"
-                   [value]="model.contextStepIndex" aria-label="Context window in tokens"
-                   (input)="onContextStep($event)">
-            <span class="font-mono text-xs font-semibold text-slate-900 dark:text-white min-w-[96px]">{{ contextValueLabel }}</span>
-            <span class="font-mono text-[10.5px] text-slate-400 dark:text-slate-500">{{ contextCostHint }}</span>
+                  <div class="chw-dual mt-1">
+                    <div class="chw-trk"></div>
+                    <div class="chw-bar" [style.left.%]="slider.fillLeftPercent" [style.right.%]="slider.fillRightPercent"></div>
+                    <input type="range" min="0" [max]="sliderMax" step="1" [value]="slider.lowPosition"
+                           [disabled]="slider.lowLocked"
+                           [attr.aria-label]="slider.lowLocked ? slider.name + ' starts at zero' : slider.name + ' starts at, ' + unitLong"
+                           (input)="onBandEdgeInput(slider.index, 'low', $event)">
+                    <input type="range" min="0" [max]="sliderMax" step="1" [value]="slider.highPosition"
+                           [disabled]="slider.highLocked"
+                           [attr.aria-label]="slider.highLocked ? slider.name + ' has no ceiling' : slider.name + ' ends at, ' + unitLong"
+                           (input)="onBandEdgeInput(slider.index, 'high', $event)">
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="flex items-center gap-3 mt-2 whitespace-nowrap">
+              <button type="button" class="chw-link text-xs cursor-pointer" (click)="resetBands()">Reset bands</button>
+              @if (isAudio) {
+                <button type="button"
+                        class="chw-pill inline-flex items-center justify-center w-6 h-6 rounded-full cursor-pointer"
+                        aria-label="Close advanced settings"
+                        (click)="toggleAdvanced()">
+                  <i class="bi bi-x text-sm"></i>
+                </button>
+              }
+            </div>
           </div>
 
-          @if (isAudio) {
+          <!-- Context & Losses -->
+          <div class="border-t border-[var(--chw-border-soft)] pt-3 flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center gap-3">
+              <label for="chw-context" class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--chw-ink-3)] min-w-[132px]">Context window</label>
+              @if (isAudio) {
+                <span class="bg-[var(--chw-muted)] border border-[var(--chw-border)] font-mono text-xs font-semibold text-[var(--chw-ink)] rounded-lg px-2.5 py-1">
+                  {{ audioContextCap }} tokens (30s Whisper window — fixed)
+                </span>
+                <span class="font-mono text-[10.5px] text-[var(--chw-ink-3)]">{{ contextCostHint }}</span>
+              } @else {
+                <input id="chw-context" type="range" class="accent-[var(--chw-accent)] basis-[220px] grow-0" min="0" [max]="contextSteps.length - 1" step="1"
+                       [value]="model.contextStepIndex" aria-label="Context window in tokens"
+                       (input)="onContextStep($event)">
+                <span class="font-mono text-xs font-bold text-[var(--chw-ink)] min-w-[96px]">{{ contextValueLabel }}</span>
+                <span class="font-mono text-[10.5px] text-[var(--chw-ink-3)]">{{ contextCostHint }}</span>
+              }
+            </div>
+
+            @if (isAudio) {
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--chw-ink-3)] min-w-[132px]">Transcription</span>
+
+                <label class="bg-[var(--chw-surface)] border border-[var(--chw-border)] inline-flex items-center gap-1.5 rounded-lg pl-2.5 pr-1.5 py-1 text-[11.5px] text-[var(--chw-ink-2)]">
+                  <span>Text tokens / s of audio</span>
+                  <input type="number" class="chw-input w-[52px] text-right font-mono text-[11.5px] px-1 py-0.5 rounded"
+                         [min]="audioTokensRange.min" [max]="audioTokensRange.max" [step]="audioTokensRange.step"
+                         [value]="model.tokensPerSecondOfAudio"
+                         aria-label="Text tokens per second of audio"
+                         (input)="onAudioTokens($event)">
+                </label>
+
+                @for (segment of segments; track segment) {
+                  <label class="bg-[var(--chw-surface)] border border-[var(--chw-border)] inline-flex items-center gap-1.5 rounded-lg pl-2.5 pr-1.5 py-1 text-[11.5px] text-[var(--chw-ink-2)]">
+                    <span>{{ segmentLabels[segment] }}</span>
+                    <input type="number" class="chw-input w-[52px] text-right font-mono text-[11.5px] px-1 py-0.5 rounded"
+                           [min]="flopPerByteRange.min" [max]="flopPerByteRange.max" [step]="flopPerByteRange.step"
+                           [value]="model.flopPerByte[segment]"
+                           [attr.aria-label]="segmentLabels[segment] + ' compute, FLOP per byte of bandwidth'"
+                           (input)="onFlopPerByte(segment, $event)">
+                    <span class="text-[10px] text-[var(--chw-ink-3)]">FLOP/B</span>
+                  </label>
+                }
+              </div>
+            }
+
             <div class="flex flex-wrap items-center gap-2">
-              <span class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500 min-w-[132px]">Transcription</span>
-
-              <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-zinc-800 bg-[#ffffff] dark:bg-[#161616] pl-2.5 pr-1.5 py-1 text-[11.5px] text-slate-600 dark:text-slate-400">
-                <span>Text tokens / s of audio</span>
-                <input type="number" class="w-[52px] text-right font-mono text-[11.5px] px-1 py-0.5 rounded border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 text-slate-900 dark:text-slate-100"
-                       [min]="audioTokensRange.min" [max]="audioTokensRange.max" [step]="audioTokensRange.step"
-                       [value]="model.tokensPerSecondOfAudio"
-                       aria-label="Text tokens per second of audio"
-                       (input)="onAudioTokens($event)">
-              </label>
-
+              <span class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--chw-ink-3)] min-w-[132px]">Realised bandwidth</span>
               @for (segment of segments; track segment) {
-                <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-zinc-800 bg-[#ffffff] dark:bg-[#161616] pl-2.5 pr-1.5 py-1 text-[11.5px] text-slate-600 dark:text-slate-400">
+                <label class="bg-[var(--chw-surface)] border border-[var(--chw-border)] inline-flex items-center gap-1.5 rounded-lg pl-2.5 pr-1.5 py-1 text-[11.5px] text-[var(--chw-ink-2)]">
                   <span>{{ segmentLabels[segment] }}</span>
-                  <input type="number" class="w-[52px] text-right font-mono text-[11.5px] px-1 py-0.5 rounded border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 text-slate-900 dark:text-slate-100"
-                         [min]="flopPerByteRange.min" [max]="flopPerByteRange.max" [step]="flopPerByteRange.step"
-                         [value]="model.flopPerByte[segment]"
-                         [attr.aria-label]="segmentLabels[segment] + ' compute, FLOP per byte of bandwidth'"
-                         (input)="onFlopPerByte(segment, $event)">
-                  <span class="text-[10px] text-slate-400 dark:text-slate-500">FLOP/B</span>
+                  <input type="number" class="chw-input w-[46px] text-right font-mono text-[11.5px] px-1 py-0.5 rounded"
+                         [min]="realisedRange.min" [max]="realisedRange.max" [step]="realisedRange.step"
+                         [value]="model.realisedBandwidth[segment] * 100 | number:'1.0-0'"
+                         [attr.aria-label]="segmentLabels[segment] + ' realised bandwidth, percent of peak'"
+                         (input)="onRealisedBandwidth(segment, $event)">
+                  <span class="text-[10px] text-[var(--chw-ink-3)]">%</span>
                 </label>
               }
-
-              <span class="basis-full font-mono text-[10.5px] text-slate-400 dark:text-slate-500">
-                the encoder is compute-bound and this dataset only carries bandwidth, so compute is estimated as FLOP
-                per byte of bandwidth — the one figure here not derived from the data. Token rate covers beam search
-                and timestamps; greedy decoding is nearer 2.
-              </span>
             </div>
-          }
 
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500 min-w-[132px]">Realised bandwidth</span>
-            @for (segment of segments; track segment) {
-              <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-zinc-800 bg-[#ffffff] dark:bg-[#161616] pl-2.5 pr-1.5 py-1 text-[11.5px] text-slate-600 dark:text-slate-400">
-                <span>{{ segmentLabels[segment] }}</span>
-                <input type="number" class="w-[46px] text-right font-mono text-[11.5px] px-1 py-0.5 rounded border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 text-slate-900 dark:text-slate-100"
-                       [min]="realisedRange.min" [max]="realisedRange.max" [step]="realisedRange.step"
-                       [value]="model.realisedBandwidth[segment] * 100 | number:'1.0-0'"
-                       [attr.aria-label]="segmentLabels[segment] + ' realised bandwidth, percent of peak'"
-                       (input)="onRealisedBandwidth(segment, $event)">
-                <span class="text-[10px] text-slate-400 dark:text-slate-500">%</span>
-              </label>
-            }
-            <span class="font-mono text-[10.5px] text-slate-400 dark:text-slate-500">
-              % of rated peak the machine actually moves — CPU inference is often dequantisation-bound, not just
-              memory-bound, which is why it sits lowest
-            </span>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500 min-w-[132px]">Overhead per token</span>
-            @for (segment of segments; track segment) {
-              <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-zinc-800 bg-[#ffffff] dark:bg-[#161616] pl-2.5 pr-1.5 py-1 text-[11.5px] text-slate-600 dark:text-slate-400">
-                <span>{{ segmentLabels[segment] }}</span>
-                <input type="number" class="w-[46px] text-right font-mono text-[11.5px] px-1 py-0.5 rounded border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 text-slate-900 dark:text-slate-100"
-                       [min]="overheadRange.min" [max]="overheadRange.max" [step]="overheadRange.step"
-                       [value]="model.overheadMsPerToken[segment]"
-                       [attr.aria-label]="segmentLabels[segment] + ' fixed overhead, milliseconds per token'"
-                       (input)="onTokenOverhead(segment, $event)">
-                <span class="text-[10px] text-slate-400 dark:text-slate-500">ms</span>
-              </label>
-            }
-            <button type="button" class="text-xs text-indigo-600 dark:text-indigo-400 border-0 border-b border-dashed border-indigo-300 dark:border-indigo-500/60 bg-transparent pb-px whitespace-nowrap"
-                    (click)="resetModel()">Reset losses</button>
-            <span class="basis-full font-mono text-[10.5px] text-slate-400 dark:text-slate-500">
-              time per token that is not streaming weights — dispatch, sampling, attention. It is why small models
-              stop scaling with bandwidth.
-            </span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--chw-ink-3)] min-w-[132px]">Overhead per token</span>
+              @for (segment of segments; track segment) {
+                <label class="bg-[var(--chw-surface)] border border-[var(--chw-border)] inline-flex items-center gap-1.5 rounded-lg pl-2.5 pr-1.5 py-1 text-[11.5px] text-[var(--chw-ink-2)]">
+                  <span>{{ segmentLabels[segment] }}</span>
+                  <input type="number" class="chw-input w-[46px] text-right font-mono text-[11.5px] px-1 py-0.5 rounded"
+                         [min]="overheadRange.min" [max]="overheadRange.max" [step]="overheadRange.step"
+                         [value]="model.overheadMsPerToken[segment]"
+                         [attr.aria-label]="segmentLabels[segment] + ' fixed overhead, milliseconds per token'"
+                         (input)="onTokenOverhead(segment, $event)">
+                  <span class="text-[10px] text-[var(--chw-ink-3)]">ms</span>
+                </label>
+              }
+              <button type="button" class="chw-link text-xs whitespace-nowrap cursor-pointer ml-1"
+                      (click)="resetModel()">Reset losses &amp; levers</button>
+            </div>
           </div>
         </div>
       </div>
     }
 
     @if (bandConflicts.length) {
-      <div class="max-w-7xl mx-auto px-6 py-2.5 border-t border-slate-100 dark:border-zinc-800/70 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 text-xs text-violet-700 dark:text-violet-300">
+      <div class="bg-[var(--chw-accent-soft)] border-t border-[var(--chw-accent-border)] max-w-7xl mx-auto px-6 py-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 text-xs text-[var(--chw-accent)]">
         <strong class="font-semibold">{{ bandConflicts.length }} conflict{{ bandConflicts.length > 1 ? 's' : '' }}</strong>
         <ul class="flex flex-wrap gap-x-3.5 gap-y-1 list-none m-0 p-0 font-mono text-[11.5px]">
           @for (conflict of bandConflicts; track $index) {
             <li>{{ conflict.message }}</li>
           }
         </ul>
-        <span class="text-slate-400 dark:text-slate-500 text-[11.5px]">{{ bandConflictNote }}</span>
-        <button type="button" class="rounded-full bg-violet-600 dark:bg-violet-500 !text-white border-0 px-3 py-1 text-[11.5px]"
+        <span class="text-[var(--chw-ink-2)] text-[11.5px]">{{ bandConflictNote }}</span>
+        <button type="button" class="bg-[var(--chw-accent)] hover:bg-[var(--chw-accent-hover)] border border-[var(--chw-accent)] text-[#fffdfa] rounded-full px-3 py-1 text-[11.5px] font-semibold cursor-pointer"
                 (click)="reconcileBands()">Make them line up</button>
       </div>
     }
   </div>
 
+  <!-- ── Tab Panels ─────────────────────────────────────────────────────────── -->
   <div class="max-w-7xl mx-auto w-full px-6 py-8 pb-32">
 
     @if (loadFailed) {
-      <div class="rounded-2xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 px-5 py-4 text-sm text-red-700 dark:text-red-300">
+      <div class="rounded-2xl bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)] px-5 py-4 text-sm text-[var(--chw-accent)]">
         <i class="bi bi-exclamation-octagon mr-2"></i>
         The dataset (<span class="font-mono text-xs">/data/llm-hardware-inference-table.csv</span>) could not be loaded.
       </div>
     } @else if (!dataset) {
       <div class="space-y-3">
         @for (placeholder of [1, 2, 3, 4, 5, 6]; track placeholder) {
-          <div class="h-11 rounded-lg bg-slate-100 dark:bg-zinc-900/60 animate-pulse"></div>
+          <div class="h-11 rounded-lg bg-[var(--chw-muted)] border border-[var(--chw-border)] motion-safe:animate-pulse"></div>
         }
       </div>
     } @else {
 
-      <!-- ── Matrix ────────────────────────────────────────────────────────── -->
+      <!-- ── Feature 4: Matrix (Min RAM, Sortable Columns, Side-by-Side Compare) -->
       @if (activeTab === tabEnum.Matrix) {
         <section id="chw-panel-matrix" role="tabpanel" aria-labelledby="chw-tab-matrix" tabindex="0">
 
-          <div class="flex flex-wrap items-center gap-2 mb-3">
-            <span class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">Group by</span>
-            @for (option of [{key: groupingEnum.Type, label: 'Type'}, {key: groupingEnum.Family, label: 'Hardware family'}]; track option.key) {
-              <button type="button" class="rounded-full border px-2.5 py-1 text-[11.5px] transition-colors"
-                      [ngClass]="matrixGrouping === option.key
-                        ? 'bg-indigo-600 dark:bg-indigo-500 border-indigo-600 dark:border-indigo-500 !text-white'
-                        : 'bg-slate-50 dark:bg-zinc-800/60 border-slate-200 dark:border-zinc-800 !text-slate-600 dark:!text-slate-400 hover:!text-slate-900 dark:hover:!text-white'"
+          <!-- Controls Row 1: Group, Min RAM, Search, Count -->
+          <div class="flex flex-wrap items-center gap-2.5 mb-3">
+            <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--chw-ink-3)]">Group by</span>
+            @for (option of [{key: groupingEnum.Type, label: 'Type'}, {key: groupingEnum.Family, label: 'Family'}]; track option.key) {
+              <button type="button" class="rounded-full px-3 py-1 text-xs font-medium cursor-pointer"
+                      [ngClass]="matrixGrouping === option.key ? 'bg-[var(--chw-accent)] border border-[var(--chw-accent)] text-[#fffdfa]' : 'chw-pill'"
                       [attr.aria-pressed]="matrixGrouping === option.key"
                       (click)="onGroupingChange(option.key)">{{ option.label }}</button>
             }
 
+            <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--chw-ink-3)] ml-1">Min RAM</span>
+            <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Filter by minimum memory capacity">
+              @for (ram of matrixMinMemoryOptions; track ram) {
+                <button type="button" class="rounded-full px-2.5 py-1 text-xs font-medium cursor-pointer"
+                        [ngClass]="matrixMinMemoryGb === ram ? 'bg-[var(--chw-on-bg)] border border-[var(--chw-on-bg)] text-[var(--chw-on-ink)]' : 'chw-pill'"
+                        [attr.aria-pressed]="matrixMinMemoryGb === ram"
+                        (click)="onMatrixMinMemory(ram)">{{ ram === 0 ? 'Any' : ram + ' GB+' }}</button>
+              }
+            </div>
+
             <label class="sr-only" for="chw-matrix-search">Filter machines by name</label>
             <input id="chw-matrix-search" type="search" placeholder="Filter by name…"
-                   class="rounded-full border border-slate-200 dark:border-zinc-800 bg-[#ffffff] dark:bg-[#161616] px-3.5 py-1.5 text-xs text-slate-700 dark:text-slate-200 min-w-[170px]"
+                   class="chw-input rounded-full px-3.5 py-1.5 text-xs min-w-[165px]"
                    [value]="matrixSearch" (input)="onMatrixSearch($event)">
 
-            <span class="ml-auto font-mono text-[11px] text-slate-400 dark:text-slate-500">
-              {{ matrixShownCount }} of {{ dataset.devices.length }} machines
+            <span class="ml-auto flex items-center gap-3 font-mono text-[11px] text-[var(--chw-ink-3)]">
+              @if (isMatrixRanked) {
+                <button type="button" class="chw-link text-xs font-sans cursor-pointer" (click)="resetMatrixSort()">
+                  Reset sort
+                </button>
+              }
+              <span>{{ matrixShownCount }} of {{ dataset.devices.length }} machines</span>
             </span>
           </div>
 
+          <!-- Controls Row 2: Category / Family chips -->
           <div class="flex flex-wrap items-center gap-1.5 mb-5">
             @for (chip of matrixChips; track chip.key) {
-              <button type="button" class="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
-                      [ngClass]="matrixFilter === chip.key
-                        ? 'bg-slate-900 dark:bg-slate-100 border-slate-900 dark:border-slate-100 !text-white dark:!text-slate-900'
-                        : 'bg-[#ffffff] dark:bg-[#161616] border-slate-200 dark:border-zinc-800 !text-slate-600 dark:!text-slate-400 hover:!text-slate-900 dark:hover:!text-white'"
+              <button type="button" class="rounded-full px-3 py-1.5 text-xs font-medium cursor-pointer"
+                      [ngClass]="matrixFilter === chip.key ? 'bg-[var(--chw-on-bg)] border border-[var(--chw-on-bg)] text-[var(--chw-on-ink)]' : 'chw-pill'"
                       [attr.aria-pressed]="matrixFilter === chip.key"
                       (click)="onMatrixFilter(chip.key)">
                 {{ chip.label }}
                 @if (chip.key !== 'all') {
-                  <span class="font-mono opacity-60 ml-1">{{ chip.count }}</span>
+                  <span class="font-mono opacity-65 ml-1">{{ chip.count }}</span>
                 }
               </button>
             }
           </div>
 
-          <!-- Scrolls in both axes on a large screen, so the class headers can stay put
-               while the rows go by. Capped short of the viewport so the page around it
-               stays obviously scrollable. -->
-          <div class="overflow-auto lg:max-h-[620px] rounded-lg">
-            <div class="min-w-[980px]" [style]="{'--chw-columns': modelClasses.length}">
+          <!-- Feature 4: On-Demand Side-by-Side Comparison Tray -->
+          @if (comparisonColumns.length === 1) {
+            <div class="rounded-2xl bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)] px-4 py-2.5 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-[var(--chw-ink)]">
+                <strong class="font-semibold">{{ comparisonColumns[0].deviceName }}</strong> selected — check 1–3 more machines below to open the side-by-side comparison.
+              </span>
+              <button type="button" class="chw-link text-xs cursor-pointer" (click)="clearComparison()">Clear</button>
+            </div>
+          } @else if (comparisonColumns.length >= 2) {
+            <div class="rounded-2xl bg-[var(--chw-surface)] border border-[var(--chw-accent-border)] p-4 md:p-5 mb-6 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-3.5">
+                <div>
+                  <h3 class="m-0 text-sm font-bold text-[var(--chw-ink)]">
+                    Side-by-side comparison ({{ comparisonColumns.length }} selected)
+                  </h3>
+                  <p class="m-0 text-[11px] text-[var(--chw-ink-3)]">Up to 4 machines · updates live with Advanced settings</p>
+                </div>
+                <div class="flex items-center gap-3">
+                  <button type="button"
+                          class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold cursor-pointer"
+                          [ngClass]="copiedCompareLink
+                            ? 'bg-[var(--chw-forest-soft)] border border-[var(--chw-forest-border)] text-[var(--chw-forest)]'
+                            : 'bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)] text-[var(--chw-accent)]'"
+                          (click)="copyShareableLink(true)">
+                    <i class="bi text-xs" [ngClass]="copiedCompareLink ? 'bi-check2' : 'bi-link-45deg'"></i>
+                    {{ copiedCompareLink ? 'Compare link copied' : 'Copy compare link' }}
+                  </button>
+                  <button type="button" class="chw-link text-xs cursor-pointer" (click)="clearComparison()">Clear ×</button>
+                </div>
+              </div>
 
-              <div class="chw-matrix-row sticky top-0 z-10 bg-[#ffffff] dark:bg-[#121212] pb-1.5 pt-1">
-                <div></div>
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[640px] border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-[var(--chw-border)]">
+                      <th scope="col" class="text-left py-2 pr-3 font-mono text-[10px] uppercase tracking-wider text-[var(--chw-ink-3)] w-[150px]">Metric</th>
+                      @for (col of comparisonColumns; track col.deviceName) {
+                        <th scope="col" class="text-left py-2 px-3">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-[var(--chw-ink)] text-[13px]">{{ col.deviceName }}</span>
+                            <button type="button"
+                                    class="text-[var(--chw-ink-3)] hover:text-[var(--chw-accent)] bg-transparent border-0 p-0 cursor-pointer text-xs"
+                                    [attr.aria-label]="'Remove ' + col.deviceName + ' from comparison'"
+                                    (click)="toggleCompareMachine(col.deviceName)">×</button>
+                          </div>
+                          <span class="block font-mono text-[10px] text-[var(--chw-ink-3)] font-normal">{{ col.yearLabel }} · {{ col.categoryLabel }}</span>
+                        </th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-b border-[var(--chw-border-soft)]">
+                      <td class="py-2.5 pr-3 font-medium text-[var(--chw-ink-2)]">Memory &amp; Bus</td>
+                      @for (col of comparisonColumns; track col.deviceName) {
+                        <td class="py-2.5 px-3 font-mono font-semibold text-[var(--chw-ink)]">{{ col.memoryAndBus }}</td>
+                      }
+                    </tr>
+                    <tr class="border-b border-[var(--chw-border-soft)]">
+                      <td class="py-2.5 pr-3 font-medium text-[var(--chw-ink-2)]">Fastest comfortable</td>
+                      @for (col of comparisonColumns; track col.deviceName) {
+                        <td class="py-2.5 px-3">
+                          @if (col.fastestComfortableStep !== null) {
+                            <span class="chw-cell inline-block rounded-md px-2.5 py-0.5 text-[11px] font-semibold"
+                                  [attr.data-speed]="col.fastestComfortableStep">{{ col.fastestComfortableLabel }}</span>
+                          } @else {
+                            <span class="text-[var(--chw-ink-3)]">{{ col.fastestComfortableLabel }}</span>
+                          }
+                        </td>
+                      }
+                    </tr>
+                    <tr class="border-b border-[var(--chw-border-soft)]">
+                      <td class="py-2.5 pr-3 font-medium text-[var(--chw-ink-2)]">{{ isAudio ? 'Whisper Large' : '70B+ Frontier' }}</td>
+                      @for (col of comparisonColumns; track col.deviceName) {
+                        <td class="py-2.5 px-3">
+                          @if (col.frontierWontFit) {
+                            <span class="chw-hatch inline-block rounded-md px-2.5 py-0.5 text-[11px] font-medium">{{ col.frontierLabel }}</span>
+                          } @else if (col.frontierStep !== null) {
+                            <span class="chw-cell inline-block rounded-md px-2.5 py-0.5 text-[11px] font-semibold"
+                                  [attr.data-speed]="col.frontierStep">{{ col.frontierLabel }}</span>
+                          } @else {
+                            <span class="text-[var(--chw-ink-3)]">{{ col.frontierLabel }}</span>
+                          }
+                        </td>
+                      }
+                    </tr>
+                    <tr class="border-b border-[var(--chw-border-soft)]">
+                      <td class="py-2.5 pr-3 font-medium text-[var(--chw-ink-2)]">All sizes</td>
+                      @for (col of comparisonColumns; track col.deviceName) {
+                        <td class="py-2.5 px-3">
+                          <div class="flex flex-wrap gap-1">
+                            @for (cell of col.sizeCells; track cell.key) {
+                              <span class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                                    [attr.data-speed]="cell.rampStep"
+                                    [ngClass]="cell.rampStep !== null ? 'chw-cell' : (cell.wontFit ? 'chw-hatch' : 'bg-[var(--chw-muted)] text-[var(--chw-ink-3)]')"
+                                    [attr.title]="cell.name + ' ' + cell.sizeLabel + ': ' + (cell.valueLabel || cell.display)">
+                                <span class="opacity-80">{{ cell.name }}</span>
+                                <span>{{ cell.valueLabel || cell.display }}</span>
+                              </span>
+                            }
+                          </div>
+                        </td>
+                      }
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 pr-3 font-medium text-[var(--chw-ink-2)]">Trade-off</td>
+                      @for (col of comparisonColumns; track col.deviceName) {
+                        <td class="py-2.5 px-3 text-[var(--chw-ink-2)]">{{ col.tradeoffNote }}</td>
+                      }
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+
+          <!-- Matrix Grid -->
+          <div class="rounded-2xl bg-[var(--chw-surface)] border border-[var(--chw-border)] p-3 md:p-4 overflow-auto lg:max-h-[640px]">
+            <div class="min-w-[1000px]" [style]="{'--chw-columns': modelClasses.length}">
+
+              <div class="chw-grid-row sticky top-0 z-10 pb-2 pt-1 items-end bg-[var(--chw-surface)]">
+                <div class="flex items-end pb-1 pl-1 font-mono text-[10px] uppercase tracking-wider text-[var(--chw-ink-3)]">
+                  Machine (check to compare)
+                </div>
                 @for (modelClass of modelClasses; track modelClass.key) {
-                  <div class="text-center leading-tight px-1">
-                    <span class="block text-xs font-semibold text-slate-900 dark:text-white">{{ modelClass.name }}</span>
-                    <span class="block font-mono text-[10px] text-slate-400 dark:text-slate-500">{{ modelClass.sizeLabel }}</span>
-                  </div>
+                  <button type="button"
+                          class="chw-sort-btn text-center leading-tight px-1 py-1.5 cursor-pointer"
+                          [class.chw-sort-on]="matrixSortColumn === 'class:' + modelClass.key"
+                          [ngClass]="modelClass.key === modelClassEnum.Moe30B && matrixSortColumn !== 'class:' + modelClass.key ? 'bg-[var(--chw-accent-soft)] border border-[var(--chw-accent-border)]' : ''"
+                          [attr.aria-sort]="matrixSortDirectionFor(modelClass.key)"
+                          [attr.title]="'Sort machines by ' + modelClass.name + ' ' + modelClass.sizeLabel + ' speed'"
+                          (click)="onMatrixSortColumn(modelClass.key)">
+                    <span class="block text-xs font-bold"
+                          [ngClass]="matrixSortColumn === 'class:' + modelClass.key || modelClass.key === modelClassEnum.Moe30B ? 'text-[var(--chw-accent)]' : 'text-[var(--chw-ink)]'">
+                      {{ modelClass.name }}
+                      @if (matrixSortColumn === 'class:' + modelClass.key) {
+                        <i class="bi text-[9px] ml-0.5" [ngClass]="matrixSortDirection === 1 ? 'bi-caret-up-fill' : 'bi-caret-down-fill'"></i>
+                      }
+                    </span>
+                    <span class="block font-mono text-[10px] text-[var(--chw-ink-3)]">{{ modelClass.sizeLabel }}</span>
+                    @if (modelClass.capabilityLabel) {
+                      <span class="block text-[9.5px] font-medium text-[var(--chw-ink-3)] mt-0.5">{{ modelClass.capabilityLabel }}</span>
+                    }
+                  </button>
                 }
               </div>
 
               @for (group of matrixGroups; track group.key) {
-                <div class="flex items-center gap-3 mt-5 mb-1.5">
-                  <h3 class="m-0 font-mono text-[10px] uppercase tracking-[0.13em] font-medium text-slate-400 dark:text-slate-500">
-                    {{ group.label }}@if (group.blurb) { <span class="normal-case tracking-normal"> — {{ group.blurb }}</span> }
+                <div class="flex items-center gap-3 mt-5 mb-2">
+                  <h3 class="m-0 font-mono text-[10px] uppercase tracking-[0.13em] font-semibold text-[var(--chw-ink-3)]">
+                    {{ group.label }}@if (group.blurb) { <span class="normal-case tracking-normal font-normal"> — {{ group.blurb }}</span> }
                   </h3>
-                  <div class="flex-1 h-px bg-slate-200 dark:bg-zinc-800"></div>
+                  <div class="flex-1 h-px bg-[var(--chw-border)]"></div>
                 </div>
 
                 @for (row of group.rows; track row.deviceName) {
-                  <div class="chw-matrix-row mb-[3px]">
-                    <div class="flex flex-col justify-center pr-3 min-w-0 cursor-help"
-                         (mouseenter)="showHoverCard($event, row.tooltipTitle, row.tooltipLines)"
-                         (mouseleave)="hideHoverCard()">
-                      <span class="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">{{ row.deviceName }}</span>
-                      <span class="flex items-center gap-1.5 font-mono text-[10px] text-slate-400 dark:text-slate-500">
-                        {{ row.yearLabel }} · {{ row.bandwidthLabel }}
-                        <span class="h-[3px] rounded-full bg-indigo-200 dark:bg-indigo-500/40 shrink-0"
-                              [style.width.px]="4 + row.bandwidthBarPercent * 0.3" aria-hidden="true"></span>
-                      </span>
+                  <div class="chw-grid-row mb-[4px]">
+                    <div class="flex items-center gap-2 pr-2 min-w-0">
+                      <input type="checkbox"
+                             class="accent-[var(--chw-accent)] w-4 h-4 shrink-0 cursor-pointer"
+                             [checked]="row.selected"
+                             [disabled]="!row.selected && comparedMachines.length >= 4"
+                             [attr.aria-label]="'Compare ' + row.deviceName"
+                             (change)="toggleCompareMachine(row.deviceName)">
+                      <div class="flex flex-col justify-center min-w-0 flex-1 cursor-help chw-tooltip-trigger chw-focusable rounded-sm"
+                           tabindex="0"
+                           (mouseenter)="showHoverCard($event, row.tooltipTitle, row.tooltipLines)"
+                           (mouseleave)="hideHoverCard()"
+                           (focus)="showHoverCard($event, row.tooltipTitle, row.tooltipLines)"
+                           (blur)="hideHoverCard(true)"
+                           (click)="toggleHoverCard($event, row.tooltipTitle, row.tooltipLines)">
+                        <span class="text-xs font-semibold text-[var(--chw-ink)] truncate">{{ row.deviceName }}</span>
+                        <span class="flex items-center gap-1.5 font-mono text-[10px] text-[var(--chw-ink-3)]">
+                          <span class="truncate">{{ row.yearLabel }} · {{ row.memoryLabel }} · {{ row.bandwidthLabel }}</span>
+                          <span class="h-[3px] rounded-full bg-[var(--chw-accent-border)] shrink-0"
+                                [style.width.px]="4 + row.bandwidthBarPercent * 0.28" aria-hidden="true"></span>
+                        </span>
+                        @if (isMatrixRanked) {
+                          <span class="font-mono text-[9px] text-[var(--chw-accent)] opacity-80 truncate">{{ row.categoryLabel }}</span>
+                        }
+                      </div>
                     </div>
 
                     @for (cell of row.cells; track cell.modelClass) {
-                      <div class="min-h-[44px] rounded-md flex flex-col items-center justify-center text-center px-1 leading-tight"
+                      <div class="min-h-[44px] rounded-lg flex flex-col items-center justify-center text-center px-1 leading-tight chw-tooltip-trigger chw-focusable cursor-default"
+                           tabindex="0"
+                           [attr.aria-label]="cell.tooltipTitle + ': ' + (cell.tooltipLines[0] || cell.display)"
                            [attr.data-speed]="cell.rampStep"
                            [ngClass]="[
-                             cell.rampStep !== null ? 'chw-value-cell' : '',
+                             cell.rampStep !== null ? 'chw-cell' : '',
                              cell.source === sourceEnum.Modelled ? 'chw-modelled' : '',
-                             cell.source === sourceEnum.WontFit ? 'chw-cell-hatched' : '',
-                             cell.source === sourceEnum.Missing ? 'chw-cell-empty' : ''
+                             cell.source === sourceEnum.WontFit ? 'chw-hatch' : '',
+                             cell.source === sourceEnum.Missing ? 'bg-[var(--chw-muted)] text-[var(--chw-ink-3)]' : '',
+                             cell.modelClass === modelClassEnum.Moe30B ? 'ring-[1.5px] ring-inset ring-[var(--chw-accent)]' : ''
                            ]"
                            (mouseenter)="showHoverCard($event, cell.tooltipTitle, cell.tooltipLines)"
-                           (mouseleave)="hideHoverCard()">
-                        <span class="text-[10.5px] font-medium">{{ cell.display }}</span>
+                           (mouseleave)="hideHoverCard()"
+                           (focus)="showHoverCard($event, cell.tooltipTitle, cell.tooltipLines)"
+                           (blur)="hideHoverCard(true)"
+                           (click)="toggleHoverCard($event, cell.tooltipTitle, cell.tooltipLines)">
+                        <span class="font-mono text-[12px] font-bold tabular-nums leading-none">{{ cell.display }}</span>
                         @if (cell.detail) {
-                          <span class="font-mono text-[9.5px] opacity-75">{{ cell.detail }}</span>
+                          <span class="text-[9.5px] opacity-85 mt-0.5 leading-none">{{ cell.detail }}</span>
                         }
                       </div>
                     }
@@ -477,27 +950,27 @@
               }
 
               @if (!matrixGroups.length) {
-                <p class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">No machine matches that filter.</p>
+                <p class="py-10 text-center text-sm text-[var(--chw-ink-2)]">No machine matches that filter.</p>
               }
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-6 text-[11px] text-slate-500 dark:text-slate-400">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-5 text-[11px] text-[var(--chw-ink-2)]">
             @for (band of bandsFastestFirst; track band.key) {
               <span class="flex items-center gap-1.5">
-                <span class="w-3 h-3 rounded-sm chw-fill-swatch" [attr.data-speed]="band.index"></span>
-                {{ band.name }} · {{ withUnit(band.rangeLabel) }}
+                <span class="w-3 h-3 rounded-sm chw-swatch" [attr.data-speed]="band.index"></span>
+                {{ band.name === 'readable' ? 'reading pace' : band.name }} · {{ withUnit(band.rangeLabel) }}
               </span>
             }
             <span class="flex items-center gap-1.5">
-              <span class="w-3 h-3 rounded-sm chw-cell-hatched border border-slate-200 dark:border-zinc-800"></span>
-              won't fit in memory
+              <span class="w-3 h-3 rounded-sm chw-hatch"></span>
+              won’t fit in memory
             </span>
             <span class="flex items-center gap-1.5">
-              <span class="w-3 h-3 rounded-sm chw-fill-swatch chw-modelled" data-speed="3" style="outline-offset:-2px"></span>
+              <span class="w-3 h-3 rounded-sm chw-swatch chw-modelled" data-speed="3" style="outline-offset:-2px"></span>
               modelled, not measured
             </span>
-            <span class="ml-auto font-mono text-[10px] text-slate-400 dark:text-slate-500">{{ chargedNote }}</span>
+            <span class="ml-auto font-mono text-[10px] text-[var(--chw-ink-3)]">{{ chargedNote }}</span>
           </div>
         </section>
       }
@@ -508,27 +981,31 @@
           <div class="flex flex-wrap items-center gap-3 mb-5">
             <label class="sr-only" for="chw-explorer-search">Search the dataset</label>
             <input id="chw-explorer-search" type="search" placeholder="Search name, maker, memory type…"
-                   class="rounded-full border border-slate-200 dark:border-zinc-800 bg-[#ffffff] dark:bg-[#161616] px-3.5 py-1.5 text-xs text-slate-700 dark:text-slate-200 min-w-[240px]"
+                   class="chw-input rounded-full px-3.5 py-1.5 text-xs min-w-[240px]"
                    [value]="explorerSearch" (input)="onExplorerSearch($event)">
-            <span class="ml-auto font-mono text-[11px] text-slate-400 dark:text-slate-500">{{ explorerRows.length }} rows</span>
+            <span class="ml-auto font-mono text-[11px] text-[var(--chw-ink-3)]">{{ explorerRows.length }} rows</span>
           </div>
 
-          <div class="overflow-auto max-h-[640px] rounded-2xl border border-slate-200 dark:border-zinc-800 bg-[#ffffff] dark:bg-[#161616]">
+          <div class="rounded-2xl bg-[var(--chw-surface)] border border-[var(--chw-border)] overflow-auto max-h-[640px]">
             <table class="w-full min-w-[1320px] border-collapse text-xs">
               <caption class="sr-only">
                 Every machine in the dataset with its memory, bandwidth and throughput per model class.
               </caption>
               <thead>
                 <tr>
-                  @for (column of explorerColumns; track column.key) {
-                    <th scope="col" class="sticky top-0 z-10 bg-[#ffffff] dark:bg-[#161616] border-b border-slate-200 dark:border-zinc-800 px-2.5 py-2 font-mono text-[10px] uppercase tracking-wider font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap"
-                        [ngClass]="column.numeric ? 'text-right' : 'text-left'"
+                  @for (column of explorerColumns; track column.key; let isFirst = $first) {
+                    <th scope="col"
+                        class="sticky top-0 bg-[var(--chw-surface)] border-b border-[var(--chw-border)] px-2.5 py-2.5 font-mono text-[10px] uppercase tracking-wider font-semibold text-[var(--chw-ink-3)] whitespace-nowrap"
+                        [ngClass]="[
+                          column.numeric ? 'text-right' : 'text-left',
+                          isFirst ? 'left-0 z-20 border-r border-[var(--chw-border)]' : 'z-10'
+                        ]"
                         [attr.aria-sort]="sortDirectionFor(column)">
-                      <button type="button" class="border-none bg-transparent p-0 font-inherit text-inherit hover:!text-slate-800 dark:hover:!text-slate-200"
+                      <button type="button" class="border-0 bg-transparent p-0 font-inherit text-inherit hover:text-[var(--chw-ink)] cursor-pointer"
                               (click)="sortBy(column)">
                         {{ column.label }}
                         @if (sortColumn === column.key) {
-                          <i class="bi text-[9px] ml-0.5" [ngClass]="sortDirection === 1 ? 'bi-caret-up-fill' : 'bi-caret-down-fill'"></i>
+                          <i class="bi text-[9px] ml-0.5 text-[var(--chw-accent)]" [ngClass]="sortDirection === 1 ? 'bi-caret-up-fill' : 'bi-caret-down-fill'"></i>
                         }
                       </button>
                     </th>
@@ -537,16 +1014,17 @@
               </thead>
               <tbody>
                 @for (row of explorerRows; track row.deviceName) {
-                  <tr class="hover:bg-slate-50 dark:hover:bg-zinc-800/40">
-                    @for (cell of row.cells; track cell.columnKey) {
-                      <td class="border-b border-slate-100 dark:border-zinc-800/60 px-2.5 py-1.5 whitespace-nowrap"
+                  <tr class="chw-trow transition-colors">
+                    @for (cell of row.cells; track cell.columnKey; let isFirst = $first) {
+                      <td class="px-2.5 py-1.5 whitespace-nowrap"
                           [ngClass]="[
-                            cell.numeric ? 'text-right font-mono chw-tabular' : 'text-left',
-                            cell.muted ? 'text-slate-400 dark:text-slate-600' : 'text-slate-700 dark:text-slate-300'
+                            cell.numeric ? 'text-right font-mono tabular-nums' : 'text-left',
+                            cell.muted ? 'text-[var(--chw-ink-3)] opacity-70' : 'text-[var(--chw-ink-2)]',
+                            isFirst ? 'chw-tsticky sticky left-0 z-10 font-semibold text-[var(--chw-ink)]' : ''
                           ]"
                           [attr.title]="cell.title">
                         @if (cell.rampStep !== null) {
-                          <span class="inline-block rounded-full px-2 py-0.5 text-[10.5px] font-medium chw-value-cell"
+                          <span class="inline-block rounded-full px-2 py-0.5 text-[10.5px] font-semibold chw-cell"
                                 [attr.data-speed]="cell.rampStep"
                                 [class.chw-modelled]="cell.modelled"
                                 style="outline-offset:-3px">{{ cell.display }}</span>
@@ -561,201 +1039,270 @@
             </table>
           </div>
 
-          <p class="mt-3 font-mono text-[10px] text-slate-400 dark:text-slate-500">
-            “won't fit” = the model is too large for that machine · “n/a” = the source publishes no figure and none can
+          <p class="mt-3 font-mono text-[10px] text-[var(--chw-ink-3)]">
+            “won’t fit” = the model is too large for that machine · “n/a” = the source publishes no figure and none can
             be modelled · a dashed inset marks a modelled figure
           </p>
         </section>
       }
 
-      <!-- ── Horizon ───────────────────────────────────────────────────────── -->
+      <!-- ── Feature 2: Calmer Horizon Chart ───────────────────────────────── -->
       @if (activeTab === tabEnum.Horizon) {
         <section id="chw-panel-horizon" role="tabpanel" aria-labelledby="chw-tab-horizon" tabindex="0">
 
-          <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-11 items-start mb-3">
-            <div>
-              <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-4">
-                Where each kind of hardware is heading
-              </h2>
-              <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-                @if (isAudio) {
-                  The table at the top of the page shows one year at a time. This is every year at once — how fast each
-                  category of machine transcribes at a given model size, from {{ yearRangeLabel }}, and where its own
-                  trend points next.
-                } @else {
-                  The table at the top of the page shows one year at a time. This is every year at once — the average
-                  speed each category of machine manages on a given size of model, from {{ yearRangeLabel }}, and where
-                  its own trend points next.
-                }
-              </p>
-              <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Each line is fitted from that category's own history and nothing else. It is not a roadmap or a leak;
-                it is <em class="text-indigo-600 dark:text-indigo-400 not-italic font-medium">what the last decade
-                implies if the last decade continues</em>.
-              </p>
-            </div>
-
-            <div class="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-[#ffffff] dark:bg-[#161616] p-5">
-              <h4 class="m-0 mb-3 font-mono text-[10px] uppercase tracking-[0.13em] font-medium text-slate-400 dark:text-slate-500">How to read it</h4>
-              <ol class="m-0 pl-[18px] text-xs text-slate-600 dark:text-slate-400 leading-relaxed space-y-2.5">
-                <li>
-                  The solid line is measured hardware, averaged per year. Dashed beyond it is extrapolation, on the
-                  shaded side of the chart.
-                </li>
-                @if (isAudio) {
-                  <li>
-                    Background stripes are the speed bands you set in Advanced settings, named down both edges. A line
-                    above the 1× stripe transcribes <em>faster than the audio plays</em>.
-                  </li>
-                  <li>
-                    Every figure here is modelled — no machine in this dataset was benchmarked on transcription. The
-                    encoder half rests on a compute estimate, which is the least certain thing on the page.
-                  </li>
-                } @else {
-                  <li>
-                    Background stripes are the speed bands you set in Advanced settings, named down both edges. A line
-                    entering the green stripe is a category that has become <em>fast enough</em> for that model size.
-                  </li>
-                  <li>
-                    Where a line stops or never starts, either the machines of that category cannot hold the model, or
-                    the source has no figure for it — the Tiny row is measured only, never modelled.
-                  </li>
-                }
-              </ol>
-            </div>
-          </div>
-
+          <!-- Controls row: Model size + Pickable Goal + Projection years -->
           <div class="flex flex-wrap items-center gap-2 mb-3.5">
-            <span class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500 min-w-[92px]">Model size</span>
+            <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--chw-ink-3)] min-w-[78px]">Model size</span>
             @for (modelClass of modelClasses; track modelClass.key) {
-              <button type="button" class="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
-                      [ngClass]="horizonClass === modelClass.key
-                        ? 'bg-slate-900 dark:bg-slate-100 border-slate-900 dark:border-slate-100 !text-white dark:!text-slate-900'
-                        : 'bg-[#ffffff] dark:bg-[#161616] border-slate-200 dark:border-zinc-800 !text-slate-600 dark:!text-slate-400 hover:!text-slate-900 dark:hover:!text-white'"
+              <button type="button" class="rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                      [ngClass]="horizonClass === modelClass.key ? 'bg-[var(--chw-on-bg)] border border-[var(--chw-on-bg)] text-[var(--chw-on-ink)]' : 'chw-pill'"
                       [attr.aria-pressed]="horizonClass === modelClass.key"
-                      (click)="onHorizonClass(modelClass.key)">{{ modelClass.name }} <span class="font-mono opacity-60">{{ modelClass.sizeLabel }}</span></button>
+                      (click)="onHorizonClass(modelClass.key)">
+                {{ modelClass.name }} <span class="font-mono opacity-65">{{ modelClass.sizeLabel }}</span>
+              </button>
             }
-            <span class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500 ml-2">Project</span>
-            @for (years of horizonHorizons; track years) {
-              <button type="button" class="rounded-full border px-2.5 py-1 text-[11.5px] transition-colors"
-                      [ngClass]="horizonYears === years
-                        ? 'bg-indigo-600 dark:bg-indigo-500 border-indigo-600 dark:border-indigo-500 !text-white'
-                        : 'bg-slate-50 dark:bg-zinc-800/60 border-slate-200 dark:border-zinc-800 !text-slate-600 dark:!text-slate-400 hover:!text-slate-900 dark:hover:!text-white'"
-                      [attr.aria-pressed]="horizonYears === years"
-                      (click)="onHorizonYears(years)">{{ years }} yrs</button>
-            }
+
+            <div class="flex flex-wrap items-center gap-2 ml-auto">
+              <label for="chw-horizon-goal" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold bg-[var(--chw-forest-soft)] border border-[var(--chw-forest-border)] text-[var(--chw-forest)]">
+                <span class="w-2 h-2 rounded-sm shrink-0 bg-[var(--chw-forest)]" aria-hidden="true"></span>
+                <span>Goal:</span>
+                <select id="chw-horizon-goal"
+                        class="bg-transparent border-0 font-semibold text-xs text-[var(--chw-forest)] focus:outline-none cursor-pointer pr-1"
+                        [value]="goalBandIndex"
+                        (change)="onGoalBandChange($event)">
+                  @for (opt of goalBandOptions; track opt.index) {
+                    <option [value]="opt.index">{{ opt.label }}</option>
+                  }
+                </select>
+              </label>
+
+              <div class="inline-flex items-center gap-1" role="group" aria-label="Projection horizon">
+                @for (years of horizonHorizons; track years) {
+                  <button type="button" class="rounded-full px-2.5 py-1 text-xs font-semibold cursor-pointer"
+                          [ngClass]="horizonYears === years ? 'bg-[var(--chw-accent)] border border-[var(--chw-accent)] text-[#fffdfa]' : 'chw-pill'"
+                          [attr.aria-pressed]="horizonYears === years"
+                          (click)="onHorizonYears(years)">{{ years }} yrs</button>
+                }
+              </div>
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 mb-4">
-            <span class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500 min-w-[92px]">Categories</span>
+          <!-- Promoted Takeaway Banner ABOVE the Chart -->
+          <div class="rounded-2xl bg-[var(--chw-surface)] border border-[var(--chw-border)] px-5 py-4 mb-3.5 shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="min-w-0 flex-1">
+                <h2 class="text-base md:text-lg font-extrabold text-[var(--chw-ink)] tracking-tight m-0 mb-1 leading-snug">
+                  {{ horizonHeadline }}
+                </h2>
+                @if (horizonNote) {
+                  <p class="text-xs md:text-[13px] text-[var(--chw-ink-2)] m-0 leading-relaxed">{{ horizonNote }}</p>
+                }
+                @if (horizonCaveat) {
+                  <p class="text-[11.5px] text-[var(--chw-accent)] m-0 mt-1.5 font-medium">{{ horizonCaveat }}</p>
+                }
+              </div>
+
+              <div class="text-[11px] font-mono text-[var(--chw-ink-3)] shrink-0 text-right hidden md:block">
+                <div>Hover any line or chip to isolate</div>
+                <div>Click any historical year to sync Hero grid</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Category chips (hover to isolate, click to toggle) -->
+          <div class="flex flex-wrap items-center gap-1.5 mb-4">
+            <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--chw-ink-3)] min-w-[78px]">Categories</span>
             @for (chip of categoryChips; track chip.type) {
-              <button type="button" class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
+              <button type="button"
+                      class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium cursor-pointer transition-opacity"
                       [attr.data-category]="chip.colorSlot"
-                      [ngClass]="chip.active
-                        ? 'chw-category-on border-transparent'
-                        : 'bg-[#ffffff] dark:bg-[#161616] border-slate-200 dark:border-zinc-800 !text-slate-600 dark:!text-slate-400 hover:!text-slate-900 dark:hover:!text-white'"
+                      [ngClass]="chip.active ? 'chw-cat-on' : 'chw-pill'"
+                      [style.opacity]="hoveredHorizonCategory !== null && hoveredHorizonCategory !== chip.type && chip.active ? 0.45 : 1"
                       [attr.aria-pressed]="chip.active"
-                      (click)="toggleCategory(chip.type)">
-                <span class="w-2 h-2 rounded-sm shrink-0" [ngClass]="chip.active ? 'bg-current' : 'chw-category-dot'"></span>
+                      (click)="toggleCategory(chip.type)"
+                      (mouseenter)="chip.active && setHoveredHorizonCategory(chip.type)"
+                      (mouseleave)="setHoveredHorizonCategory(null)">
+                <span class="w-2 h-2 rounded-sm shrink-0" [ngClass]="chip.active ? 'bg-current' : 'chw-cat-dot'"></span>
                 {{ chip.label }}
-                @if (chip.note) { <em class="not-italic opacity-60 text-[10.5px]">{{ chip.note }}</em> }
+                @if (chip.note) { <em class="not-italic opacity-65 text-[10.5px]">{{ chip.note }}</em> }
               </button>
             }
             <span class="inline-flex items-center gap-3 ml-2 whitespace-nowrap">
               @for (action of [{label: 'All', kind: 'all'}, {label: 'None', kind: 'none'}, {label: 'Reset', kind: 'reset'}]; track action.kind) {
-                <button type="button" class="text-xs text-indigo-600 dark:text-indigo-400 border-0 border-b border-dashed border-indigo-300 dark:border-indigo-500/60 bg-transparent pb-px"
+                <button type="button" class="chw-link text-xs cursor-pointer"
                         (click)="action.kind === 'all' ? showAllCategories() : action.kind === 'none' ? clearCategories() : resetCategories()">{{ action.label }}</button>
               }
             </span>
           </div>
 
+          <!-- Calm Horizon SVG -->
           @if (horizonChart) {
-            <figure class="m-0 rounded-3xl border border-slate-200 dark:border-zinc-800 bg-[#ffffff] dark:bg-[#161616] p-4 md:p-5">
+            <figure class="m-0 rounded-3xl bg-[var(--chw-surface)] border border-[var(--chw-border)] p-4 md:p-5 shadow-sm">
               <div class="overflow-x-auto">
                 <div class="min-w-[820px]">
-                  <svg class="chw-svg" [attr.viewBox]="'0 0 ' + horizonChart.width + ' ' + horizonChart.height"
+                  <svg class="block w-full h-auto overflow-visible" [attr.viewBox]="'0 0 ' + horizonChart.width + ' ' + horizonChart.height"
                        role="img" aria-label="Average throughput per hardware category by year, with projections">
 
-                    <!-- speed bands, behind everything -->
-                    @for (band of horizonChart.bands; track band.rampStep) {
-                      <rect class="chw-band-stripe" [attr.data-speed]="band.rampStep"
-                            [attr.x]="horizonChart.plotLeft" [attr.y]="band.y"
-                            [attr.width]="horizonChart.plotRight - horizonChart.plotLeft" [attr.height]="band.height"></rect>
-                      @if (band.showLabel) {
-                        <!-- named at both edges: the lines run across the middle, so one side is often covered -->
-                        <text class="chw-band-name" text-anchor="start" [attr.x]="horizonChart.plotLeft + 7" [attr.y]="band.y + 12">{{ band.name }}</text>
-                        <text class="chw-band-name" text-anchor="end" [attr.x]="horizonChart.plotRight - 7" [attr.y]="band.y + 12">{{ band.name }}</text>
-                      }
+                    <defs>
+                      <clipPath id="chw-horizon-plot-clip">
+                        <rect [attr.x]="horizonChart.plotLeft" [attr.y]="horizonChart.plotTop"
+                              [attr.width]="horizonChart.plotRight - horizonChart.plotLeft"
+                              [attr.height]="horizonChart.plotBottom - horizonChart.plotTop"></rect>
+                      </clipPath>
+                    </defs>
+
+                    <!-- Single calm forest wash above the user's chosen Goal threshold -->
+                    @if (horizonChart.goalThresholdY !== null) {
+                      <rect class="chw-goal-wash"
+                            [attr.x]="horizonChart.plotLeft" [attr.y]="horizonChart.plotTop"
+                            [attr.width]="horizonChart.plotRight - horizonChart.plotLeft"
+                            [attr.height]="horizonChart.goalThresholdY - horizonChart.plotTop"></rect>
                     }
 
-                    @for (tick of horizonChart.yTicks; track tick.label) {
-                      <line class="chw-grid-line" [attr.x1]="horizonChart.plotLeft" [attr.x2]="horizonChart.plotRight"
-                            [attr.y1]="tick.position" [attr.y2]="tick.position" opacity="0.5"></line>
-                      <text class="chw-axis-label" text-anchor="end" [attr.x]="horizonChart.plotLeft - 8" [attr.y]="tick.position + 3.4">{{ tick.label }}</text>
-                    }
-                    @for (tick of horizonChart.xTicks; track tick.label) {
-                      <line class="chw-grid-line" [attr.x1]="tick.position" [attr.x2]="tick.position"
-                            [attr.y1]="horizonChart.plotTop" [attr.y2]="horizonChart.plotBottom"
-                            [attr.opacity]="tick.emphasis ? 0.9 : 0.45"></line>
-                      <text class="chw-axis-label" text-anchor="middle" [attr.x]="tick.position" [attr.y]="horizonChart.plotBottom + 15"
-                            [class.chw-tick-projected]="tick.projected">{{ tick.label }}</text>
-                    }
-
-                    <!-- everything right of this is extrapolation -->
-                    <rect class="chw-projected-region" [attr.x]="horizonChart.projectedX" [attr.y]="horizonChart.plotTop"
+                    <!-- Extrapolation region -->
+                    <rect fill="var(--chw-ink)" opacity="0.032" [attr.x]="horizonChart.projectedX" [attr.y]="horizonChart.plotTop"
                           [attr.width]="horizonChart.projectedWidth" [attr.height]="horizonChart.plotBottom - horizonChart.plotTop"></rect>
-                    <line class="chw-today-line" [attr.x1]="horizonChart.projectedX" [attr.x2]="horizonChart.projectedX"
-                          [attr.y1]="horizonChart.plotTop" [attr.y2]="horizonChart.plotBottom"></line>
-                    <text class="chw-today-label" [attr.x]="horizonChart.projectedX + 6" [attr.y]="horizonChart.plotTop - 8">projected →</text>
 
-                    <line class="chw-axis-line" [attr.x1]="horizonChart.plotLeft" [attr.x2]="horizonChart.plotLeft"
+                    <!-- Quiet horizontal & vertical grid -->
+                    @for (tick of horizonChart.yTicks; track tick.label) {
+                      <line stroke="var(--chw-border)" [attr.x1]="horizonChart.plotLeft" [attr.x2]="horizonChart.plotRight"
+                            [attr.y1]="tick.position" [attr.y2]="tick.position" opacity="0.55"></line>
+                      <text class="chw-tick" text-anchor="end" [attr.x]="horizonChart.plotLeft - 8" [attr.y]="tick.position + 3.4">{{ tick.label }}</text>
+                    }
+
+                    @for (tick of horizonChart.xTicks; track tick.year) {
+                      <line stroke="var(--chw-border)" [attr.x1]="tick.position" [attr.x2]="tick.position"
+                            [attr.y1]="horizonChart.plotTop" [attr.y2]="horizonChart.plotBottom"
+                            [attr.opacity]="tick.emphasis ? 0.75 : 0.32"></line>
+                      <text class="chw-tick" text-anchor="middle" [attr.x]="tick.position" [attr.y]="horizonChart.plotBottom + 16"
+                            [attr.opacity]="tick.projected ? 0.7 : 1"
+                            [class.chw-tick-click]="!tick.projected"
+                            [class.chw-tick-hero]="tick.year === horizonChart.heroYear"
+                            [attr.tabindex]="tick.projected ? null : 0"
+                            [attr.role]="tick.projected ? null : 'button'"
+                            [attr.aria-label]="tick.projected ? null : 'Set Hero year to ' + tick.year"
+                            (click)="!tick.projected && onHorizonYearClick(tick.year)"
+                            (keydown.enter)="!tick.projected && onHorizonYearClick(tick.year)">{{ tick.label }}</text>
+                    }
+
+                    <!-- Hero-linked vertical year guide -->
+                    @if (horizonChart.heroYearX !== null) {
+                      <line stroke="var(--chw-accent)" stroke-width="1.25" stroke-dasharray="3 3" opacity="0.65"
+                            [attr.x1]="horizonChart.heroYearX" [attr.x2]="horizonChart.heroYearX"
+                            [attr.y1]="horizonChart.plotTop" [attr.y2]="horizonChart.plotBottom"></line>
+                      <g [attr.transform]="'translate(' + (horizonChart.heroYearX - 34) + ',' + (horizonChart.plotTop - 22) + ')'">
+                        <rect x="0" y="0" width="68" height="16" rx="8" fill="var(--chw-accent-soft)" stroke="var(--chw-accent-border)" stroke-width="1"></rect>
+                        <text x="34" y="11" text-anchor="middle" fill="var(--chw-accent)" font-size="9" font-weight="600">Hero {{ horizonChart.heroYear }}</text>
+                      </g>
+                    }
+
+                    <!-- Dashed Goal line -->
+                    @if (horizonChart.goalThresholdY !== null) {
+                      <line stroke="var(--chw-forest)" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.85"
+                            [attr.x1]="horizonChart.plotLeft" [attr.x2]="horizonChart.plotRight"
+                            [attr.y1]="horizonChart.goalThresholdY" [attr.y2]="horizonChart.goalThresholdY"></line>
+                      <text class="chw-halo" fill="var(--chw-forest)" font-size="10" text-anchor="start"
+                            [attr.x]="horizonChart.plotLeft + 8" [attr.y]="horizonChart.goalThresholdY - 6">
+                        {{ horizonChart.goalLabel }} (above = green zone)
+                      </text>
+                    }
+
+                    @if (horizonChart.realtimeThresholdY !== null) {
+                      <line stroke="var(--chw-ink-2)" stroke-width="1.25" stroke-dasharray="4 3" opacity="0.7"
+                            [attr.x1]="horizonChart.plotLeft" [attr.x2]="horizonChart.plotRight"
+                            [attr.y1]="horizonChart.realtimeThresholdY" [attr.y2]="horizonChart.realtimeThresholdY"></line>
+                      <text class="chw-halo" fill="var(--chw-ink-2)" font-size="9.5" text-anchor="start"
+                            [attr.x]="horizonChart.plotLeft + 8" [attr.y]="horizonChart.realtimeThresholdY - 5">1× realtime</text>
+                    }
+
+                    <!-- Projection boundary -->
+                    <line stroke="var(--chw-axis)" [attr.x1]="horizonChart.projectedX" [attr.x2]="horizonChart.projectedX"
                           [attr.y1]="horizonChart.plotTop" [attr.y2]="horizonChart.plotBottom"></line>
-                    <line class="chw-axis-line" [attr.x1]="horizonChart.plotLeft" [attr.x2]="horizonChart.plotRight"
+                    <text fill="var(--chw-ink-2)" font-size="9.5" font-weight="600" [attr.x]="horizonChart.projectedX + 6" [attr.y]="horizonChart.plotTop - 10">
+                      {{ lastMeasuredYear }} → {{ horizonEndYear }} projection
+                    </text>
+
+                    <!-- Axes -->
+                    <line stroke="var(--chw-axis)" [attr.x1]="horizonChart.plotLeft" [attr.x2]="horizonChart.plotLeft"
+                          [attr.y1]="horizonChart.plotTop" [attr.y2]="horizonChart.plotBottom"></line>
+                    <line stroke="var(--chw-axis)" [attr.x1]="horizonChart.plotLeft" [attr.x2]="horizonChart.plotRight"
                           [attr.y1]="horizonChart.plotBottom" [attr.y2]="horizonChart.plotBottom"></line>
-                    <text class="chw-mark-label-strong" text-anchor="end" [attr.x]="horizonChart.plotLeft - 8" [attr.y]="horizonChart.plotTop - 14">{{ unitLong }}</text>
+                    <text class="chw-lbl-s" text-anchor="end" [attr.x]="horizonChart.plotLeft - 8" [attr.y]="horizonChart.plotTop - 12">{{ unitLong }}</text>
 
+                    <!-- Series lines, points, goal-crossing markers & hover-to-isolate labels -->
                     @for (series of horizonChart.series; track series.type) {
-                      @if (series.projectedPoints) {
-                        <polyline class="chw-series-projection" [attr.data-category]="series.colorSlot" [attr.points]="series.projectedPoints"></polyline>
-                      }
-                      <polyline class="chw-series-line" [attr.data-category]="series.colorSlot" [attr.points]="series.measuredPoints"></polyline>
-                      @for (point of series.points; track $index) {
-                        <circle class="chw-dot" [attr.data-category]="series.colorSlot" [attr.cx]="point.cx" [attr.cy]="point.cy" r="3.4"></circle>
-                        <circle class="chw-hit-layer" [attr.cx]="point.cx" [attr.cy]="point.cy" r="11"
-                                (mouseenter)="showHoverCard($event, point.tooltipTitle, point.tooltipLines)"
-                                (mouseleave)="hideHoverCard()"></circle>
-                      }
+                      <g class="chw-ser"
+                         [attr.data-category]="series.colorSlot"
+                         [class.chw-dim]="hoveredHorizonCategory !== null && hoveredHorizonCategory !== series.type"
+                         [class.chw-focus]="hoveredHorizonCategory === series.type"
+                         (mouseenter)="setHoveredHorizonCategory(series.type)"
+                         (mouseleave)="setHoveredHorizonCategory(null)">
 
-                      <!-- a line-key carries identity; the label stays in ink -->
-                      <line class="chw-series-line" [attr.data-category]="series.colorSlot"
-                            [attr.x1]="series.labelX" [attr.x2]="series.labelX + 11"
-                            [attr.y1]="series.labelY - 3" [attr.y2]="series.labelY - 3"></line>
-                      <text class="chw-mark-label-strong" [attr.x]="series.labelX + 16" [attr.y]="series.labelY">{{ series.label }}</text>
-                      <text class="chw-mark-label-muted" [attr.x]="series.labelX + 16" [attr.y]="series.labelY + 12">{{ series.labelDetail }}</text>
+                        <g clip-path="url(#chw-horizon-plot-clip)">
+                          @if (series.projectedPoints) {
+                            <polyline class="chw-proj" [attr.points]="series.projectedPoints"></polyline>
+                          }
+                          <polyline class="chw-line" [attr.points]="series.measuredPoints"></polyline>
+                        </g>
+
+                        <!-- Goal crossing marker on projected curve -->
+                        @if (series.goalCrossing) {
+                          <circle fill="var(--chw-forest)" stroke="var(--chw-surface)" stroke-width="2"
+                                  [attr.cx]="series.goalCrossing.x" [attr.cy]="series.goalCrossing.y" r="4"></circle>
+                          <text class="chw-halo" fill="var(--chw-forest)" font-size="9.5" text-anchor="middle"
+                                [attr.x]="series.goalCrossing.x" [attr.y]="series.goalCrossing.y - 8">
+                            ~{{ series.goalCrossing.year }}
+                          </text>
+                        }
+
+                        @for (point of series.points; track $index) {
+                          <circle class="chw-dot" [attr.cx]="point.cx" [attr.cy]="point.cy" r="3.4"></circle>
+                          <circle class="chw-hit chw-tooltip-trigger" [attr.cx]="point.cx" [attr.cy]="point.cy" r="11"
+                                  tabindex="0" role="button"
+                                  [attr.aria-label]="point.tooltipTitle + ': ' + point.tooltipLines[0]"
+                                  (mouseenter)="setHoveredHorizonCategory(series.type); showHoverCard($event, point.tooltipTitle, point.tooltipLines)"
+                                  (mouseleave)="hideHoverCard()"
+                                  (focus)="setHoveredHorizonCategory(series.type); showHoverCard($event, point.tooltipTitle, point.tooltipLines)"
+                                  (blur)="setHoveredHorizonCategory(null); hideHoverCard(true)"
+                                  (click)="onHorizonYearClick(point.year); toggleHoverCard($event, point.tooltipTitle, point.tooltipLines)"></circle>
+                        }
+
+                        @if (series.labelY - series.anchorY > 4 || series.anchorY - series.labelY > 4) {
+                          <line stroke="var(--chw-axis)" stroke-width="1" stroke-dasharray="2 2" opacity="0.75"
+                                [attr.x1]="horizonChart.plotRight + 1" [attr.y1]="series.anchorY"
+                                [attr.x2]="series.labelX - 1" [attr.y2]="series.labelY - 3"></line>
+                        }
+                        <g class="cursor-pointer">
+                          <line class="chw-line"
+                                [attr.x1]="series.labelX" [attr.x2]="series.labelX + 12"
+                                [attr.y1]="series.labelY - 3" [attr.y2]="series.labelY - 3"></line>
+                          <text class="chw-lbl-s" [attr.x]="series.labelX + 17" [attr.y]="series.labelY">{{ series.label }}</text>
+                          <text class="chw-lbl-m" [attr.x]="series.labelX + 17" [attr.y]="series.labelY + 12">{{ series.labelDetail }}</text>
+                        </g>
+                      </g>
                     }
                   </svg>
                 </div>
               </div>
-              <figcaption class="mt-2.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                <b class="font-semibold text-slate-700 dark:text-slate-300">{{ horizonHeadline }}</b> {{ horizonNote }}
-                @if (horizonCaveat) {
-                  <span class="text-violet-700 dark:text-violet-300">{{ horizonCaveat }}</span>
-                }
+
+              <figcaption class="mt-3 pt-3 border-t border-[var(--chw-border-soft)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--chw-ink-3)]">
+                <span>Solid = annual hardware average ({{ yearRangeLabel }}) · Dashed = bandwidth trend through per-token overhead (not a roadmap)</span>
+                <span class="font-mono text-[10px]">{{ chargedNote }}</span>
               </figcaption>
             </figure>
           }
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-7 mt-9 pt-6 border-t border-slate-200 dark:border-zinc-800">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-7 mt-9 pt-6 border-t border-[var(--chw-border)]">
             <div>
-              <h5 class="m-0 mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">Thin years</h5>
-              <p class="m-0 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              <h5 class="m-0 mb-1.5 text-xs font-bold text-[var(--chw-ink)]">Thin years</h5>
+              <p class="m-0 text-xs text-[var(--chw-ink-2)] leading-relaxed">
                 Some points are a single machine — the earliest mid-range cards, every year of the board and phone row.
                 A line fitted through a handful of noisy annual means carries that noise forward with it.
               </p>
             </div>
             <div>
-              <h5 class="m-0 mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">Capacity and speed have come apart</h5>
-              <p class="m-0 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              <h5 class="m-0 mb-1.5 text-xs font-bold text-[var(--chw-ink)]">Capacity and speed have come apart</h5>
+              <p class="m-0 text-xs text-[var(--chw-ink-2)] leading-relaxed">
                 @if (capacityCaveat) {
                   {{ capacityCaveat.label }} went from {{ capacityCaveat.memoryFrom }} GB to {{ capacityCaveat.memoryTo }} GB
                   since {{ capacityCaveat.fromYear }} on {{ capacityCaveat.bandwidthPercent }} more bandwidth a year —
@@ -768,17 +1315,17 @@
               </p>
             </div>
             <div>
-              <h5 class="m-0 mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">Exponentials end</h5>
-              <p class="m-0 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              <h5 class="m-0 mb-1.5 text-xs font-bold text-[var(--chw-ink)]">Exponentials end</h5>
+              <p class="m-0 text-xs text-[var(--chw-ink-2)] leading-relaxed">
                 The growth here came from wider buses and faster DRAM, both of which cost power and die area. GDDR7 and
                 LPDDR6 are on the near roadmap; nothing in this data says what follows them.
               </p>
             </div>
             <div>
-              <h5 class="m-0 mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">The models will not sit still</h5>
-              <p class="m-0 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                These lines hold the model sizes fixed. Sparse attention, KV-cache compression, MoE routing and
-                sub-4-bit quantisation all cut the bytes moved per token, and each one shifts a line up by years.
+              <h5 class="m-0 mb-1.5 text-xs font-bold text-[var(--chw-ink)]">The models will not sit still</h5>
+              <p class="m-0 text-xs text-[var(--chw-ink-2)] leading-relaxed">
+                These lines hold the model sizes fixed. Sparse MoE routing, KV-cache quantisation and sub-4-bit weights
+                all cut bytes moved per token — try them live in Advanced settings.
               </p>
             </div>
           </div>
@@ -788,11 +1335,11 @@
       <!-- ── How it works ──────────────────────────────────────────────────── -->
       @if (activeTab === tabEnum.Notes) {
         <section id="chw-panel-notes" role="tabpanel" aria-labelledby="chw-tab-notes" tabindex="0"
-                 class="chw-article max-w-[72ch]">
+                 class="chw-art max-w-[72ch]">
 
           @if (isAudio) {
             <h2>How transcription spends its time</h2>
-            <p class="chw-standfirst">
+            <p class="chw-lead">
               Speech recognition looks like a language model and behaves like something else entirely. Half of the work
               is a compute-bound pass that never generates a token, and the half that does generate tokens only needs a
               handful of them per second of audio. Both halves matter, and which one is holding you up depends on what
@@ -840,16 +1387,27 @@
             </p>
 
             <h3>Four machines, worked through</h3>
+            @if (model.isTuned) {
+              <p class="!text-xs font-mono text-[var(--chw-accent)] !mb-2">
+                Live with your current Advanced settings
+              </p>
+            }
             <div class="overflow-x-auto">
               <table class="chw-worked">
                 <thead>
                   <tr><th>Machine</th><th>Model</th><th>Compute</th><th>Encoder</th><th>Decoder</th><th>Result</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td>RTX 4090</td><td>large-v3</td><td>25.7 TFLOPS</td><td>2.5 ms</td><td>12.7 ms</td><td><b>66× realtime</b></td></tr>
-                  <tr><td>M4 Max</td><td>large-v3</td><td>4.6 TFLOPS</td><td>13.7 ms</td><td>55.1 ms</td><td><b>15×</b></td></tr>
-                  <tr><td>Lunar Lake laptop</td><td>large-v3</td><td>0.27 TFLOPS</td><td>231.8 ms</td><td>259.3 ms</td><td><b>2.0×</b></td></tr>
-                  <tr><td>Raspberry Pi 5</td><td>small</td><td>0.02 TFLOPS</td><td>460.1 ms</td><td>453.2 ms</td><td><b>1.1×</b></td></tr>
+                  @for (row of audioWorkedExamples; track row.machine) {
+                    <tr>
+                      <td>{{ row.machine }}</td>
+                      <td>{{ row.modelLabel }}</td>
+                      <td>{{ row.computeLabel }}</td>
+                      <td>{{ row.encoderLabel }}</td>
+                      <td>{{ row.decoderLabel }}</td>
+                      <td><b>{{ row.resultLabel }}</b></td>
+                    </tr>
+                  }
                 </tbody>
               </table>
             </div>
@@ -917,7 +1475,7 @@
             </p>
           } @else {
             <h2>How text generation spends its time</h2>
-            <p class="chw-standfirst">
+            <p class="chw-lead">
               Every number on this page comes out of one observation: to produce a single token, a language model has to
               read all of its weights. That one fact decides which hardware matters, which upgrades are wasted, and why
               a laptop that benchmarks well feels slow.
@@ -971,15 +1529,27 @@
             </p>
 
             <h3>Three machines, worked through</h3>
+            @if (model.isTuned || model.contextTokens !== 4096) {
+              <p class="!text-xs font-mono text-[var(--chw-accent)] !mb-2">
+                Live with your current Advanced settings ({{ model.weightQuantLabel }} · {{ model.kvCacheQuantLabel }} KV · {{ model.contextLabel }} context)
+              </p>
+            }
             <div class="overflow-x-auto">
               <table class="chw-worked">
                 <thead>
                   <tr><th>Machine</th><th>Model</th><th>Bandwidth</th><th>Stream</th><th>Overhead</th><th>Result</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td>RTX 4090</td><td>8B</td><td>1008 × 85% = 857 GB/s</td><td>5.2 GB ÷ 857 = 5.6 ms</td><td>2 ms</td><td><b>132 tok/s</b></td></tr>
-                  <tr><td>M4 Max</td><td>14B</td><td>546 × 85% = 464 GB/s</td><td>9.3 GB ÷ 464 = 20.2 ms</td><td>10 ms</td><td><b>33 tok/s</b></td></tr>
-                  <tr><td>Lunar Lake laptop</td><td>4B</td><td>137 × 50% = 68 GB/s</td><td>2.9 GB ÷ 68 = 42.0 ms</td><td>45 ms</td><td><b>11 tok/s</b></td></tr>
+                  @for (row of textWorkedExamples; track row.machine) {
+                    <tr>
+                      <td>{{ row.machine }}</td>
+                      <td>{{ row.modelLabel }}</td>
+                      <td>{{ row.bandwidthCalc }}</td>
+                      <td>{{ row.streamCalc }}</td>
+                      <td>{{ row.overheadLabel }}</td>
+                      <td><b>{{ row.resultLabel }}</b></td>
+                    </tr>
+                  }
                 </tbody>
               </table>
             </div>
@@ -1014,12 +1584,18 @@
               <b>Quantisation is the largest single lever.</b> It is not a compression trick that happens to save disk —
               it directly divides the number that this whole page is about. FP16 to 4-bit is four times less to read,
               therefore close to four times faster, and the quality cost on a well-made 4-bit quant is small. Going
-              below 4 bits buys progressively less speed for progressively more damage.
+              below 4 bits buys progressively less speed for progressively more damage. Try FP16 through Q2 live in
+              Advanced settings.
             </p>
             <p>
               <b>Quantising the KV cache</b> is the same trick applied to the second term. It does nothing at short
               context and a great deal at long context: on an 8B model at 32K tokens the cache is larger than the
               weights, so halving it to 8-bit is worth 20–30%.
+            </p>
+            <p>
+              <b>Sparse Mixture-of-Experts (MoE) decouples capacity from speed.</b> A 30B-A3B model needs 18 GB of RAM
+              to hold all experts, but routes each token through only 3B active parameters (1.9 GB) — letting 32 GB
+              unified-memory laptops run near-30B quality at 4B speed. Toggle <em>+ MoE</em> in Advanced settings to see it.
             </p>
             <p>
               <b>Batching multiplies throughput but not latency.</b> Weights read once serve every sequence in the
@@ -1055,8 +1631,9 @@
         </section>
       }
 
-      <footer class="mt-14 pt-6 border-t border-slate-200 dark:border-zinc-800 text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">
-        Built from <span class="font-mono">llm-hardware-inference-table.csv</span> — {{ dataset.devices.length }} machines
+      <footer class="mt-14 pt-6 border-t border-[var(--chw-border)] text-[11px] text-[var(--chw-ink-3)] leading-relaxed">
+        Built from <a href="/data/llm-hardware-inference-table.csv" download
+                      class="font-mono text-[var(--chw-accent)] hover:underline">llm-hardware-inference-table.csv</a> — {{ dataset.devices.length }} machines
         released {{ yearRangeLabel }}, carrying {{ dataset.figureCountAtOneBillionPlus }} measured throughput figures at
         1B and above and {{ dataset.figureCountSubBillion }} below it.
         @if (isAudio) {
@@ -1066,14 +1643,13 @@
           second of speech is taken to be worth.
         } @else {
           The 1B and 2B columns are scaled from the source's
-          single 1–4B figure; everything else not measured is modelled from memory bandwidth. Every figure is charged for a
-          {{ model.contextLabel }} context, a realised bandwidth of {{ realisedRangeLabel }} of rated peak depending on the
-          machine, and a fixed per-token overhead of
-          {{ model.overheadMsPerToken[segments[0]] }}–{{ model.overheadMsPerToken[segments[segments.length - 1]] }} ms —
-          all tunable in Advanced settings.
+          single 1–4B figure; everything else not measured is modelled from memory bandwidth (R² {{ rSquaredRangeLabel }}).
+          Every figure is charged for {{ model.weightQuantLabel }} weights, {{ model.kvCacheQuantLabel }} KV cache at
+          {{ model.contextLabel }} context, a realised bandwidth of {{ realisedRangeLabel }} of rated peak depending on
+          the machine, and a fixed per-token overhead of {{ overheadRangeLabel }} ms — all tunable in Advanced settings.
         }
-        Figures marked [E] in the source are estimates; treat single-digit precision as
-        decorative. The Horizon projections are trend extrapolation, not roadmap knowledge.
+        Treat single-digit precision as decorative. The Horizon projections are bandwidth-trend extrapolation through
+        fixed per-token overhead, not roadmap knowledge.
         @if (dataset.foldedDevices.length) {
           <span class="block mt-1.5">
             {{ dataset.foldedDevices.length }} rows describe a system built around silicon the file already lists, so they
@@ -1087,15 +1663,14 @@
     }
   </div>
 
-  <!-- One hover card, shared by every mark. Values are also printed on the marks
-       themselves and in the Explorer table, so nothing is gated behind hover. -->
+  <!-- Shared tooltip card -->
   @if (hoverCard) {
-    <div class="fixed z-50 pointer-events-none max-w-[264px] rounded-lg bg-slate-900 dark:bg-zinc-800 px-2.5 py-2 shadow-xl ring-1 ring-slate-900/10 dark:ring-white/10"
-         role="status" aria-live="polite"
+    <div class="fixed z-50 pointer-events-none max-w-[272px] rounded-xl bg-[#1c1917] dark:bg-[#2b2622] text-[#faf8f4] border border-white/10 px-3 py-2 shadow-xl"
+         role="tooltip"
          [style.left.px]="hoverCard.x" [style.top.px]="hoverCard.y">
-      <div class="text-[11px] font-semibold text-white mb-0.5">{{ hoverCard.title }}</div>
+      <div class="text-[11px] font-semibold mb-0.5">{{ hoverCard.title }}</div>
       @for (line of hoverCard.lines; track $index) {
-        <div class="font-mono text-[10px] leading-snug text-slate-300 dark:text-slate-400">{{ line }}</div>
+        <div class="font-mono text-[10px] leading-snug text-[#cfc7ba]">{{ line }}</div>
       }
     </div>
   }

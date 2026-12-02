@@ -3,6 +3,7 @@ import {ConsumerTypeEnum} from '../enums/consumer-type.enum';
 /** Cheapest and slowest first, so the hero grid reads as a ladder. */
 export const CONSUMER_TYPE_ORDER: ConsumerTypeEnum[] = [
   ConsumerTypeEnum.MainstreamLaptop,
+  ConsumerTypeEnum.AppleLaptop,
   ConsumerTypeEnum.ProLaptop,
   ConsumerTypeEnum.MidRangeGraphicsCard,
   ConsumerTypeEnum.FlagshipGraphicsCard,
@@ -13,7 +14,8 @@ export const CONSUMER_TYPE_ORDER: ConsumerTypeEnum[] = [
 ];
 
 export const CONSUMER_TYPE_LABELS: Record<ConsumerTypeEnum, string> = {
-  [ConsumerTypeEnum.MainstreamLaptop]: 'Mainstream laptop',
+  [ConsumerTypeEnum.MainstreamLaptop]: 'PC laptop',
+  [ConsumerTypeEnum.AppleLaptop]: 'Apple laptop',
   [ConsumerTypeEnum.ProLaptop]: 'Pro laptop',
   [ConsumerTypeEnum.MidRangeGraphicsCard]: 'Mid-range graphics card',
   [ConsumerTypeEnum.FlagshipGraphicsCard]: 'Flagship graphics card',
@@ -24,7 +26,8 @@ export const CONSUMER_TYPE_LABELS: Record<ConsumerTypeEnum, string> = {
 };
 
 export const CONSUMER_TYPE_BLURBS: Record<ConsumerTypeEnum, string> = {
-  [ConsumerTypeEnum.MainstreamLaptop]: 'thin-and-light chips using system memory',
+  [ConsumerTypeEnum.MainstreamLaptop]: 'Windows & Linux laptops on system RAM',
+  [ConsumerTypeEnum.AppleLaptop]: 'base M-series silicon, unified memory',
   [ConsumerTypeEnum.ProLaptop]: 'Apple Pro and Max silicon',
   [ConsumerTypeEnum.MidRangeGraphicsCard]: '60- and 70-class cards, 8–16 GB',
   [ConsumerTypeEnum.FlagshipGraphicsCard]: '80- and 90-class cards, the fastest memory sold',

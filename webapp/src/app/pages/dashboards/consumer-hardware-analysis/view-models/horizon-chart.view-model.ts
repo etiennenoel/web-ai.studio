@@ -13,7 +13,7 @@ export interface HorizonChartViewModel {
   plotBottom: number;
 
   /** Year ticks; `emphasis` marks every fifth year, `projected` the extrapolated ones. */
-  xTicks: (AxisTickViewModel & {emphasis: boolean, projected: boolean})[];
+  xTicks: (AxisTickViewModel & {year: number, emphasis: boolean, projected: boolean})[];
   yTicks: AxisTickViewModel[];
 
   bands: HorizonBandViewModel[];
@@ -22,4 +22,15 @@ export interface HorizonChartViewModel {
   /** Left edge of the shaded region that marks extrapolation. */
   projectedX: number;
   projectedWidth: number;
+
+  /** Y-coordinate of the 1× realtime boundary in speech mode, when visible in range. */
+  realtimeThresholdY: number | null;
+
+  /** Y-coordinate of the user's chosen Goal speed band (for the single horizontal guide + above-goal wash). */
+  goalThresholdY: number | null;
+  goalLabel: string;
+
+  /** X-coordinate of the Hero's currently selected "As of" year, for bidirectional linking. */
+  heroYearX: number | null;
+  heroYear: number;
 }

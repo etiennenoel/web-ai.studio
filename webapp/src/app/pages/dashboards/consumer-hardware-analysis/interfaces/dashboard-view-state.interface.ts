@@ -1,9 +1,11 @@
 import {ConsumerHardwareTabEnum} from '../enums/consumer-hardware-tab.enum';
 import {ConsumerTypeEnum} from '../enums/consumer-type.enum';
 import {HardwareSegmentEnum} from '../enums/hardware-segment.enum';
+import {KvCacheQuantEnum} from '../enums/kv-cache-quant.enum';
 import {MatrixGroupingEnum} from '../enums/matrix-grouping.enum';
 import {ModelClassEnum} from '../enums/model-class.enum';
 import {TaskModeEnum} from '../enums/task-mode.enum';
+import {WeightQuantEnum} from '../enums/weight-quant.enum';
 
 /**
  * Everything a reader can change about the view. This is the whole contract for the
@@ -33,6 +35,15 @@ export interface DashboardViewStateInterface {
 
   contextTokens: number;
 
+  /** Weight precision preset for text models (FP16..Q2). */
+  weightQuant: WeightQuantEnum;
+
+  /** KV-cache precision preset (FP16 or Q8). */
+  kvCacheQuant: KvCacheQuantEnum;
+
+  /** Whether the optional MoE 30B / 3B active column is included in text mode. */
+  showMoe: boolean;
+
   /** Percent of rated peak, per hardware family. */
   realisedBandwidth: Record<HardwareSegmentEnum, number>;
 
@@ -50,7 +61,21 @@ export interface DashboardViewStateInterface {
   /** A group key, or 'all'. */
   matrixFilter: string;
 
+  /** Minimum memory capacity filter in GB (0 means any). */
+  matrixMinMemoryGb: number;
+
+  /** Matrix sort key: 'default' (newest first) or `class:<modelClass>`. */
+  matrixSortColumn: string;
+
+  matrixSortDirection: 1 | -1;
+
   matrixSearch: string;
+
+  /** Machine names pinned for side-by-side comparison in the Matrix tab (max 4). */
+  comparedMachines: string[];
+
+  /** Machine selected in the "Check your machine" card, or empty when none is chosen. */
+  selectedMachine: string;
 
   explorerSearch: string;
 
@@ -59,6 +84,9 @@ export interface DashboardViewStateInterface {
   sortDirection: 1 | -1;
 
   horizonClass: ModelClassEnum;
+
+  /** Speed band index used as the Horizon goal threshold (default 3 = conversational). */
+  goalBandIndex: number;
 
   /** How many years past the last measured one the projection runs. */
   horizonYears: number;

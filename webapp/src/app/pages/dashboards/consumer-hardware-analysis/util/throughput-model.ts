@@ -6,10 +6,15 @@ import {
 import {
   CONTEXT_STEPS,
   DEFAULT_CONTEXT_TOKENS,
+  DEFAULT_KV_CACHE_QUANT,
   DEFAULT_REALISED_BANDWIDTH,
   DEFAULT_TOKEN_OVERHEAD_MS,
+  DEFAULT_WEIGHT_QUANT,
+  WEIGHT_QUANT_BY_KEY,
 } from '../constants/throughput-model.constant';
 import {HardwareSegmentEnum} from '../enums/hardware-segment.enum';
+import {KvCacheQuantEnum} from '../enums/kv-cache-quant.enum';
+import {WeightQuantEnum} from '../enums/weight-quant.enum';
 import {ModelClassInterface} from '../interfaces/model-class.interface';
 
 /**
@@ -34,6 +39,12 @@ export class ThroughputModel {
 
   contextTokens = DEFAULT_CONTEXT_TOKENS;
 
+  /** Weight precision for text models relative to the dataset's Q4 baseline. */
+  weightQuant = DEFAULT_WEIGHT_QUANT;
+
+  /** KV-cache precision for text models (Q8 halves cache traffic). */
+  kvCacheQuant = DEFAULT_KV_CACHE_QUANT;
+
   realisedBandwidth: Record<HardwareSegmentEnum, number> = {...DEFAULT_REALISED_BANDWIDTH};
 
   overheadMsPerToken: Record<HardwareSegmentEnum, number> = {...DEFAULT_TOKEN_OVERHEAD_MS};
@@ -44,6 +55,21 @@ export class ThroughputModel {
   /** Compute per byte of bandwidth, the stand-in for the FLOPS this dataset does not carry. */
   flopPerByte: Record<HardwareSegmentEnum, number> = {...DEFAULT_FLOP_PER_BYTE};
 
+  /** Weight-size scale factor relative to Q4 (1.0 for speech models, which stay at Q4 decoder). */
+  weightScaleFor(modelClass: ModelClassInterface): number {
+    return modelClass.encoderParamsB !== undefined ? 1 : WEIGHT_QUANT_BY_KEY[this.weightQuant].scale;
+  }
+
+  /** Active weights streamed per generated token, in GB, at the current quantisation. */
+  activeWeightsGb(modelClass: ModelClassInterface): number {
+    return modelClass.quantisedWeightsGb * this.weightScaleFor(modelClass);
+  }
+
+  /** Total weights resident in memory, in GB (exceeds active weights for MoE models). */
+  totalWeightsGb(modelClass: ModelClassInterface): number {
+    return (modelClass.totalWeightsGb ?? modelClass.quantisedWeightsGb) * this.weightScaleFor(modelClass);
+  }
+
   /**
    * KV cache held at the current context, in GB. A model's own window is the ceiling: a
    * speech model works in 30-second slices and cannot hold a 32K conversation whatever
@@ -51,20 +77,24 @@ export class ThroughputModel {
    */
   contextGb(modelClass: ModelClassInterface): number {
     const tokens = Math.min(this.contextTokens, modelClass.contextCapTokens ?? this.contextTokens);
-    return tokens * modelClass.kvCacheKbPerToken / 1048576;
+    const kvScale = modelClass.encoderParamsB !== undefined || this.kvCacheQuant === KvCacheQuantEnum.Fp16 ? 1 : 0.5;
+    return tokens * modelClass.kvCacheKbPerToken / 1048576 * kvScale;
   }
 
   /**
-   * Memory a machine needs to run this size at the current context: weights plus cache,
-   * never below the allowance the source itself assumes.
+   * Memory a machine needs to run this size at the current precision and context: total
+   * weights plus runtime allowance or KV cache, whichever is larger.
    */
   memoryNeededGb(modelClass: ModelClassInterface): number {
-    return Math.max(modelClass.memoryNeededGb, modelClass.quantisedWeightsGb + this.contextGb(modelClass));
+    const baseTotal = modelClass.totalWeightsGb ?? modelClass.quantisedWeightsGb;
+    const runtimeAllowance = Math.max(0.25, modelClass.memoryNeededGb - baseTotal);
+    const totalWeights = this.totalWeightsGb(modelClass);
+    return Math.max(totalWeights + runtimeAllowance, totalWeights + this.contextGb(modelClass));
   }
 
   /** What fraction of its no-context throughput a size keeps once the cache is charged. */
   contextRetention(modelClass: ModelClassInterface): number {
-    const weights = modelClass.quantisedWeightsGb;
+    const weights = this.activeWeightsGb(modelClass);
     return weights / (weights + this.contextGb(modelClass));
   }
 
@@ -82,21 +112,23 @@ export class ThroughputModel {
                      modelClass: ModelClassInterface,
                      segment: HardwareSegmentEnum,
                      sourceEfficiency: number): number {
-    const weights = modelClass.quantisedWeightsGb;
-    const withCache = weights + this.contextGb(modelClass);
-    return 1000 * sourceEfficiency / (tokensPerSecond * this.realisedBandwidth[segment]) * withCache / weights;
+    const baseWeights = modelClass.quantisedWeightsGb;
+    const activeWithCache = this.activeWeightsGb(modelClass) + this.contextGb(modelClass);
+    return 1000 * sourceEfficiency / (tokensPerSecond * this.realisedBandwidth[segment]) * activeWithCache / baseWeights;
   }
 
   /**
    * The figure a reader should expect. Sub-billion models are measured rather than
-   * modelled and already carry their own overhead, so they are only charged the cache.
+   * modelled and already carry their own overhead, so they are only charged the cache
+   * and any weight-precision change relative to Q4.
    */
   adjust(tokensPerSecond: number,
          modelClass: ModelClassInterface,
          segment: HardwareSegmentEnum,
          sourceEfficiency: number): number {
     if (!modelClass.followsBandwidthLaw) {
-      return tokensPerSecond * this.contextRetention(modelClass);
+      return tokensPerSecond * (modelClass.quantisedWeightsGb
+        / (this.activeWeightsGb(modelClass) + this.contextGb(modelClass)));
     }
     const streaming = this.streamMilliseconds(tokensPerSecond, modelClass, segment, sourceEfficiency);
     return 1000 / (streaming + this.overheadMsPerToken[segment]);
@@ -164,9 +196,21 @@ export class ThroughputModel {
     this.contextTokens = CONTEXT_STEPS[Math.min(Math.max(index, 0), CONTEXT_STEPS.length - 1)];
   }
 
-  /** True once the reader has moved any of the losses away from its default. */
+  /** Human label for the active weight precision, e.g. "Q4" or "FP16". */
+  get weightQuantLabel(): string {
+    return WEIGHT_QUANT_BY_KEY[this.weightQuant].label;
+  }
+
+  /** Human label for the active KV-cache precision ("FP16" or "Q8"). */
+  get kvCacheQuantLabel(): string {
+    return this.kvCacheQuant === KvCacheQuantEnum.Q8 ? 'Q8' : 'FP16';
+  }
+
+  /** True once the reader has moved any of the losses or software levers away from default. */
   get isTuned(): boolean {
-    return this.tokensPerSecondOfAudio !== DEFAULT_TOKENS_PER_SECOND_OF_AUDIO
+    return this.weightQuant !== DEFAULT_WEIGHT_QUANT
+      || this.kvCacheQuant !== DEFAULT_KV_CACHE_QUANT
+      || this.tokensPerSecondOfAudio !== DEFAULT_TOKENS_PER_SECOND_OF_AUDIO
       || Object.values(HardwareSegmentEnum).some(segment =>
         this.realisedBandwidth[segment] !== DEFAULT_REALISED_BANDWIDTH[segment]
         || this.overheadMsPerToken[segment] !== DEFAULT_TOKEN_OVERHEAD_MS[segment]
@@ -175,6 +219,8 @@ export class ThroughputModel {
 
   reset() {
     this.contextTokens = DEFAULT_CONTEXT_TOKENS;
+    this.weightQuant = DEFAULT_WEIGHT_QUANT;
+    this.kvCacheQuant = DEFAULT_KV_CACHE_QUANT;
     this.realisedBandwidth = {...DEFAULT_REALISED_BANDWIDTH};
     this.overheadMsPerToken = {...DEFAULT_TOKEN_OVERHEAD_MS};
     this.tokensPerSecondOfAudio = DEFAULT_TOKENS_PER_SECOND_OF_AUDIO;
