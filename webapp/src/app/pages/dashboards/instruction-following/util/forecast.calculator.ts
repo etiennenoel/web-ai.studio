@@ -1,5 +1,7 @@
 import {
+  DumbbellPointViewModel,
   DumbbellRowViewModel,
+  ForecastHoverPopover,
   ForecastPace,
   ForecastPointViewModel,
   LineageDefinition,
@@ -36,11 +38,11 @@ export const FORECAST_CHART_BOX = {
 
 export const DUMBBELL_CHART_BOX = {
   width: 1004,
-  left: 235,
-  right: 885,
-  top: 34,
-  rowHeight: 54,
-  bottomPad: 24,
+  left: 256,
+  right: 944,
+  top: 26,
+  rowHeight: 58,
+  bottomPad: 26,
 };
 
 /**
@@ -198,11 +200,15 @@ export class ForecastCalculator {
       ? `${target.name} (~${target.score.toFixed(0)}%)`
       : `${target.name} (${target.score.toFixed(1)}%)`;
 
-    const endLabelAbove = endScore >= target.score - 1 || target.score - endScore > 14;
+    const crossoverNearEnd = crossoverDot !== null && crossoverDot.year > 2027.7;
+    const endLabelAbove =
+      !crossoverNearEnd && (endScore >= target.score - 1 || target.score - endScore > 14);
     const altSlopeLine = altSlope > 0 ? toPath(altCurve) : '';
 
+    const hasHistory = lineage.points.length >= 2;
     return {
       lineage,
+      hasHistory,
       verdictText,
       verdictHit,
       startScore: first.score,
@@ -210,7 +216,7 @@ export class ForecastCalculator {
       endScore,
       endScoreConservative,
       endScoreModerate,
-      histPath: toPath(lineage.points),
+      histPath: hasHistory ? toPath(lineage.points) : '',
       activeForecastPath: toPath(activeCurve),
       altForecastPath: altSlopeLine,
       conePolygonPoints,
@@ -226,27 +232,263 @@ export class ForecastCalculator {
     };
   }
 
-  static buildDumbbellRows(lineages: ReadonlyArray<LineageDefinition>): DumbbellRowViewModel[] {
-    const { left, right, top, rowHeight } = DUMBBELL_CHART_BOX;
-    const sx = (pct: number) => left + (pct / 100) * (right - left);
+  static formatMonthYear(yearFloat: number): string {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const clamped = Math.max(FORECAST_MIN_YEAR, Math.min(FORECAST_MAX_YEAR, yearFloat));
+    const yr = Math.floor(clamped);
+    const frac = clamped - yr;
+    if (yr >= FORECAST_MAX_YEAR) {
+      return `${FORECAST_MAX_YEAR}`;
+    }
+    const monthIdx = Math.min(11, Math.max(0, Math.round(frac * 11)));
+    return `${months[monthIdx]} ${yr}`;
+  }
 
-    return lineages.map((lineage, index) => {
+  static evaluateHoverAtYear(
+    card: ModelForecastCardViewModel,
+    rawYear: number,
+    pace: ForecastPace,
+    target: ServerTargetOption
+  ): ForecastHoverPopover {
+    const { left, right, top, bottom, width, height } = FORECAST_CHART_BOX;
+    const sx = (yr: number) =>
+      left + ((yr - FORECAST_MIN_YEAR) / (FORECAST_MAX_YEAR - FORECAST_MIN_YEAR)) * (right - left);
+    const sy = (pct: number) => bottom - (pct / 100) * (bottom - top);
+
+    const year = Math.max(FORECAST_MIN_YEAR, Math.min(FORECAST_MAX_YEAR, rawYear));
+    const pts = card.lineage.points;
+    const last = pts[pts.length - 1];
+
+    const formatDelta = (score: number): { text: string; positive: boolean } => {
+      const d = score - target.score;
+      const positive = d >= 0;
+      return {
+        text: positive ? `+${d.toFixed(1)} pts` : `−${Math.abs(d).toFixed(1)} pts`,
+        positive,
+      };
+    };
+
+    const buildPopover = (
+      kind: 'verified' | 'projected',
+      x: number,
+      y: number,
+      title: string,
+      dateLabel: string,
+      score: number,
+      rangeText: string | null
+    ): ForecastHoverPopover => {
+      const delta = formatDelta(score);
+      const leftPct = (x / width) * 100;
+      const topPct = (y / height) * 100;
+      return {
+        cardId: card.lineage.id,
+        kind,
+        x,
+        y,
+        leftPct,
+        topPct,
+        alignRight: leftPct > 56,
+        title,
+        dateLabel,
+        score,
+        rangeText,
+        deltaFormatted: delta.text,
+        deltaPositive: delta.positive,
+        targetName: target.name,
+      };
+    };
+
+    // Snap cleanly to the nearest verified release point when in the historical zone or close to any release dot
+    let closestPt = pts[0];
+    let closestDist = Math.abs(year - closestPt.year);
+    for (const p of pts) {
+      const dist = Math.abs(year - p.year);
+      if (dist < closestDist) {
+        closestPt = p;
+        closestDist = dist;
+      }
+    }
+
+    if (year <= last.year || closestDist <= 0.14) {
+      return buildPopover(
+        'verified',
+        sx(closestPt.year),
+        sy(closestPt.score),
+        closestPt.label,
+        closestPt.date,
+        closestPt.score,
+        null
+      );
+    }
+
+    // Snap to target crossover dot when hovering near it
+    if (card.crossoverDot && Math.abs(year - card.crossoverDot.year) <= 0.14) {
+      const dt = card.crossoverDot.year - last.year;
+      const lastLogit = this.boundedLogit(last.score);
+      const cons = this.inverseBoundedLogit(lastLogit + POST_RLVR_SLOPE_CONSERVATIVE * dt);
+      const mod = this.inverseBoundedLogit(lastLogit + POST_RLVR_SLOPE_MODERATE * dt);
+      return buildPopover(
+        'projected',
+        card.crossoverDot.x,
+        card.crossoverDot.y,
+        card.crossoverDot.label,
+        card.crossoverDot.date,
+        target.score,
+        `${cons.toFixed(1)}% – ${mod.toFixed(1)}% range`
+      );
+    }
+
+    // Smoothly scrub along the forward 2027-2029 bounded-logit curve
+    const dt = year - last.year;
+    const lastLogit = this.boundedLogit(last.score);
+    const consScore = this.inverseBoundedLogit(lastLogit + POST_RLVR_SLOPE_CONSERVATIVE * dt);
+    const modScore = this.inverseBoundedLogit(lastLogit + POST_RLVR_SLOPE_MODERATE * dt);
+    const activeScore = pace === 'moderate' ? modScore : consScore;
+    return buildPopover(
+      'projected',
+      sx(year),
+      sy(activeScore),
+      pace === 'moderate' ? 'Moderate projection' : 'Conservative projection',
+      this.formatMonthYear(year),
+      activeScore,
+      `${consScore.toFixed(1)}% – ${modScore.toFixed(1)}% range`
+    );
+  }
+
+  static buildDumbbellRows(
+    entries: ReadonlyArray<
+      | {kind: 'lineage'; lineage: LineageDefinition}
+      | {kind: 'single'; id: string; title: string; date: string; year: number; score: number}
+      | {kind: 'no-data'; id: string; title: string; sub?: string}
+    >
+  ): DumbbellRowViewModel[] {
+    const { left, right, top, rowHeight } = DUMBBELL_CHART_BOX;
+    const sx = (pct: number) => left + (Math.max(0, Math.min(100, pct)) / 100) * (right - left);
+    const centerTrackX = (left + right) / 2;
+
+    return entries.map((entry, index) => {
+      const cy = top + index * rowHeight + 34;
+
+      if (entry.kind === 'no-data') {
+        return {
+          id: entry.id,
+          title: entry.title,
+          sub: entry.sub ?? '',
+          dateSpan: '',
+          shortSpan: '',
+          kind: 'no-data',
+          oldScore: 0,
+          newScore: 0,
+          gain: 0,
+          gainFormatted: '',
+          oldLabel: '',
+          newLabel: entry.title,
+          oldDate: '',
+          newDate: '',
+          x1: centerTrackX,
+          x2: centerTrackX,
+          minX: centerTrackX,
+          maxX: centerTrackX,
+          midX: centerTrackX,
+          startLabelX: centerTrackX,
+          startLabelAnchor: 'end',
+          endLabelX: centerTrackX,
+          endLabelAnchor: 'start',
+          showArrowHead: false,
+          intermediateDots: [],
+          allPointsSummary: `${entry.title}: No data for this benchmark`,
+          cy,
+        };
+      }
+
+      if (entry.kind === 'single') {
+        const x = sx(entry.score);
+        return {
+          id: entry.id,
+          title: entry.title,
+          sub: entry.date,
+          dateSpan: entry.date,
+          shortSpan: String(Math.floor(entry.year)),
+          kind: 'single',
+          oldScore: entry.score,
+          newScore: entry.score,
+          gain: 0,
+          gainFormatted: '',
+          oldLabel: entry.title,
+          newLabel: entry.title,
+          oldDate: entry.date,
+          newDate: entry.date,
+          x1: x,
+          x2: x,
+          minX: x,
+          maxX: x,
+          midX: x,
+          startLabelX: x - 10,
+          startLabelAnchor: 'end',
+          endLabelX: x + 10,
+          endLabelAnchor: 'start',
+          showArrowHead: false,
+          intermediateDots: [],
+          allPointsSummary: `${entry.title} (${entry.date}): ${entry.score.toFixed(1)}%`,
+          cy,
+        };
+      }
+
+      const lineage = entry.lineage;
       const first = lineage.points[0];
       const last = lineage.points[lineage.points.length - 1];
+      const x1 = sx(first.score);
+      const x2 = sx(last.score);
+      const intermediateDots: DumbbellPointViewModel[] = lineage.points.slice(1, -1).map(p => ({
+        x: sx(p.score),
+        score: p.score,
+        label: p.label,
+        date: p.date,
+      }));
+      const allXs = [x1, x2, ...intermediateDots.map(d => d.x)];
+      const minX = Math.min(...allXs);
+      const maxX = Math.max(...allXs);
+      const midX = Math.max(left + 36, Math.min(right - 36, (x1 + x2) / 2));
+      const gain = last.score - first.score;
+      const gainFormatted = gain >= 0 ? `+${gain.toFixed(1)} pts` : `−${Math.abs(gain).toFixed(1)} pts`;
+      const dateSpan = first.date && last.date ? `${first.date} → ${last.date}` : '';
+      const startYr = Math.floor(first.year);
+      const endYr = Math.floor(last.year);
+      const shortSpan =
+        startYr === endYr ? String(endYr) : `${startYr}–${String(endYr).slice(-2)}`;
+      const isForward = x2 >= x1;
+      const allPointsSummary =
+        lineage.points.map(p => `${p.label} (${p.date}: ${p.score.toFixed(1)}%)`).join(' → ') +
+        ` · ${gainFormatted}`;
+
       return {
         id: lineage.id,
         title: lineage.title,
         sub: lineage.dumbbellSub,
+        dateSpan,
+        shortSpan,
+        kind: 'lineage',
         oldScore: first.score,
         newScore: last.score,
-        gain: last.score - first.score,
+        gain,
+        gainFormatted,
         oldLabel: first.label,
         newLabel: last.label,
         oldDate: first.date,
         newDate: last.date,
-        x1: sx(first.score),
-        x2: sx(last.score),
-        cy: top + index * rowHeight + 30,
+        x1,
+        x2,
+        minX,
+        maxX,
+        midX,
+        startLabelX: isForward ? minX - 10 : maxX + 10,
+        startLabelAnchor: isForward ? 'end' : 'start',
+        endLabelX: isForward ? maxX + 10 : minX - 10,
+        endLabelAnchor: isForward ? 'start' : 'end',
+        showArrowHead: Math.abs(x2 - x1) >= 12,
+        intermediateDots,
+        allPointsSummary,
+        cy,
       };
     });
   }

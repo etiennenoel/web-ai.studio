@@ -1,7 +1,7 @@
 {
   "metadata": {
     "updatedAt": "2026-12-02",
-    "version": "1.3.0",
+    "version": "1.6.0",
     "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), and Scale Labs Text MultiChallenge."
   },
   "presets": [
@@ -16,7 +16,10 @@
         "gemma-4-e4b",
         "gemma-4-e2b"
       ],
-      "rows": ["ifbench", "ifeval"]
+      "rows": [
+        "ifbench",
+        "ifeval"
+      ]
     },
     {
       "id": "gemma-3",
@@ -28,7 +31,10 @@
         "gemma-3-4b",
         "gemma-3-1b"
       ],
-      "rows": ["ifbench", "ifeval"]
+      "rows": [
+        "ifbench",
+        "ifeval"
+      ]
     },
     {
       "id": "qwen-3.5-3.8",
@@ -42,7 +48,10 @@
         "qwen3.5-9b",
         "qwen3.5-4b"
       ],
-      "rows": ["ifbench", "ifeval"]
+      "rows": [
+        "ifbench",
+        "ifeval"
+      ]
     },
     {
       "id": "qwen-3",
@@ -55,7 +64,10 @@
         "qwen3-8b",
         "qwen3-4b"
       ],
-      "rows": ["ifbench", "ifeval"]
+      "rows": [
+        "ifbench",
+        "ifeval"
+      ]
     },
     {
       "id": "gemini-4",
@@ -66,7 +78,9 @@
         "gemini-4-hydrogen",
         "gemini-4-argon"
       ],
-      "rows": ["multichallenge"]
+      "rows": [
+        "multichallenge"
+      ]
     },
     {
       "id": "gemini-3",
@@ -77,7 +91,9 @@
         "gemini-3.1-pro",
         "gemini-3-pro"
       ],
-      "rows": ["ifbench"]
+      "rows": [
+        "ifbench"
+      ]
     },
     {
       "id": "claude",
@@ -92,7 +108,10 @@
         "claude-opus-4.6",
         "claude-haiku-5.5"
       ],
-      "rows": ["ifbench", "ifbenchFast", "thinkingLift"]
+      "rows": [
+        "ifbench",
+        "ifbenchFast"
+      ]
     },
     {
       "id": "nemotron",
@@ -102,7 +121,9 @@
         "nemotron-bolt-e4b",
         "nemotron-nano-4b"
       ],
-      "rows": ["multichallenge"]
+      "rows": [
+        "multichallenge"
+      ]
     },
     {
       "id": "other-local",
@@ -116,7 +137,9 @@
         "phi-4-14b",
         "phi-4-mini"
       ],
-      "rows": ["ifbench"]
+      "rows": [
+        "ifbench"
+      ]
     }
   ],
   "models": [
@@ -134,7 +157,8 @@
         "ifeval": 98.9,
         "ifbench": 75.6,
         "ifbenchFast": 53.5,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
@@ -155,7 +179,8 @@
         "ifeval": 98.5,
         "ifbench": 72.4,
         "ifbenchFast": 45.4,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
@@ -176,7 +201,8 @@
         "ifeval": 97.2,
         "ifbench": 74.0,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
@@ -197,7 +223,8 @@
         "ifeval": 96.7,
         "ifbench": 44.2,
         "ifbenchFast": null,
-        "multichallenge": 43.2
+        "multichallenge": 43.2,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
@@ -219,7 +246,8 @@
         "ifeval": 94.6,
         "ifbench": 38.0,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
@@ -240,7 +268,8 @@
         "ifeval": 90.4,
         "ifbench": 31.8,
         "ifbenchFast": 31.8,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "arXiv:2503.19786",
@@ -261,7 +290,8 @@
         "ifeval": 88.9,
         "ifbench": 36.7,
         "ifbenchFast": 36.7,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "arXiv:2503.19786",
@@ -282,7 +312,8 @@
         "ifeval": 90.2,
         "ifbench": 28.3,
         "ifbenchFast": 28.3,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "arXiv:2503.19786",
@@ -303,7 +334,8 @@
         "ifeval": 80.2,
         "ifbench": 19.9,
         "ifbenchFast": 19.9,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "arXiv:2503.19786",
@@ -324,7 +356,8 @@
         "ifeval": 51.2,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Google"
@@ -344,10 +377,12 @@
         "ifeval": 91.1,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": 37.7
       },
       "sources": {
-        "ifeval": "arXiv:2503.19786 T18"
+        "ifeval": "arXiv:2503.19786 T18",
+        "gemmaModelCardIf": "arXiv:2408.00118 T15"
       }
     },
     {
@@ -364,10 +399,12 @@
         "ifeval": 88.4,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": 34.1
       },
       "sources": {
-        "ifeval": "arXiv:2503.19786 T18"
+        "ifeval": "arXiv:2503.19786 T18",
+        "gemmaModelCardIf": "arXiv:2408.00118 T15"
       }
     },
     {
@@ -384,10 +421,97 @@
         "ifeval": 80.4,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": 26.5
       },
       "sources": {
-        "ifeval": "arXiv:2503.19786 T18"
+        "ifeval": "arXiv:2503.19786 T18",
+        "gemmaModelCardIf": "arXiv:2408.00118 T15"
+      }
+    },
+    {
+      "id": "gemma-1.1-7b",
+      "name": "Gemma 1.1 7B",
+      "provider": "Google",
+      "family": "gemma-1",
+      "deployment": "local",
+      "paramsShort": "7B Dense",
+      "paramsDetail": "7B Dense · 2024",
+      "releasedLabel": "Apr 2024",
+      "releasedYear": 2024.27,
+      "scores": {
+        "ifeval": 50.4,
+        "ifbench": null,
+        "ifbenchFast": null,
+        "multichallenge": null,
+        "gemmaModelCardIf": 24.3
+      },
+      "sources": {
+        "gemmaModelCardIf": "arXiv:2408.00118 T15",
+        "ifeval": "HF OLLv2"
+      }
+    },
+    {
+      "id": "gemma-1.1-2b",
+      "name": "Gemma 1.1 2B",
+      "provider": "Google",
+      "family": "gemma-1",
+      "deployment": "local",
+      "paramsShort": "2B Dense",
+      "paramsDetail": "2B Dense · 2024",
+      "releasedLabel": "Apr 2024",
+      "releasedYear": 2024.27,
+      "scores": {
+        "ifeval": 30.7,
+        "ifbench": null,
+        "ifbenchFast": null,
+        "multichallenge": null,
+        "gemmaModelCardIf": null
+      },
+      "sources": {
+        "ifeval": "HF OLLv2"
+      }
+    },
+    {
+      "id": "gemma-1-7b",
+      "name": "Gemma 1 7B",
+      "provider": "Google",
+      "family": "gemma-1",
+      "deployment": "local",
+      "paramsShort": "7B Dense",
+      "paramsDetail": "7B Dense · 2024",
+      "releasedLabel": "Feb 2024",
+      "releasedYear": 2024.14,
+      "scores": {
+        "ifeval": 38.7,
+        "ifbench": null,
+        "ifbenchFast": null,
+        "multichallenge": null,
+        "gemmaModelCardIf": null
+      },
+      "sources": {
+        "ifeval": "HF OLLv2"
+      }
+    },
+    {
+      "id": "gemma-1-2b",
+      "name": "Gemma 1 2B",
+      "provider": "Google",
+      "family": "gemma-1",
+      "deployment": "local",
+      "paramsShort": "2B Dense",
+      "paramsDetail": "2B Dense · 2024",
+      "releasedLabel": "Feb 2024",
+      "releasedYear": 2024.14,
+      "scores": {
+        "ifeval": 26.9,
+        "ifbench": null,
+        "ifbenchFast": null,
+        "multichallenge": null,
+        "gemmaModelCardIf": null
+      },
+      "sources": {
+        "ifeval": "HF OLLv2"
       }
     },
     {
@@ -404,7 +528,8 @@
         "ifeval": null,
         "ifbench": 79.5,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifbench": "AA / Qwen"
@@ -424,7 +549,8 @@
         "ifeval": 95.0,
         "ifbench": 75.6,
         "ifbenchFast": 46.9,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -445,7 +571,8 @@
         "ifeval": 91.9,
         "ifbench": 72.5,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -466,7 +593,8 @@
         "ifeval": 91.5,
         "ifbench": 66.7,
         "ifbenchFast": 37.8,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -487,7 +615,8 @@
         "ifeval": 89.8,
         "ifbench": 59.2,
         "ifbenchFast": 33.3,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -508,7 +637,8 @@
         "ifeval": 92.1,
         "ifbench": 36.3,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -529,7 +659,8 @@
         "ifeval": 91.0,
         "ifbench": 41.5,
         "ifbenchFast": 31.9,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -550,7 +681,8 @@
         "ifeval": 90.4,
         "ifbench": 40.5,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -571,7 +703,8 @@
         "ifeval": 89.8,
         "ifbench": 33.5,
         "ifbenchFast": 28.6,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -592,7 +725,8 @@
         "ifeval": 87.4,
         "ifbench": 32.5,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -610,13 +744,15 @@
       "releasedLabel": "Aug 2025",
       "releasedYear": 2025.59,
       "scores": {
-        "ifeval": null,
+        "ifeval": 88.2,
         "ifbench": 65.1,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
-        "ifbench": "AA"
+        "ifbench": "AA",
+        "ifeval": "Qwen3.5 card"
       }
     },
     {
@@ -633,7 +769,8 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": 56.0
+        "multichallenge": 56.0,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "multichallenge": "Scale Labs"
@@ -653,7 +790,8 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": 38.7
+        "multichallenge": 38.7,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "multichallenge": "Scale Labs"
@@ -673,7 +811,8 @@
         "ifeval": null,
         "ifbench": 32.0,
         "ifbenchFast": 32.0,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifbench": "AA"
@@ -693,7 +832,8 @@
         "ifeval": 79.4,
         "ifbench": 29.1,
         "ifbenchFast": 29.1,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Mistral (strict)",
@@ -714,7 +854,8 @@
         "ifeval": 80.4,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Meta (prompt-strict)"
@@ -734,7 +875,8 @@
         "ifeval": 77.4,
         "ifbench": 26.2,
         "ifbenchFast": 26.2,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Meta (prompt-strict)",
@@ -755,7 +897,8 @@
         "ifeval": 76.7,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Hugging Face"
@@ -775,7 +918,8 @@
         "ifeval": 70.1,
         "ifbench": 23.5,
         "ifbenchFast": 23.5,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Microsoft (strict)",
@@ -796,7 +940,8 @@
         "ifeval": 73.8,
         "ifbench": 21.1,
         "ifbenchFast": 21.1,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Microsoft (strict)",
@@ -817,7 +962,8 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": 85.9
+        "multichallenge": 85.9,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "multichallenge": "Scale Labs"
@@ -837,7 +983,8 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": 80.6
+        "multichallenge": 80.6,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "multichallenge": "Scale Labs"
@@ -857,7 +1004,8 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": 78.7
+        "multichallenge": 78.7,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "multichallenge": "Scale Labs"
@@ -877,7 +1025,8 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {}
     },
@@ -895,7 +1044,8 @@
         "ifeval": null,
         "ifbench": 78.0,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifbench": "AA"
@@ -915,7 +1065,8 @@
         "ifeval": null,
         "ifbench": 77.1,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifbench": "AA"
@@ -935,7 +1086,8 @@
         "ifeval": null,
         "ifbench": 70.4,
         "ifbenchFast": null,
-        "multichallenge": 65.7
+        "multichallenge": 65.7,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifbench": "AA",
@@ -956,7 +1108,8 @@
         "ifeval": 88.0,
         "ifbench": 48.7,
         "ifbenchFast": 41.7,
-        "multichallenge": 51.9
+        "multichallenge": 51.9,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Google",
@@ -978,7 +1131,8 @@
         "ifeval": null,
         "ifbench": 63.5,
         "ifbenchFast": null,
-        "multichallenge": 80.4
+        "multichallenge": 80.4,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifbench": "AA",
@@ -999,7 +1153,8 @@
         "ifeval": null,
         "ifbench": 58.6,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifbench": "AA"
@@ -1019,7 +1174,8 @@
         "ifeval": null,
         "ifbench": 58.0,
         "ifbenchFast": 43.0,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifbench": "AA"
@@ -1039,7 +1195,8 @@
         "ifeval": null,
         "ifbench": 53.1,
         "ifbenchFast": 45.0,
-        "multichallenge": 56.0
+        "multichallenge": 56.0,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifbench": "AA",
@@ -1060,7 +1217,8 @@
         "ifeval": null,
         "ifbench": 56.6,
         "ifbenchFast": 41.2,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifbench": "AA"
@@ -1080,7 +1238,8 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": 67.7
+        "multichallenge": 67.7,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "multichallenge": "Scale Labs"
@@ -1100,7 +1259,8 @@
         "ifeval": null,
         "ifbench": 54.3,
         "ifbenchFast": 42.0,
-        "multichallenge": 50.5
+        "multichallenge": 50.5,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifbench": "AA",
@@ -1121,7 +1281,8 @@
         "ifeval": 93.2,
         "ifbench": 48.3,
         "ifbenchFast": 44.0,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifeval": "Anthropic",
@@ -1142,7 +1303,8 @@
         "ifeval": null,
         "ifbench": 82.8,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": null,
+        "gemmaModelCardIf": null
       },
       "sources": {
         "ifbench": "AA"
@@ -1157,8 +1319,18 @@
       "shortMeta": "from Gemma 3 27B",
       "dumbbellSub": "Gemma 3 27B → Gemma 4 31B",
       "points": [
-        { "year": 2025.2, "score": 31.8, "label": "Gemma 3 27B", "date": "Mar 2025" },
-        { "year": 2026.25, "score": 75.6, "label": "Gemma 4 31B", "date": "Apr 2026" }
+        {
+          "year": 2025.2,
+          "score": 31.8,
+          "label": "Gemma 3 27B",
+          "date": "Mar 2025"
+        },
+        {
+          "year": 2026.25,
+          "score": 75.6,
+          "label": "Gemma 4 31B",
+          "date": "Apr 2026"
+        }
       ]
     },
     {
@@ -1166,11 +1338,26 @@
       "title": "Qwen3.8 27B",
       "subtitle": "27B Dense · Lineage from Qwen3 32B → 3.5 27B",
       "shortMeta": "from Qwen3 32B",
-      "dumbbellSub": "Qwen3 32B → Qwen3.8 27B",
+      "dumbbellSub": "Qwen3 32B → 3.5 → 3.8 27B",
       "points": [
-        { "year": 2025.33, "score": 36.3, "label": "Qwen3 32B", "date": "Apr 2025" },
-        { "year": 2026.13, "score": 75.6, "label": "Qwen3.5 27B", "date": "Feb 2026" },
-        { "year": 2026.62, "score": 79.5, "label": "Qwen3.8 27B", "date": "Aug 2026" }
+        {
+          "year": 2025.33,
+          "score": 36.3,
+          "label": "Qwen3 32B",
+          "date": "Apr 2025"
+        },
+        {
+          "year": 2026.13,
+          "score": 75.6,
+          "label": "Qwen3.5 27B",
+          "date": "Feb 2026"
+        },
+        {
+          "year": 2026.62,
+          "score": 79.5,
+          "label": "Qwen3.8 27B",
+          "date": "Aug 2026"
+        }
       ]
     },
     {
@@ -1180,8 +1367,18 @@
       "shortMeta": "from Gemma 3 4B",
       "dumbbellSub": "Gemma 3 4B → Gemma 4 E4B",
       "points": [
-        { "year": 2025.2, "score": 28.3, "label": "Gemma 3 4B", "date": "Mar 2025" },
-        { "year": 2026.25, "score": 44.2, "label": "Gemma 4 E4B", "date": "Apr 2026" }
+        {
+          "year": 2025.2,
+          "score": 28.3,
+          "label": "Gemma 3 4B",
+          "date": "Mar 2025"
+        },
+        {
+          "year": 2026.25,
+          "score": 44.2,
+          "label": "Gemma 4 E4B",
+          "date": "Apr 2026"
+        }
       ]
     },
     {
@@ -1191,8 +1388,18 @@
       "shortMeta": "from Gemma 3 12B",
       "dumbbellSub": "Gemma 3 12B → Gemma 4 12B",
       "points": [
-        { "year": 2025.2, "score": 36.7, "label": "Gemma 3 12B", "date": "Mar 2025" },
-        { "year": 2026.42, "score": 74.0, "label": "Gemma 4 12B", "date": "Jun 2026" }
+        {
+          "year": 2025.2,
+          "score": 36.7,
+          "label": "Gemma 3 12B",
+          "date": "Mar 2025"
+        },
+        {
+          "year": 2026.42,
+          "score": 74.0,
+          "label": "Gemma 4 12B",
+          "date": "Jun 2026"
+        }
       ]
     },
     {
@@ -1202,8 +1409,18 @@
       "shortMeta": "26B MoE · 3.8B act",
       "dumbbellSub": "Gemma 3 27B → Gemma 4 26B-A4B",
       "points": [
-        { "year": 2025.2, "score": 31.8, "label": "Gemma 3 27B", "date": "Mar 2025" },
-        { "year": 2026.25, "score": 72.4, "label": "Gemma 4 26B-A4B", "date": "Apr 2026" }
+        {
+          "year": 2025.2,
+          "score": 31.8,
+          "label": "Gemma 3 27B",
+          "date": "Mar 2025"
+        },
+        {
+          "year": 2026.25,
+          "score": 72.4,
+          "label": "Gemma 4 26B-A4B",
+          "date": "Apr 2026"
+        }
       ]
     },
     {
@@ -1213,8 +1430,18 @@
       "shortMeta": "from Gemma 3 1B",
       "dumbbellSub": "Gemma 3 1B → Gemma 4 E2B",
       "points": [
-        { "year": 2025.2, "score": 19.9, "label": "Gemma 3 1B", "date": "Mar 2025" },
-        { "year": 2026.25, "score": 38.0, "label": "Gemma 4 E2B", "date": "Apr 2026" }
+        {
+          "year": 2025.2,
+          "score": 19.9,
+          "label": "Gemma 3 1B",
+          "date": "Mar 2025"
+        },
+        {
+          "year": 2026.25,
+          "score": 38.0,
+          "label": "Gemma 4 E2B",
+          "date": "Apr 2026"
+        }
       ]
     },
     {
@@ -1224,8 +1451,18 @@
       "shortMeta": "35B MoE · 3.0B act",
       "dumbbellSub": "Qwen3 30B-A3B → Qwen3.5 35B-A3B",
       "points": [
-        { "year": 2025.33, "score": 41.5, "label": "Qwen3 30B-A3B", "date": "Apr 2025" },
-        { "year": 2026.13, "score": 72.5, "label": "Qwen3.5 35B-A3B", "date": "Feb 2026" }
+        {
+          "year": 2025.33,
+          "score": 41.5,
+          "label": "Qwen3 30B-A3B",
+          "date": "Apr 2025"
+        },
+        {
+          "year": 2026.13,
+          "score": 72.5,
+          "label": "Qwen3.5 35B-A3B",
+          "date": "Feb 2026"
+        }
       ]
     },
     {
@@ -1235,8 +1472,18 @@
       "shortMeta": "from Qwen3 8B",
       "dumbbellSub": "Qwen3 8B → Qwen3.5 9B",
       "points": [
-        { "year": 2025.33, "score": 33.5, "label": "Qwen3 8B", "date": "Apr 2025" },
-        { "year": 2026.17, "score": 66.7, "label": "Qwen3.5 9B", "date": "Mar 2026" }
+        {
+          "year": 2025.33,
+          "score": 33.5,
+          "label": "Qwen3 8B",
+          "date": "Apr 2025"
+        },
+        {
+          "year": 2026.17,
+          "score": 66.7,
+          "label": "Qwen3.5 9B",
+          "date": "Mar 2026"
+        }
       ]
     },
     {
@@ -1246,8 +1493,18 @@
       "shortMeta": "from Qwen3 4B",
       "dumbbellSub": "Qwen3 4B → Qwen3.5 4B",
       "points": [
-        { "year": 2025.33, "score": 32.5, "label": "Qwen3 4B", "date": "Apr 2025" },
-        { "year": 2026.17, "score": 59.2, "label": "Qwen3.5 4B", "date": "Mar 2026" }
+        {
+          "year": 2025.33,
+          "score": 32.5,
+          "label": "Qwen3 4B",
+          "date": "Apr 2025"
+        },
+        {
+          "year": 2026.17,
+          "score": 59.2,
+          "label": "Qwen3.5 4B",
+          "date": "Mar 2026"
+        }
       ]
     },
     {
@@ -1255,11 +1512,26 @@
       "title": "Gemini 3.1 Pro",
       "subtitle": "Cloud · Lineage from Gemini 2.5 Pro → 3 Pro",
       "shortMeta": "from Gemini 2.5 Pro",
-      "dumbbellSub": "Gemini 2.5 Pro → Gemini 3.1 Pro",
+      "dumbbellSub": "Gemini 2.5 → 3 → 3.1 Pro",
       "points": [
-        { "year": 2025.22, "score": 48.7, "label": "Gemini 2.5 Pro", "date": "Mar 2025" },
-        { "year": 2025.88, "score": 70.4, "label": "Gemini 3 Pro", "date": "Nov 2025" },
-        { "year": 2026.12, "score": 77.1, "label": "Gemini 3.1 Pro", "date": "Feb 2026" }
+        {
+          "year": 2025.22,
+          "score": 48.7,
+          "label": "Gemini 2.5 Pro",
+          "date": "Mar 2025"
+        },
+        {
+          "year": 2025.88,
+          "score": 70.4,
+          "label": "Gemini 3 Pro",
+          "date": "Nov 2025"
+        },
+        {
+          "year": 2026.12,
+          "score": 77.1,
+          "label": "Gemini 3.1 Pro",
+          "date": "Feb 2026"
+        }
       ]
     },
     {
@@ -1269,8 +1541,18 @@
       "shortMeta": "from Gemini 2.5 Pro",
       "dumbbellSub": "Gemini 2.5 Pro → Gemini 3 Flash",
       "points": [
-        { "year": 2025.22, "score": 48.7, "label": "Gemini 2.5 Pro", "date": "Mar 2025" },
-        { "year": 2025.96, "score": 78.0, "label": "Gemini 3 Flash", "date": "Dec 2025" }
+        {
+          "year": 2025.22,
+          "score": 48.7,
+          "label": "Gemini 2.5 Pro",
+          "date": "Mar 2025"
+        },
+        {
+          "year": 2025.96,
+          "score": 78.0,
+          "label": "Gemini 3 Flash",
+          "date": "Dec 2025"
+        }
       ]
     },
     {
@@ -1278,12 +1560,32 @@
       "title": "Claude Fable 5.2",
       "subtitle": "Cloud · Lineage from Claude 3.7 Sonnet → Opus 4.5 / 4.7",
       "shortMeta": "from Claude 3.7 Sonnet",
-      "dumbbellSub": "Claude 3.7 Sonnet → Fable 5.2",
+      "dumbbellSub": "Claude 3.7 → 4.5/4.7 → Fable 5.2",
       "points": [
-        { "year": 2025.15, "score": 48.3, "label": "Claude 3.7 Sonnet", "date": "Feb 2025" },
-        { "year": 2025.9, "score": 58.0, "label": "Claude Opus 4.5", "date": "Nov 2025" },
-        { "year": 2026.28, "score": 58.6, "label": "Claude Opus 4.7", "date": "Apr 2026" },
-        { "year": 2026.86, "score": 63.5, "label": "Claude Fable 5.2", "date": "Nov 2026" }
+        {
+          "year": 2025.15,
+          "score": 48.3,
+          "label": "Claude 3.7 Sonnet",
+          "date": "Feb 2025"
+        },
+        {
+          "year": 2025.9,
+          "score": 58.0,
+          "label": "Claude Opus 4.5",
+          "date": "Nov 2025"
+        },
+        {
+          "year": 2026.28,
+          "score": 58.6,
+          "label": "Claude Opus 4.7",
+          "date": "Apr 2026"
+        },
+        {
+          "year": 2026.86,
+          "score": 63.5,
+          "label": "Claude Fable 5.2",
+          "date": "Nov 2026"
+        }
       ]
     },
     {
@@ -1293,8 +1595,129 @@
       "shortMeta": "from Claude 3.7 Sonnet",
       "dumbbellSub": "Claude 3.7 Sonnet → Sonnet 4.6",
       "points": [
-        { "year": 2025.15, "score": 48.3, "label": "Claude 3.7 Sonnet", "date": "Feb 2025" },
-        { "year": 2026.12, "score": 56.6, "label": "Claude Sonnet 4.6", "date": "Feb 2026" }
+        {
+          "year": 2025.15,
+          "score": 48.3,
+          "label": "Claude 3.7 Sonnet",
+          "date": "Feb 2025"
+        },
+        {
+          "year": 2026.12,
+          "score": 56.6,
+          "label": "Claude Sonnet 4.6",
+          "date": "Feb 2026"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.5-27b",
+      "title": "Qwen3.5 27B",
+      "subtitle": "27B Dense · Lineage from Qwen3 32B",
+      "shortMeta": "from Qwen3 32B",
+      "dumbbellSub": "Qwen3 32B → Qwen3.5 27B",
+      "points": [
+        {
+          "year": 2025.33,
+          "score": 36.3,
+          "label": "Qwen3 32B",
+          "date": "Apr 2025"
+        },
+        {
+          "year": 2026.13,
+          "score": 75.6,
+          "label": "Qwen3.5 27B",
+          "date": "Feb 2026"
+        }
+      ]
+    },
+    {
+      "id": "gemini-3-pro",
+      "title": "Gemini 3 Pro",
+      "subtitle": "Cloud · Lineage from Gemini 2.5 Pro",
+      "shortMeta": "from Gemini 2.5 Pro",
+      "dumbbellSub": "Gemini 2.5 Pro → Gemini 3 Pro",
+      "points": [
+        {
+          "year": 2025.22,
+          "score": 48.7,
+          "label": "Gemini 2.5 Pro",
+          "date": "Mar 2025"
+        },
+        {
+          "year": 2025.88,
+          "score": 70.4,
+          "label": "Gemini 3 Pro",
+          "date": "Nov 2025"
+        }
+      ]
+    },
+    {
+      "id": "claude-opus-4.7",
+      "title": "Claude Opus 4.7",
+      "subtitle": "Cloud · Lineage from Claude 3.7 Sonnet → Opus 4.5",
+      "shortMeta": "from Claude 3.7 Sonnet",
+      "dumbbellSub": "Claude 3.7 Sonnet → Opus 4.7",
+      "points": [
+        {
+          "year": 2025.15,
+          "score": 48.3,
+          "label": "Claude 3.7 Sonnet",
+          "date": "Feb 2025"
+        },
+        {
+          "year": 2025.9,
+          "score": 58.0,
+          "label": "Claude Opus 4.5",
+          "date": "Nov 2025"
+        },
+        {
+          "year": 2026.28,
+          "score": 58.6,
+          "label": "Claude Opus 4.7",
+          "date": "Apr 2026"
+        }
+      ]
+    },
+    {
+      "id": "claude-opus-4.5",
+      "title": "Claude Opus 4.5",
+      "subtitle": "Cloud · Lineage from Claude 3.7 Sonnet",
+      "shortMeta": "from Claude 3.7 Sonnet",
+      "dumbbellSub": "Claude 3.7 Sonnet → Opus 4.5",
+      "points": [
+        {
+          "year": 2025.15,
+          "score": 48.3,
+          "label": "Claude 3.7 Sonnet",
+          "date": "Feb 2025"
+        },
+        {
+          "year": 2025.9,
+          "score": 58.0,
+          "label": "Claude Opus 4.5",
+          "date": "Nov 2025"
+        }
+      ]
+    },
+    {
+      "id": "claude-opus-4.6",
+      "title": "Claude Opus 4.6",
+      "subtitle": "Cloud · Lineage from Claude 3.7 Sonnet",
+      "shortMeta": "from Claude 3.7 Sonnet",
+      "dumbbellSub": "Claude 3.7 Sonnet → Opus 4.6",
+      "points": [
+        {
+          "year": 2025.15,
+          "score": 48.3,
+          "label": "Claude 3.7 Sonnet",
+          "date": "Feb 2025"
+        },
+        {
+          "year": 2026.1,
+          "score": 53.1,
+          "label": "Claude Opus 4.6",
+          "date": "Feb 2026"
+        }
       ]
     }
   ],
@@ -1305,29 +1728,788 @@
   ],
   "serverTargets": {
     "ifbench": [
-      { "id": "qwen3.8-max", "name": "Qwen3.8 Max", "score": 82.8, "estimated": false },
-      { "id": "gemini-3-flash", "name": "Gemini 3 Flash", "score": 78.0, "estimated": false },
-      { "id": "gemini-3.1-pro", "name": "Gemini 3.1 Pro", "score": 77.1, "estimated": false },
-      { "id": "gemini-3-pro", "name": "Gemini 3 Pro", "score": 70.4, "estimated": false },
-      { "id": "claude-fable-5.2", "name": "Claude Fable 5.2", "score": 63.5, "estimated": false },
-      { "id": "claude-opus-4.7", "name": "Claude Opus 4.7", "score": 58.6, "estimated": false },
-      { "id": "claude-opus-4.5", "name": "Claude Opus 4.5", "score": 58.0, "estimated": false },
-      { "id": "claude-sonnet-4.6", "name": "Claude Sonnet 4.6", "score": 56.6, "estimated": false },
-      { "id": "claude-haiku-4.5", "name": "Claude Haiku 4.5", "score": 54.3, "estimated": false },
-      { "id": "claude-opus-4.6", "name": "Claude Opus 4.6", "score": 53.1, "estimated": false }
+      {
+        "id": "qwen3.8-max",
+        "name": "Qwen3.8 Max",
+        "score": 82.8,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3-flash",
+        "name": "Gemini 3 Flash",
+        "score": 78.0,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3.1-pro",
+        "name": "Gemini 3.1 Pro",
+        "score": 77.1,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3-pro",
+        "name": "Gemini 3 Pro",
+        "score": 70.4,
+        "estimated": false
+      },
+      {
+        "id": "claude-fable-5.2",
+        "name": "Claude Fable 5.2",
+        "score": 63.5,
+        "estimated": false
+      },
+      {
+        "id": "claude-opus-4.7",
+        "name": "Claude Opus 4.7",
+        "score": 58.6,
+        "estimated": false
+      },
+      {
+        "id": "claude-opus-4.5",
+        "name": "Claude Opus 4.5",
+        "score": 58.0,
+        "estimated": false
+      },
+      {
+        "id": "claude-sonnet-4.6",
+        "name": "Claude Sonnet 4.6",
+        "score": 56.6,
+        "estimated": false
+      },
+      {
+        "id": "claude-haiku-4.5",
+        "name": "Claude Haiku 4.5",
+        "score": 54.3,
+        "estimated": false
+      },
+      {
+        "id": "claude-opus-4.6",
+        "name": "Claude Opus 4.6",
+        "score": 53.1,
+        "estimated": false
+      }
     ],
     "ifeval": [
-      { "id": "claude-3.7-sonnet", "name": "Claude 3.7 Sonnet", "score": 93.2, "estimated": false },
-      { "id": "gemini-2.5-pro", "name": "Gemini 2.5 Pro", "score": 88.0, "estimated": false }
+      {
+        "id": "claude-3.7-sonnet",
+        "name": "Claude 3.7 Sonnet",
+        "score": 93.2,
+        "estimated": false
+      },
+      {
+        "id": "gemini-2.5-pro",
+        "name": "Gemini 2.5 Pro",
+        "score": 88.0,
+        "estimated": false
+      }
     ],
     "multichallenge": [
-      { "id": "gemini-4-carbon", "name": "Gemini 4 Carbon", "score": 85.9, "estimated": false },
-      { "id": "gemini-4-hydrogen", "name": "Gemini 4 Hydrogen", "score": 80.6, "estimated": false },
-      { "id": "claude-fable-5.2", "name": "Claude Fable 5.2", "score": 80.4, "estimated": false },
-      { "id": "gemini-4-argon", "name": "Gemini 4 Argon", "score": 78.7, "estimated": false },
-      { "id": "claude-haiku-5.5", "name": "Claude Haiku 5.5", "score": 67.7, "estimated": false },
-      { "id": "gemini-3-pro", "name": "Gemini 3 Pro", "score": 65.7, "estimated": false },
-      { "id": "claude-opus-4.6", "name": "Claude Opus 4.6", "score": 56.0, "estimated": false }
+      {
+        "id": "gemini-4-carbon",
+        "name": "Gemini 4 Carbon",
+        "score": 85.9,
+        "estimated": false
+      },
+      {
+        "id": "gemini-4-hydrogen",
+        "name": "Gemini 4 Hydrogen",
+        "score": 80.6,
+        "estimated": false
+      },
+      {
+        "id": "claude-fable-5.2",
+        "name": "Claude Fable 5.2",
+        "score": 80.4,
+        "estimated": false
+      },
+      {
+        "id": "gemini-4-argon",
+        "name": "Gemini 4 Argon",
+        "score": 78.7,
+        "estimated": false
+      },
+      {
+        "id": "claude-haiku-5.5",
+        "name": "Claude Haiku 5.5",
+        "score": 67.7,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3-pro",
+        "name": "Gemini 3 Pro",
+        "score": 65.7,
+        "estimated": false
+      },
+      {
+        "id": "claude-opus-4.6",
+        "name": "Claude Opus 4.6",
+        "score": 56.0,
+        "estimated": false
+      }
+    ],
+    "ifbenchFast": [
+      {
+        "id": "claude-opus-4.6",
+        "name": "Claude Opus 4.6 (Fast)",
+        "score": 45.0,
+        "estimated": false
+      },
+      {
+        "id": "claude-3.7-sonnet",
+        "name": "Claude 3.7 Sonnet (Fast)",
+        "score": 44.0,
+        "estimated": false
+      },
+      {
+        "id": "claude-opus-4.5",
+        "name": "Claude Opus 4.5 (Fast)",
+        "score": 43.0,
+        "estimated": false
+      },
+      {
+        "id": "claude-haiku-4.5",
+        "name": "Claude Haiku 4.5 (Fast)",
+        "score": 42.0,
+        "estimated": false
+      },
+      {
+        "id": "gemini-2.5-pro",
+        "name": "Gemini 2.5 Pro (Fast)",
+        "score": 41.7,
+        "estimated": false
+      },
+      {
+        "id": "claude-sonnet-4.6",
+        "name": "Claude Sonnet 4.6 (Fast)",
+        "score": 41.2,
+        "estimated": false
+      }
+    ],
+    "gemmaModelCardIf": []
+  },
+  "benchmarkLineages": {
+    "ifeval": [
+      {
+        "id": "gemma-4-31b",
+        "title": "Gemma 4 31B",
+        "subtitle": "31B Dense · Gemma 2 27B → Gemma 3 27B → Gemma 4 31B",
+        "shortMeta": "from Gemma 2 27B",
+        "dumbbellSub": "Gemma 2 27B → 3 27B → 4 31B",
+        "points": [
+          {
+            "year": 2024.48,
+            "score": 91.1,
+            "label": "Gemma 2 27B",
+            "date": "Jun 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 90.4,
+            "label": "Gemma 3 27B",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2026.25,
+            "score": 98.9,
+            "label": "Gemma 4 31B",
+            "date": "Apr 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-4-26b-a4b",
+        "title": "Gemma 4 26B-A4B",
+        "subtitle": "26B MoE · Gemma 2 27B → Gemma 3 27B → Gemma 4 26B-A4B",
+        "shortMeta": "from Gemma 2 27B",
+        "dumbbellSub": "Gemma 2 27B → 3 27B → 4 26B-A4B",
+        "points": [
+          {
+            "year": 2024.48,
+            "score": 91.1,
+            "label": "Gemma 2 27B",
+            "date": "Jun 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 90.4,
+            "label": "Gemma 3 27B",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2026.25,
+            "score": 98.5,
+            "label": "Gemma 4 26B-A4B",
+            "date": "Apr 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-4-12b",
+        "title": "Gemma 4 12B",
+        "subtitle": "12B Dense · Gemma 2 9B → Gemma 3 12B → Gemma 4 12B",
+        "shortMeta": "from Gemma 2 9B",
+        "dumbbellSub": "Gemma 2 9B → 3 12B → 4 12B",
+        "points": [
+          {
+            "year": 2024.48,
+            "score": 88.4,
+            "label": "Gemma 2 9B",
+            "date": "Jun 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 88.9,
+            "label": "Gemma 3 12B",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2026.42,
+            "score": 97.2,
+            "label": "Gemma 4 12B",
+            "date": "Jun 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-4-e4b",
+        "title": "Gemma 4 E4B",
+        "subtitle": "8B (4.5B eff) · Gemma 2 2B → Gemma 3 4B → Gemma 4 E4B",
+        "shortMeta": "from Gemma 2 2B",
+        "dumbbellSub": "Gemma 2 2B → 3 4B → 4 E4B",
+        "points": [
+          {
+            "year": 2024.55,
+            "score": 80.4,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 90.2,
+            "label": "Gemma 3 4B",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2026.25,
+            "score": 96.7,
+            "label": "Gemma 4 E4B",
+            "date": "Apr 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-4-e2b",
+        "title": "Gemma 4 E2B",
+        "subtitle": "5.1B (2.3B eff) · Gemma 2 2B → Gemma 3 1B → Gemma 4 E2B",
+        "shortMeta": "from Gemma 2 2B",
+        "dumbbellSub": "Gemma 2 2B → 3 1B → 4 E2B",
+        "points": [
+          {
+            "year": 2024.55,
+            "score": 80.4,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 80.2,
+            "label": "Gemma 3 1B",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2026.25,
+            "score": 94.6,
+            "label": "Gemma 4 E2B",
+            "date": "Apr 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-3-12b",
+        "title": "Gemma 3 12B",
+        "subtitle": "12B Dense · Gemma 2 9B → Gemma 3 12B",
+        "shortMeta": "from Gemma 2 9B",
+        "dumbbellSub": "Gemma 2 9B → Gemma 3 12B",
+        "points": [
+          {
+            "year": 2024.48,
+            "score": 88.4,
+            "label": "Gemma 2 9B",
+            "date": "Jun 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 88.9,
+            "label": "Gemma 3 12B",
+            "date": "Mar 2025"
+          }
+        ]
+      },
+      {
+        "id": "gemma-3-4b",
+        "title": "Gemma 3 4B",
+        "subtitle": "4B Dense · Gemma 2 2B → Gemma 3 4B",
+        "shortMeta": "from Gemma 2 2B",
+        "dumbbellSub": "Gemma 2 2B → Gemma 3 4B",
+        "points": [
+          {
+            "year": 2024.55,
+            "score": 80.4,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 90.2,
+            "label": "Gemma 3 4B",
+            "date": "Mar 2025"
+          }
+        ]
+      },
+      {
+        "id": "qwen3.5-27b",
+        "title": "Qwen3.5 27B",
+        "subtitle": "27B Dense · Qwen3 32B → Qwen3.5 27B",
+        "shortMeta": "from Qwen3 32B",
+        "dumbbellSub": "Qwen3 32B → Qwen3.5 27B",
+        "points": [
+          {
+            "year": 2025.33,
+            "score": 92.1,
+            "label": "Qwen3 32B",
+            "date": "Apr 2025"
+          },
+          {
+            "year": 2026.13,
+            "score": 95.0,
+            "label": "Qwen3.5 27B",
+            "date": "Feb 2026"
+          }
+        ]
+      },
+      {
+        "id": "qwen3.5-35b-a3b",
+        "title": "Qwen3.5 35B-A3B",
+        "subtitle": "35B MoE · Qwen3 30B-A3B → Qwen3.5 35B-A3B",
+        "shortMeta": "from Qwen3 30B-A3B",
+        "dumbbellSub": "Qwen3 30B-A3B → Qwen3.5 35B-A3B",
+        "points": [
+          {
+            "year": 2025.33,
+            "score": 91.0,
+            "label": "Qwen3 30B-A3B",
+            "date": "Apr 2025"
+          },
+          {
+            "year": 2026.13,
+            "score": 91.9,
+            "label": "Qwen3.5 35B-A3B",
+            "date": "Feb 2026"
+          }
+        ]
+      },
+      {
+        "id": "qwen3.5-9b",
+        "title": "Qwen3.5 9B",
+        "subtitle": "9B Dense · Qwen3 8B → Qwen3.5 9B",
+        "shortMeta": "from Qwen3 8B",
+        "dumbbellSub": "Qwen3 8B → Qwen3.5 9B",
+        "points": [
+          {
+            "year": 2025.33,
+            "score": 89.8,
+            "label": "Qwen3 8B",
+            "date": "Apr 2025"
+          },
+          {
+            "year": 2026.17,
+            "score": 91.5,
+            "label": "Qwen3.5 9B",
+            "date": "Mar 2026"
+          }
+        ]
+      },
+      {
+        "id": "qwen3.5-4b",
+        "title": "Qwen3.5 4B",
+        "subtitle": "4B Dense · Qwen3 4B → Qwen3.5 4B",
+        "shortMeta": "from Qwen3 4B",
+        "dumbbellSub": "Qwen3 4B → Qwen3.5 4B",
+        "points": [
+          {
+            "year": 2025.33,
+            "score": 87.4,
+            "label": "Qwen3 4B",
+            "date": "Apr 2025"
+          },
+          {
+            "year": 2026.17,
+            "score": 89.8,
+            "label": "Qwen3.5 4B",
+            "date": "Mar 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-1.1-7b",
+        "title": "Gemma 1.1 7B",
+        "subtitle": "7B Dense · Gemma 1 7B → Gemma 1.1 7B",
+        "shortMeta": "from Gemma 1 7B",
+        "dumbbellSub": "Gemma 1 7B → Gemma 1.1 7B",
+        "points": [
+          {
+            "year": 2024.14,
+            "score": 38.7,
+            "label": "Gemma 1 7B",
+            "date": "Feb 2024"
+          },
+          {
+            "year": 2024.27,
+            "score": 50.4,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          }
+        ]
+      },
+      {
+        "id": "gemma-1.1-2b",
+        "title": "Gemma 1.1 2B",
+        "subtitle": "2B Dense · Gemma 1 2B → Gemma 1.1 2B",
+        "shortMeta": "from Gemma 1 2B",
+        "dumbbellSub": "Gemma 1 2B → Gemma 1.1 2B",
+        "points": [
+          {
+            "year": 2024.14,
+            "score": 26.9,
+            "label": "Gemma 1 2B",
+            "date": "Feb 2024"
+          },
+          {
+            "year": 2024.27,
+            "score": 30.7,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          }
+        ]
+      }
+    ],
+    "multichallenge": [
+      {
+        "id": "gemini-4-carbon",
+        "title": "Gemini 4 Carbon",
+        "subtitle": "Cloud High · Gemini 2.5 Pro → 3 Pro → 4 Carbon",
+        "shortMeta": "from Gemini 2.5 Pro",
+        "dumbbellSub": "Gemini 2.5 Pro → 3 Pro → 4 Carbon",
+        "points": [
+          {
+            "year": 2025.22,
+            "score": 51.9,
+            "label": "Gemini 2.5 Pro",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2025.88,
+            "score": 65.7,
+            "label": "Gemini 3 Pro",
+            "date": "Nov 2025"
+          },
+          {
+            "year": 2026.86,
+            "score": 85.9,
+            "label": "Gemini 4 Carbon",
+            "date": "Nov 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemini-4-hydrogen",
+        "title": "Gemini 4 Hydrogen",
+        "subtitle": "Cloud Fast · Gemini 2.5 Pro → 3 Pro → 4 Hydrogen",
+        "shortMeta": "from Gemini 2.5 Pro",
+        "dumbbellSub": "Gemini 2.5 Pro → 3 Pro → 4 Hydrogen",
+        "points": [
+          {
+            "year": 2025.22,
+            "score": 51.9,
+            "label": "Gemini 2.5 Pro",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2025.88,
+            "score": 65.7,
+            "label": "Gemini 3 Pro",
+            "date": "Nov 2025"
+          },
+          {
+            "year": 2026.86,
+            "score": 80.6,
+            "label": "Gemini 4 Hydrogen",
+            "date": "Nov 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemini-4-argon",
+        "title": "Gemini 4 Argon",
+        "subtitle": "Cloud Reasoning · Gemini 2.5 Pro → 3 Pro → 4 Argon",
+        "shortMeta": "from Gemini 2.5 Pro",
+        "dumbbellSub": "Gemini 2.5 Pro → 3 Pro → 4 Argon",
+        "points": [
+          {
+            "year": 2025.22,
+            "score": 51.9,
+            "label": "Gemini 2.5 Pro",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2025.88,
+            "score": 65.7,
+            "label": "Gemini 3 Pro",
+            "date": "Nov 2025"
+          },
+          {
+            "year": 2026.78,
+            "score": 78.7,
+            "label": "Gemini 4 Argon",
+            "date": "Oct 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemini-3-pro",
+        "title": "Gemini 3 Pro",
+        "subtitle": "Cloud · Gemini 2.5 Pro → Gemini 3 Pro",
+        "shortMeta": "from Gemini 2.5 Pro",
+        "dumbbellSub": "Gemini 2.5 Pro → Gemini 3 Pro",
+        "points": [
+          {
+            "year": 2025.22,
+            "score": 51.9,
+            "label": "Gemini 2.5 Pro",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2025.88,
+            "score": 65.7,
+            "label": "Gemini 3 Pro",
+            "date": "Nov 2025"
+          }
+        ]
+      },
+      {
+        "id": "claude-fable-5.2",
+        "title": "Claude Fable 5.2",
+        "subtitle": "Cloud · Claude Opus 4.6 → Claude Fable 5.2",
+        "shortMeta": "from Claude Opus 4.6",
+        "dumbbellSub": "Claude Opus 4.6 → Fable 5.2",
+        "points": [
+          {
+            "year": 2026.1,
+            "score": 56.0,
+            "label": "Claude Opus 4.6",
+            "date": "Feb 2026"
+          },
+          {
+            "year": 2026.86,
+            "score": 80.4,
+            "label": "Claude Fable 5.2",
+            "date": "Nov 2026"
+          }
+        ]
+      },
+      {
+        "id": "claude-haiku-5.5",
+        "title": "Claude Haiku 5.5",
+        "subtitle": "Cloud Fast · Claude Haiku 4.5 → Claude Haiku 5.5",
+        "shortMeta": "from Claude Haiku 4.5",
+        "dumbbellSub": "Claude Haiku 4.5 → Haiku 5.5",
+        "points": [
+          {
+            "year": 2025.78,
+            "score": 50.5,
+            "label": "Claude Haiku 4.5",
+            "date": "Oct 2025"
+          },
+          {
+            "year": 2026.78,
+            "score": 67.7,
+            "label": "Claude Haiku 5.5",
+            "date": "Oct 2026"
+          }
+        ]
+      },
+      {
+        "id": "nemotron-bolt-e4b",
+        "title": "Nemotron Bolt E4B",
+        "subtitle": "Gemma 4 E4B fine-tune · Gemma 4 E4B → Nemotron Bolt E4B",
+        "shortMeta": "from Gemma 4 E4B",
+        "dumbbellSub": "Gemma 4 E4B → Nemotron Bolt E4B",
+        "points": [
+          {
+            "year": 2026.25,
+            "score": 43.2,
+            "label": "Gemma 4 E4B",
+            "date": "Apr 2026"
+          },
+          {
+            "year": 2026.7,
+            "score": 56.0,
+            "label": "Nemotron Bolt E4B",
+            "date": "Sep 2026"
+          }
+        ]
+      }
+    ],
+    "ifbenchFast": [
+      {
+        "id": "gemma-4-31b",
+        "title": "Gemma 4 31B",
+        "subtitle": "31B Dense · Non-reasoning from Gemma 3 27B",
+        "shortMeta": "from Gemma 3 27B",
+        "dumbbellSub": "Gemma 3 27B → Gemma 4 31B",
+        "points": [
+          {
+            "year": 2025.2,
+            "score": 31.8,
+            "label": "Gemma 3 27B",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2026.25,
+            "score": 53.5,
+            "label": "Gemma 4 31B",
+            "date": "Apr 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-4-26b-a4b",
+        "title": "Gemma 4 26B-A4B",
+        "subtitle": "26B MoE · Non-reasoning from Gemma 3 27B",
+        "shortMeta": "from Gemma 3 27B",
+        "dumbbellSub": "Gemma 3 27B → Gemma 4 26B-A4B",
+        "points": [
+          {
+            "year": 2025.2,
+            "score": 31.8,
+            "label": "Gemma 3 27B",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2026.25,
+            "score": 45.4,
+            "label": "Gemma 4 26B-A4B",
+            "date": "Apr 2026"
+          }
+        ]
+      },
+      {
+        "id": "qwen3.5-9b",
+        "title": "Qwen3.5 9B",
+        "subtitle": "9B Dense · Non-reasoning from Qwen3 8B",
+        "shortMeta": "from Qwen3 8B",
+        "dumbbellSub": "Qwen3 8B → Qwen3.5 9B",
+        "points": [
+          {
+            "year": 2025.33,
+            "score": 28.6,
+            "label": "Qwen3 8B",
+            "date": "Apr 2025"
+          },
+          {
+            "year": 2026.17,
+            "score": 37.8,
+            "label": "Qwen3.5 9B",
+            "date": "Mar 2026"
+          }
+        ]
+      },
+      {
+        "id": "claude-opus-4.6",
+        "title": "Claude Opus 4.6",
+        "subtitle": "Cloud · Non-reasoning from Claude 3.7 Sonnet",
+        "shortMeta": "from Claude 3.7 Sonnet",
+        "dumbbellSub": "Claude 3.7 Sonnet → Opus 4.6",
+        "points": [
+          {
+            "year": 2025.15,
+            "score": 44.0,
+            "label": "Claude 3.7 Sonnet",
+            "date": "Feb 2025"
+          },
+          {
+            "year": 2026.1,
+            "score": 45.0,
+            "label": "Claude Opus 4.6",
+            "date": "Feb 2026"
+          }
+        ]
+      }
+    ],
+    "gemmaModelCardIf": [
+      {
+        "id": "gemma-2-27b",
+        "title": "Gemma 2 27B",
+        "subtitle": "27B Dense · Gemma 1.1 7B → Gemma 2 27B (Table 15)",
+        "shortMeta": "from Gemma 1.1 7B",
+        "dumbbellSub": "Gemma 1.1 7B → Gemma 2 27B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 24.3,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.48,
+            "score": 37.7,
+            "label": "Gemma 2 27B",
+            "date": "Jun 2024"
+          }
+        ]
+      },
+      {
+        "id": "gemma-2-9b",
+        "title": "Gemma 2 9B",
+        "subtitle": "9B Dense · Gemma 1.1 7B → Gemma 2 9B (Table 15)",
+        "shortMeta": "from Gemma 1.1 7B",
+        "dumbbellSub": "Gemma 1.1 7B → Gemma 2 9B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 24.3,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.48,
+            "score": 34.1,
+            "label": "Gemma 2 9B",
+            "date": "Jun 2024"
+          }
+        ]
+      },
+      {
+        "id": "gemma-2-2b",
+        "title": "Gemma 2 2B",
+        "subtitle": "2B Dense · Gemma 1.1 7B → Gemma 2 2B (Table 15)",
+        "shortMeta": "from Gemma 1.1 7B",
+        "dumbbellSub": "Gemma 1.1 7B → Gemma 2 2B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 24.3,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.55,
+            "score": 26.5,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          }
+        ]
+      }
     ]
   }
 }

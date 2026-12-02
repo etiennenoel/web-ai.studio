@@ -3,7 +3,7 @@ import {InstructionFollowingDataset} from '../interfaces/instruction-following.i
 
 describe('InstructionFollowingUrlSerialiser', () => {
   const dataset: InstructionFollowingDataset = {
-    metadata: {updatedAt: '2026-12-02', version: '1.0.0', notes: ''},
+    metadata: {updatedAt: '2026-12-02', version: '1.4.0', notes: ''},
     presets: [
       {
         id: 'default',
@@ -24,7 +24,7 @@ describe('InstructionFollowingUrlSerialiser', () => {
         paramsDetail: '31B Dense',
         releasedLabel: 'Apr 2026',
         releasedYear: 2026.25,
-        scores: {ifeval: 98.9, ifbench: 75.6, ifbenchFast: 53.5, multichallenge: null},
+        scores: {ifeval: 98.9, ifbench: 75.6, ifbenchFast: 53.5, multichallenge: null, gemmaModelCardIf: null},
         sources: {},
       },
       {
@@ -37,7 +37,7 @@ describe('InstructionFollowingUrlSerialiser', () => {
         paramsDetail: 'Cloud',
         releasedLabel: 'Feb 2026',
         releasedYear: 2026.12,
-        scores: {ifeval: null, ifbench: 77.1, ifbenchFast: null, multichallenge: null},
+        scores: {ifeval: null, ifbench: 77.1, ifbenchFast: null, multichallenge: null, gemmaModelCardIf: null},
         sources: {},
       },
       {
@@ -50,7 +50,7 @@ describe('InstructionFollowingUrlSerialiser', () => {
         paramsDetail: 'Cloud',
         releasedLabel: 'Nov 2026',
         releasedYear: 2026.86,
-        scores: {ifeval: null, ifbench: 63.5, ifbenchFast: null, multichallenge: 80.4},
+        scores: {ifeval: null, ifbench: 63.5, ifbenchFast: null, multichallenge: 80.4, gemmaModelCardIf: null},
         sources: {},
       },
     ],
@@ -66,17 +66,6 @@ describe('InstructionFollowingUrlSerialiser', () => {
           {year: 2026.25, score: 75.6, label: 'Gemma 4 31B', date: 'Apr 2026'},
         ],
       },
-      {
-        id: 'qwen3.8-27b',
-        title: 'Qwen3.8 27B',
-        subtitle: '27B Dense',
-        shortMeta: 'from Qwen3 32B',
-        dumbbellSub: 'Qwen3 32B → Qwen3.8 27B',
-        points: [
-          {year: 2025.33, score: 36.3, label: 'Qwen3 32B', date: 'Apr 2025'},
-          {year: 2026.62, score: 79.5, label: 'Qwen3.8 27B', date: 'Aug 2026'},
-        ],
-      },
     ],
     defaultTrackedLineages: ['gemma-4-31b'],
     serverTargets: {
@@ -89,61 +78,65 @@ describe('InstructionFollowingUrlSerialiser', () => {
     },
   };
 
-  it('produces an empty query object and empty default tracked projections when state equals defaults', () => {
+  it('produces an empty query object when state equals defaults', () => {
     const defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
-    expect(defaults.trackedLineages).toEqual([]);
-    expect(defaults.trackedMcModels).toEqual([]);
     expect(InstructionFollowingUrlSerialiser.toParams(defaults, defaults)).toEqual({});
   });
 
-  it('serialises and parses custom column order and tracked models cleanly', () => {
+  it('serialises and parses shared model selection and projection benchmark state cleanly', () => {
     const defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
     const custom = {
       ...defaults,
-      tab: 'projections' as const,
       cols: ['claude-fable-5.2', 'gemma-4-31b'],
       rows: ['ifbench', 'multichallenge'] as Array<'ifbench' | 'multichallenge'>,
       pace: 'moderate' as const,
-      trackedLineages: ['qwen3.8-27b', 'gemma-4-31b'],
-      trackedMcModels: ['claude-fable-5.2'],
+      projectionBenchmark: 'ifeval' as const,
+      projectionTargetId: 'claude-3.7-sonnet',
     };
     const params = InstructionFollowingUrlSerialiser.toParams(custom, defaults);
-    expect(params['tab']).toBe('projections');
     expect(params['cols']).toBe('claude-fable-5.2,gemma-4-31b');
     expect(params['rows']).toBe('ifbench,multichallenge');
-    expect(params['models']).toBe('qwen3.8-27b,gemma-4-31b');
-    expect(params['mcmodels']).toBe('claude-fable-5.2');
+    expect(params['pbench']).toBe('ifeval');
 
     const restored = InstructionFollowingUrlSerialiser.fromParams(params, dataset, defaults);
     expect(restored).toEqual(custom);
   });
 
-  it('drops untrusted, injected, or unknown query parameters via strict allow-list', () => {
+  it('accepts legacy models/ifemodels/mcmodels params into unified cols when cols is absent', () => {
     const defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
     const restored = InstructionFollowingUrlSerialiser.fromParams(
       {
-        tab: '<script>alert(1)</script>',
-        cols: 'unknown-model,gemma-4-31b,gemma-4-31b,../../etc/passwd',
-        rows: 'ifbench,bogus-row,ifbench,<svg>',
-        bench: 'invalid',
-        target: 'javascript:alert(1)',
-        models: 'bad-id,qwen3.8-27b',
-        mcmodels: 'gemma-4-31b,claude-fable-5.2,<script>',
+        tab: 'projections',
+        models: 'gemma-4-31b,bogus',
+        mcmodels: 'claude-fable-5.2',
       },
       dataset,
       defaults
     );
-    expect(restored.tab).toBe('matrix');
-    expect(restored.cols).toEqual(['gemma-4-31b']);
-    expect(restored.rows).toEqual(['ifbench']);
-    expect(restored.rankingBenchmark).toBe('ifbench');
-    expect(restored.rankingTargetId).toBe('gemini-3.1-pro');
-    expect(restored.trackedLineages).toEqual(['qwen3.8-27b']);
-    expect(restored.trackedMcModels).toEqual(['claude-fable-5.2']);
+    expect(restored.cols).toEqual(['gemma-4-31b', 'claude-fable-5.2']);
   });
 
-  it('preserves more than 16 columns when multiple comparisons are combined', () => {
-    const manyModels = Array.from({length: 20}, (_, idx) => ({
+  it('drops untrusted, legacy, or unknown query parameters via strict allow-list', () => {
+    const defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
+    const restored = InstructionFollowingUrlSerialiser.fromParams(
+      {
+        tab: 'ranking',
+        cols: 'unknown-model,gemma-4-31b,gemma-4-31b,../../etc/passwd',
+        rows: 'ifbench,bogus-row,ifbench,<svg>',
+        ptarget: 'javascript:alert(1)',
+        pbench: '<script>',
+      },
+      dataset,
+      defaults
+    );
+    expect(restored.cols).toEqual(['gemma-4-31b']);
+    expect(restored.rows).toEqual(['ifbench']);
+    expect(restored.projectionBenchmark).toBe('ifbench');
+    expect(restored.projectionTargetId).toBe('qwen3.8-max');
+  });
+
+  it('preserves up to 64 selected models across all families', () => {
+    const manyModels = Array.from({length: 45}, (_, idx) => ({
       ...dataset.models[0],
       id: `model-${idx + 1}`,
       name: `Model ${idx + 1}`,
@@ -159,13 +152,13 @@ describe('InstructionFollowingUrlSerialiser', () => {
       ],
     };
     const defaults = InstructionFollowingUrlSerialiser.buildDefaults(bigDataset);
-    const combinedCols = manyModels.slice(0, 19).map(m => m.id);
+    const combinedCols = manyModels.map(m => m.id);
     const restored = InstructionFollowingUrlSerialiser.fromParams(
       {cols: combinedCols.join(',')},
       bigDataset,
       defaults
     );
-    expect(restored.cols.length).toBe(19);
+    expect(restored.cols.length).toBe(45);
     expect(restored.cols).toEqual(combinedCols);
   });
 });

@@ -13,14 +13,14 @@ import {
   ServerTargetOption,
 } from '../interfaces/instruction-following.interface';
 
-const DATASET_VERSION = '1.3.0';
+const DATASET_VERSION = '1.6.0';
 const DATASET_URL = `/data/instruction-following-benchmarks.json?v=${DATASET_VERSION}`;
 const ALLOWED_MATRIX_ROWS: ReadonlySet<MatrixRowKey> = new Set([
   'ifbench',
   'ifbenchFast',
-  'thinkingLift',
   'ifeval',
   'multichallenge',
+  'gemmaModelCardIf',
 ]);
 
 @Injectable({
@@ -56,6 +56,13 @@ export class InstructionFollowingDatasetService {
     const models = this.validateModels(obj['models']);
     const modelIds = new Set(models.map(m => m.id));
     const lineages = this.validateLineages(obj['lineages']);
+    const rawBenchLineages = (obj['benchmarkLineages'] ?? {}) as Record<string, unknown>;
+    const benchmarkLineages = {
+      ifbenchFast: this.validateLineages(rawBenchLineages['ifbenchFast']),
+      ifeval: this.validateLineages(rawBenchLineages['ifeval']),
+      multichallenge: this.validateLineages(rawBenchLineages['multichallenge']),
+      gemmaModelCardIf: this.validateLineages(rawBenchLineages['gemmaModelCardIf']),
+    };
     const lineageIds = new Set(lineages.map(l => l.id));
     const presets = this.validatePresets(obj['presets'], modelIds);
     const defaultTrackedLineages = Array.isArray(obj['defaultTrackedLineages'])
@@ -64,10 +71,12 @@ export class InstructionFollowingDatasetService {
       : lineages.slice(0, 3).map(l => l.id);
 
     const rawTargets = (obj['serverTargets'] ?? {}) as Record<string, unknown>;
-    const serverTargets: Record<BenchmarkKey, ServerTargetOption[]> = {
+    const serverTargets: InstructionFollowingDataset['serverTargets'] = {
       ifbench: this.validateTargets(rawTargets['ifbench']),
+      ifbenchFast: this.validateTargets(rawTargets['ifbenchFast']),
       ifeval: this.validateTargets(rawTargets['ifeval']),
       multichallenge: this.validateTargets(rawTargets['multichallenge']),
+      gemmaModelCardIf: this.validateTargets(rawTargets['gemmaModelCardIf']),
     };
 
     const meta = (obj['metadata'] ?? {}) as Record<string, unknown>;
@@ -81,6 +90,7 @@ export class InstructionFollowingDatasetService {
       presets,
       models,
       lineages,
+      benchmarkLineages,
       defaultTrackedLineages: defaultTrackedLineages.length
         ? defaultTrackedLineages
         : lineages.slice(0, 3).map(l => l.id),
@@ -127,12 +137,15 @@ export class InstructionFollowingDatasetService {
           ifbench: this.safeScore(scoresObj['ifbench']),
           ifbenchFast: this.safeScore(scoresObj['ifbenchFast']),
           multichallenge: this.safeScore(scoresObj['multichallenge']),
+          gemmaModelCardIf: this.safeScore(scoresObj['gemmaModelCardIf']),
         },
         estimatedScores: estIfbench !== null ? {ifbench: estIfbench} : undefined,
         sources: {
           ifeval: this.safeString(srcObj['ifeval'], 32) || undefined,
           ifbench: this.safeString(srcObj['ifbench'], 32) || undefined,
+          ifbenchFast: this.safeString(srcObj['ifbenchFast'], 32) || undefined,
           multichallenge: this.safeString(srcObj['multichallenge'], 32) || undefined,
+          gemmaModelCardIf: this.safeString(srcObj['gemmaModelCardIf'], 32) || undefined,
         },
       });
     }

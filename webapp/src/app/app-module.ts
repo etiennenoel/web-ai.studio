@@ -216,6 +216,7 @@ import { WebSpeechPlaygroundPage } from './pages/playgrounds/web-speech/web-spee
 import { NoteEditorPage } from './pages/labs/note-editor/note-editor.page';
 import { ConsumerHardwareAnalysisPage } from './pages/dashboards/consumer-hardware-analysis/consumer-hardware-analysis.page';
 import { InstructionFollowingPage } from './pages/dashboards/instruction-following/instruction-following.page';
+import { ModelFamilyPickerComponent } from './pages/dashboards/instruction-following/components/model-family-picker/model-family-picker.component';
 import { ClassifierStatusComponent } from './pages/demos/components/classifier-status/classifier-status.component';
 import { System1TicketRouterDemoComponent } from './pages/demos/features/system1-ticket-router-demo.component';
 import { LiveDraftGuardrailsDemoComponent } from './pages/demos/features/live-draft-guardrails-demo.component';
@@ -276,6 +277,7 @@ import { InstantFormAutofillDemoComponent } from './pages/demos/features/instant
     NoteEditorPage,
     ConsumerHardwareAnalysisPage,
     InstructionFollowingPage,
+    ModelFamilyPickerComponent,
     DemoLayoutComponent,
     DemoPreviewComponent,
     SafeHtmlPipe,

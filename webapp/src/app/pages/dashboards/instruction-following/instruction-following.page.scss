@@ -31,7 +31,6 @@
 :host-context([data-bs-theme="dark"]) { color-scheme: dark; }
 
 .if-page { background: var(--if-bg); color: var(--if-ink); }
-.if-topbar { background: var(--if-surface-sticky); border-bottom: 1px solid var(--if-border); backdrop-filter: blur(10px); }
 .if-card { background: var(--if-surface); border: 1px solid var(--if-border); }
 .if-subtle { background: var(--if-bg-subtle); border: 1px solid var(--if-border); }
 .if-seg { background: var(--if-surface-2); }
@@ -78,11 +77,6 @@
 }
 .if-bcard-dot { background: var(--if-border-strong); .if-bcard.active & { background: var(--if-local); } }
 
-.if-chk {
-  border: 1px solid var(--if-border-strong); background: var(--if-surface); color: transparent;
-  &.checked { border-color: var(--if-local); background: var(--if-local); color: #fff; }
-}
-
 .if-icon-btn {
   border: 1px solid transparent; background: transparent; color: var(--if-ink-3); cursor: pointer;
   &:hover:not(:disabled) { background: var(--if-surface-2); border-color: var(--if-border); color: var(--if-ink); }
@@ -94,7 +88,7 @@
 .if-table { width: auto; border-collapse: collapse; }
 .if-sticky { position: sticky; left: 0; z-index: 2; background: var(--if-surface); }
 .if-th-model {
-  min-width: 84px; width: 96px; border-bottom: 1px solid var(--if-border); background: var(--if-surface);
+  min-width: 96px; width: 112px; border-bottom: 1px solid var(--if-border); background: var(--if-surface);
   &:hover .if-move, &:focus-within .if-move { opacity: 1; }
   &:hover .if-move:disabled, &:focus-within .if-move:disabled { opacity: 0.25; }
 }
@@ -111,7 +105,11 @@
 }
 .if-input { background: var(--if-surface); border: 1px solid var(--if-border); color: var(--if-ink); outline: none; &:focus { border-color: var(--if-local); } }
 .if-popover { background: var(--if-surface); border: 1px solid var(--if-border-strong); box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16); }
-.if-pop-opt { border: none; background: transparent; cursor: pointer; &:hover { background: var(--if-local-soft); } }
+.if-pop-opt {
+  border: none; background: transparent; cursor: pointer;
+  &:hover:not(:disabled) { background: var(--if-local-soft); }
+  &:disabled { opacity: 0.48; cursor: not-allowed; }
+}
 
 .cdk-drag-preview { border-radius: 10px; background: var(--if-surface); border: 1.5px solid var(--if-local); box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16); padding: 10px 14px; text-align: center; }
 .cdk-drag-placeholder { opacity: 0.3; background: var(--if-local-soft); }

@@ -26,6 +26,19 @@ describe('ForecastCalculator', () => {
     ],
   };
 
+  const gemma_ifeval_3gen: LineageDefinition = {
+    id: 'gemma-4-31b',
+    title: 'Gemma 4 31B',
+    subtitle: '31B Dense · Gemma 2 27B → Gemma 3 27B → Gemma 4 31B',
+    shortMeta: 'from Gemma 2 27B',
+    dumbbellSub: 'Gemma 2 27B → 3 27B → 4 31B',
+    points: [
+      {year: 2024.48, score: 91.1, label: 'Gemma 2 27B', date: 'Jun 2024'},
+      {year: 2025.2, score: 90.4, label: 'Gemma 3 27B', date: 'Mar 2025'},
+      {year: 2026.25, score: 98.9, label: 'Gemma 4 31B', date: 'Apr 2026'},
+    ],
+  };
+
   const cloudFrontierTarget: ServerTargetOption = {
     id: 'qwen3.8-max',
     name: 'Qwen3.8 Max',
@@ -75,11 +88,47 @@ describe('ForecastCalculator', () => {
     expect(card.endScore).toBeCloseTo(65.1, 0);
   });
 
-  it('builds horizontal dumbbell rows with exact 1-year gains', () => {
-    const rows = ForecastCalculator.buildDumbbellRows([gemma4_31b, gemma4_e4b]);
-    expect(rows.length).toBe(2);
+  it('builds multi-step progress rows with gain above arrow, single releases, and explicit no-data rows', () => {
+    const rows = ForecastCalculator.buildDumbbellRows([
+      {kind: 'lineage', lineage: gemma4_31b},
+      {kind: 'lineage', lineage: gemma_ifeval_3gen},
+      {kind: 'no-data', id: 'gemma-2-27b', title: 'Gemma 2 27B', sub: '27B Dense · Jun 2024'},
+    ]);
+    expect(rows.length).toBe(3);
+    expect(rows[0].kind).toBe('lineage');
     expect(rows[0].gain).toBeCloseTo(43.8, 1);
-    expect(rows[1].gain).toBeCloseTo(15.9, 1);
-    expect(rows[0].x2).toBeGreaterThan(rows[0].x1);
+    expect(rows[0].gainFormatted).toBe('+43.8 pts');
+    expect(rows[0].dateSpan).toBe('Mar 2025 → Apr 2026');
+    expect(rows[0].intermediateDots.length).toBe(0);
+    expect(rows[0].midX).toBeGreaterThan(rows[0].x1);
+    expect(rows[0].midX).toBeLessThan(rows[0].x2);
+
+    expect(rows[1].kind).toBe('lineage');
+    expect(rows[1].gain).toBeCloseTo(7.8, 1);
+    expect(rows[1].gainFormatted).toBe('+7.8 pts');
+    expect(rows[1].dateSpan).toBe('Jun 2024 → Apr 2026');
+    expect(rows[1].intermediateDots.length).toBe(1);
+    expect(rows[1].intermediateDots[0].label).toBe('Gemma 3 27B');
+    // Start label clears the lower intermediate point (90.4% < 91.1%)
+    expect(rows[1].startLabelX).toBeLessThan(rows[1].intermediateDots[0].x);
+    expect(rows[1].endLabelX).toBeGreaterThan(rows[1].x2);
+
+    expect(rows[2].kind).toBe('no-data');
+    expect(rows[2].title).toBe('Gemma 2 27B');
+  });
+
+  it('evaluates curve hover popover snapping to verified releases and scrubbing projections', () => {
+    const card = ForecastCalculator.buildForecastCard(gemma4_31b, cloudFrontierTarget, 'conservative');
+    const histHover = ForecastCalculator.evaluateHoverAtYear(card, 2025.25, 'conservative', cloudFrontierTarget);
+    expect(histHover.kind).toBe('verified');
+    expect(histHover.title).toBe('Gemma 3 27B');
+    expect(histHover.score).toBe(31.8);
+    expect(histHover.rangeText).toBeNull();
+
+    const projHover = ForecastCalculator.evaluateHoverAtYear(card, 2028.0, 'conservative', cloudFrontierTarget);
+    expect(projHover.kind).toBe('projected');
+    expect(projHover.score).toBeGreaterThan(75.6);
+    expect(projHover.rangeText).toContain('range');
+    expect(projHover.alignRight).toBeTrue();
   });
 });

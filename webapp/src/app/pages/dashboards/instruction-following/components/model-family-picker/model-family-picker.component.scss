@@ -1,0 +1,24 @@
+.mfp-bar { background: var(--if-bg-subtle); border: 1px solid var(--if-border); }
+.mfp-ink { color: var(--if-ink); }
+.mfp-ink-2 { color: var(--if-ink-2); }
+.mfp-ink-3 { color: var(--if-ink-3); }
+.mfp-local { color: var(--if-local); }
+
+.mfp-trigger {
+  background: var(--if-surface); border: 1px solid var(--if-border); color: var(--if-ink-2); cursor: pointer;
+  &:hover { border-color: var(--if-border-strong); color: var(--if-ink); }
+  &.active { background: var(--if-local-soft); color: var(--if-local); border-color: var(--if-local-border); font-weight: 600; }
+}
+
+.mfp-popover { background: var(--if-surface); border: 1px solid var(--if-border-strong); box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16); }
+
+.mfp-opt {
+  border: none; background: transparent; cursor: pointer;
+  &:hover:not(:disabled) { background: var(--if-local-soft); }
+  &:disabled { opacity: 0.48; cursor: not-allowed; }
+}
+
+.mfp-chk {
+  border: 1px solid var(--if-border-strong); background: var(--if-surface); color: transparent;
+  &.checked { border-color: var(--if-local); background: var(--if-local); color: #fff; }
+}
