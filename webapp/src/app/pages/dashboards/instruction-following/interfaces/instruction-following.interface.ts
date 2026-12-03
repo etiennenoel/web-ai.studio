@@ -1,16 +1,16 @@
-export type InstructionFollowingTab = 'matrix' | 'ranking' | 'projections';
+export type BenchmarkKey =
+  | 'ifbench'
+  | 'ifbenchFast'
+  | 'ifeval'
+  | 'multichallenge';
 
-export type BenchmarkKey = 'ifbench' | 'ifeval' | 'multichallenge';
+export type ProjectionBenchmarkKey = BenchmarkKey;
 
-export type ProjectionBenchmarkKey = 'ifbench' | 'multichallenge';
-
-export type ForecastPace = 'conservative' | 'moderate';
-
-export type SpotlightFamily = 'gemma-4' | 'gemma-3' | 'qwen' | 'other-local' | 'all';
+export type ForecastPace = 'conservative' | 'moderate' | 'optimistic';
 
 export type ModelDeployment = 'local' | 'server';
 
-export type MatrixRowKey = 'ifbench' | 'ifbenchFast' | 'thinkingLift' | 'ifeval' | 'multichallenge';
+export type MatrixRowKey = BenchmarkKey;
 
 export type PresetGroup = 'family' | 'comparison';
 
@@ -78,31 +78,34 @@ export interface InstructionFollowingDataset {
   presets: MatrixPreset[];
   models: BenchmarkModel[];
   lineages: LineageDefinition[];
+  benchmarkLineages?: {
+    ifbenchFast?: LineageDefinition[];
+    ifeval: LineageDefinition[];
+    multichallenge: LineageDefinition[];
+  };
   defaultTrackedLineages: string[];
-  serverTargets: Record<BenchmarkKey, ServerTargetOption[]>;
+  serverTargets: Partial<Record<BenchmarkKey, ServerTargetOption[]>> & {
+    ifbench: ServerTargetOption[];
+    ifeval: ServerTargetOption[];
+    multichallenge: ServerTargetOption[];
+  };
 }
 
 export interface InstructionFollowingViewState {
-  tab: InstructionFollowingTab;
   cols: string[];
   rows: MatrixRowKey[];
-  rankingBenchmark: BenchmarkKey;
-  rankingTargetId: string;
-  spotlight: SpotlightFamily;
   projectionBenchmark: ProjectionBenchmarkKey;
   projectionTargetId: string;
   pace: ForecastPace;
-  trackedLineages: string[];
-  trackedMcModels: string[];
 }
 
 export interface MatrixRowMeta {
   key: MatrixRowKey;
   title: string;
   chipLabel: string;
+  shortSubtitle: string;
   description: string;
   source: string;
-  isDelta?: boolean;
 }
 
 export interface MatrixBenchmarkToggleViewModel {
@@ -120,36 +123,135 @@ export interface MatrixRowViewModel {
     value: number | null;
     formatted: string;
     isWinner: boolean;
-    isLocalBest: boolean;
   }>;
 }
 
-export interface RankingRowViewModel {
-  model: BenchmarkModel;
+export interface ProjectionDropdownOption {
+  id: string;
+  title: string;
+  meta: string;
+  score: number | null;
+  scoreLabel?: string;
+  logoUrl?: string;
+  gain?: number;
+  active: boolean;
+  disabled?: boolean;
+  disabledReason?: string;
+}
+
+export interface ProjectionDropdownSection {
+  sectionId: string;
+  label: string;
+  selectedCount: number;
+  selectableCount: number;
+  options: ProjectionDropdownOption[];
+}
+
+export interface ProjectionFamilyDropdownViewModel {
+  familyId: string;
+  label: string;
+  logoUrl?: string;
+  selectedCount: number;
+  selectableCount: number;
+  totalCount: number;
+  sections: ProjectionDropdownSection[];
+}
+
+export interface ForecastHoverPopover {
+  cardId: string;
+  kind: 'verified' | 'projected';
+  x: number;
+  y: number;
+  leftPct: number;
+  topPct: number;
+  alignRight: boolean;
+  title: string;
+  dateLabel: string;
   score: number;
-  fastScore: number | null;
-  delta: number;
+  rangeText: string | null;
   deltaFormatted: string;
-  source: string;
-  isSpotlighted: boolean;
-  barWidthPct: number;
-  fastTickPct: number | null;
+  deltaPositive: boolean;
+  targetName: string;
+}
+
+export interface DumbbellPointViewModel {
+  x: number;
+  score: number;
+  label: string;
+  date: string;
+}
+
+export interface DumbbellSegmentViewModel {
+  key: string;
+  fromLabel: string;
+  toLabel: string;
+  fromDate: string;
+  toDate: string;
+  fromScore: number;
+  toScore: number;
+  gain: number;
+  gainShort: string;
+  gainFull: string;
+  isPositive: boolean;
+  x1: number;
+  x2: number;
+  labelX: number;
+  pillWidth: number;
+  above: boolean;
+  tooltip: string;
 }
 
 export interface DumbbellRowViewModel {
   id: string;
   title: string;
   sub: string;
+  dateSpan: string;
+  shortSpan: string;
+  kind: 'lineage' | 'single' | 'no-data';
   oldScore: number;
   newScore: number;
   gain: number;
+  gainFormatted: string;
   oldLabel: string;
   newLabel: string;
   oldDate: string;
   newDate: string;
   x1: number;
   x2: number;
+  minX: number;
+  maxX: number;
+  midX: number;
+  startLabelX: number;
+  startLabelAnchor: 'start' | 'end';
+  endLabelX: number;
+  endLabelAnchor: 'start' | 'end';
+  showArrowHead: boolean;
+  intermediateDots: DumbbellPointViewModel[];
+  allPoints: DumbbellPointViewModel[];
+  segments: DumbbellSegmentViewModel[];
+  allPointsSummary: string;
   cy: number;
+}
+
+export interface DumbbellHoverPopover {
+  rowId: string;
+  rowIndex: number;
+  kind: 'milestone' | 'segment';
+  x: number;
+  y: number;
+  anchorX: number;
+  rowTop: number;
+  rowBottom: number;
+  leftPx: number;
+  topPx: number;
+  alignRight: boolean;
+  title: string;
+  dateLabel: string;
+  primaryValue: string;
+  primaryTone: 'local' | 'win' | 'neg';
+  deltaFormatted: string;
+  deltaTone: 'win' | 'neg' | 'muted';
+  subtitle: string;
 }
 
 export interface ForecastPointViewModel {
@@ -164,6 +266,7 @@ export interface ForecastPointViewModel {
 
 export interface ModelForecastCardViewModel {
   lineage: LineageDefinition;
+  hasHistory: boolean;
   verdictText: string;
   verdictHit: boolean;
   startScore: number;
@@ -171,9 +274,15 @@ export interface ModelForecastCardViewModel {
   endScore: number;
   endScoreConservative: number;
   endScoreModerate: number;
+  endScoreOptimistic: number;
+  learnedSlope: number;
+  slopeSE: number;
+  fitR2: number | null;
+  nextYearGain: number;
+  pointsUsed: number;
   histPath: string;
   activeForecastPath: string;
-  altForecastPath: string;
+  altForecastPaths: string[];
   conePolygonPoints: string;
   forecastZoneX: number;
   targetY: number;
@@ -183,5 +292,6 @@ export interface ModelForecastCardViewModel {
   nowDot: ForecastPointViewModel;
   endDot: ForecastPointViewModel;
   crossoverDot: (ForecastPointViewModel & { badgeText: string }) | null;
+  nowLabelAbove: boolean;
   endLabelAbove: boolean;
 }

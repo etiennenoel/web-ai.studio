@@ -31,7 +31,6 @@
 :host-context([data-bs-theme="dark"]) { color-scheme: dark; }
 
 .if-page { background: var(--if-bg); color: var(--if-ink); }
-.if-topbar { background: var(--if-surface-sticky); border-bottom: 1px solid var(--if-border); backdrop-filter: blur(10px); }
 .if-card { background: var(--if-surface); border: 1px solid var(--if-border); }
 .if-subtle { background: var(--if-bg-subtle); border: 1px solid var(--if-border); }
 .if-seg { background: var(--if-surface-2); }
@@ -40,6 +39,7 @@
 .if-ink-3 { color: var(--if-ink-3); }
 .if-local { color: var(--if-local); }
 .if-win { color: var(--if-win-ink); }
+.if-neg { color: var(--if-est-ink); }
 .if-bdr-top { border-top: 1px solid var(--if-border); }
 
 .if-tab {
@@ -58,8 +58,8 @@
   background: var(--if-surface); border: 1px solid var(--if-border); color: var(--if-ink-2); cursor: pointer;
   &:hover { border-color: var(--if-border-strong); color: var(--if-ink); }
   &.est { border-style: dashed; }
-  &.active { background: var(--if-target-bg); color: var(--if-target-ink); border: 1.5px solid var(--if-target-border); font-weight: 700; }
-  &.active-family { background: var(--if-local-soft); color: var(--if-local); border: 1.5px solid var(--if-local); font-weight: 700; }
+  &.active { background: var(--if-target-bg); color: var(--if-target-ink); border-color: var(--if-target-border); font-weight: 600; }
+  &.active-family { background: var(--if-local-soft); color: var(--if-local); border-color: var(--if-local-border); font-weight: 600; }
 }
 .if-chip-dot { background: var(--if-target-dot); }
 
@@ -72,9 +72,9 @@
 .if-row-cov { background: var(--if-surface-2); color: var(--if-ink-3); .if-row-chip.active & { background: var(--if-surface); color: var(--if-local); } }
 
 .if-bcard {
-  border: 1.5px solid var(--if-border); background: var(--if-surface); color: var(--if-ink-2); cursor: pointer;
+  border: 1px solid var(--if-border); background: var(--if-surface); color: var(--if-ink-2); cursor: pointer;
   &:hover { border-color: var(--if-border-strong); }
-  &.active { border-color: var(--if-local); background: var(--if-local-soft); color: var(--if-local); }
+  &.active { border-color: var(--if-local-border); background: var(--if-local-soft); color: var(--if-local); }
 }
 .if-bcard-dot { background: var(--if-border-strong); .if-bcard.active & { background: var(--if-local); } }
 
@@ -86,10 +86,10 @@
 .if-row-hide { border-color: var(--if-border); }
 
 /* Matrix table */
-.if-table { width: 100%; border-collapse: collapse; min-width: 780px; }
+.if-table { width: auto; border-collapse: collapse; }
 .if-sticky { position: sticky; left: 0; z-index: 2; background: var(--if-surface); }
 .if-th-model {
-  min-width: 96px; border-bottom: 1px solid var(--if-border); background: var(--if-surface);
+  min-width: 96px; width: 112px; border-bottom: 1px solid var(--if-border); background: var(--if-surface);
   &:hover .if-move, &:focus-within .if-move { opacity: 1; }
   &:hover .if-move:disabled, &:focus-within .if-move:disabled { opacity: 0.25; }
 }
@@ -106,7 +106,11 @@
 }
 .if-input { background: var(--if-surface); border: 1px solid var(--if-border); color: var(--if-ink); outline: none; &:focus { border-color: var(--if-local); } }
 .if-popover { background: var(--if-surface); border: 1px solid var(--if-border-strong); box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16); }
-.if-pop-opt { border: none; background: transparent; cursor: pointer; &:hover { background: var(--if-local-soft); } }
+.if-pop-opt {
+  border: none; background: transparent; cursor: pointer;
+  &:hover:not(:disabled) { background: var(--if-local-soft); }
+  &:disabled { opacity: 0.48; cursor: not-allowed; }
+}
 
 .cdk-drag-preview { border-radius: 10px; background: var(--if-surface); border: 1.5px solid var(--if-local); box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16); padding: 10px 14px; text-align: center; }
 .cdk-drag-placeholder { opacity: 0.3; background: var(--if-local-soft); }
@@ -141,6 +145,8 @@
 .s-target-pill { fill: var(--if-target-bg); stroke: var(--if-target-border); }
 .s-target-ink { fill: var(--if-target-ink); }
 .s-win-pill { fill: var(--if-win-bg); stroke: var(--if-win-border); }
+.s-neg-pill { fill: var(--if-est-bg); stroke: var(--if-est-border); }
+.s-neg { fill: var(--if-est-ink); }
 .s-dot-old { fill: var(--if-surface); stroke: var(--if-ink-2); }
 .s-dot-mid { fill: var(--if-surface); stroke: var(--if-local); }
 .s-dot-now { fill: var(--if-local); stroke: var(--if-surface); }

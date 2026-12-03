@@ -8,69 +8,82 @@ import {BasePage} from '../../base-page';
 import {
   BenchmarkKey,
   BenchmarkModel,
+  DumbbellHoverPopover,
   DumbbellRowViewModel,
+  ForecastHoverPopover,
   ForecastPace,
   InstructionFollowingDataset,
-  InstructionFollowingTab,
   InstructionFollowingViewState,
   LineageDefinition,
   MatrixBenchmarkToggleViewModel,
-  MatrixPreset,
   MatrixRowKey,
   MatrixRowMeta,
   MatrixRowViewModel,
   ModelForecastCardViewModel,
   ProjectionBenchmarkKey,
-  RankingRowViewModel,
+  ProjectionDropdownOption,
+  ProjectionDropdownSection,
+  ProjectionFamilyDropdownViewModel,
   ServerTargetOption,
-  SpotlightFamily,
 } from './interfaces/instruction-following.interface';
 import {InstructionFollowingDatasetService} from './services/instruction-following-dataset.service';
 import {
   DUMBBELL_CHART_BOX,
   FORECAST_CHART_BOX,
+  FORECAST_MAX_YEAR,
+  FORECAST_MIN_YEAR,
   ForecastCalculator,
 } from './util/forecast.calculator';
 import {InstructionFollowingUrlSerialiser} from './util/instruction-following-url.serialiser';
 
-const MATRIX_ROWS: ReadonlyArray<MatrixRowMeta> = [
+const UNIFIED_BENCHMARKS: ReadonlyArray<MatrixRowMeta> = [
   {
     key: 'ifbench',
     title: 'IFBench (Thinking)',
     chipLabel: 'IFBench (Thinking)',
+    shortSubtitle: '58 unseen rules · 2024→2029',
     description: '58 unseen out-of-domain rules · prompt-level loose',
-    source: 'Artificial Analysis + arXiv:2607.02770',
+    source: 'Artificial Analysis + arXiv:2607.02770 + Local IFBench (300)',
   },
   {
     key: 'ifbenchFast',
     title: 'IFBench (Fast)',
     chipLabel: 'IFBench (Fast)',
+    shortSubtitle: 'Non-reasoning · 2024→2029',
     description: '58 unseen out-of-domain rules · no reasoning',
-    source: 'Artificial Analysis',
-  },
-  {
-    key: 'thinkingLift',
-    title: 'Thinking Lift (Δ)',
-    chipLabel: 'Thinking Lift (Δ)',
-    description: 'Accuracy gained by enabling reasoning mode',
-    source: 'IFBench (Thinking) − IFBench (Fast)',
-    isDelta: true,
+    source: 'Artificial Analysis + Local IFBench (300)',
   },
   {
     key: 'ifeval',
     title: 'IFEval',
     chipLabel: 'IFEval',
+    shortSubtitle: '25 rules · 2024→2026',
     description: '25 standard verifiable formatting rules (vendor-reported)',
-    source: 'Official Reports · Sub-metrics vary by lab',
+    source: 'Official Model Cards · Sub-metrics vary by lab',
   },
   {
     key: 'multichallenge',
     title: 'MultiChallenge',
     chipLabel: 'MultiChallenge',
+    shortSubtitle: 'Multi-turn · 2025→2026',
     description: 'Multi-turn chat memory, editing & steering (Text)',
     source: 'Scale Labs SEAL MultiChallenge ONLY',
   },
 ];
+
+interface SnapshotBarRow {
+  model: BenchmarkModel;
+  score: number | null;
+  delta: number | null;
+  deltaFormatted: string;
+  isTarget: boolean;
+}
+
+interface ForecastCardSlot {
+  id: string;
+  title: string;
+  card: ModelForecastCardViewModel | null;
+}
 
 @Component({
   selector: 'app-instruction-following-dashboard',
@@ -83,63 +96,44 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   dataset: InstructionFollowingDataset | null = null;
   defaults: InstructionFollowingViewState | null = null;
   state: InstructionFollowingViewState = {
-    tab: 'matrix',
     cols: [],
-    rows: ['ifbench', 'ifbenchFast', 'thinkingLift'],
-    rankingBenchmark: 'ifbench',
-    rankingTargetId: 'gemini-3.1-pro',
-    spotlight: 'gemma-4',
+    rows: ['ifbench', 'ifeval'],
     projectionBenchmark: 'ifbench',
     projectionTargetId: 'qwen3.8-max',
-    pace: 'conservative',
-    trackedLineages: [],
-    trackedMcModels: [],
+    pace: 'moderate',
   };
 
   loadError = false;
   addPopoverOpen = false;
+  openFamilyDropdownId: string | null = null;
   addSearchQuery = '';
   copiedLink = false;
-  hoveredRankingId: string | null = null;
-  hoveredForecastInfo: {cardId: string; text: string} | null = null;
-  activePresetIds = new Set<string>();
+  hoveredDumbbellId: string | null = null;
+  hoveredDumbbellPopover: DumbbellHoverPopover | null = null;
+  hoveredForecastPopover: ForecastHoverPopover | null = null;
 
+  readonly benchmarks = UNIFIED_BENCHMARKS;
   readonly forecastBox = FORECAST_CHART_BOX;
   readonly dumbbellBox = DUMBBELL_CHART_BOX;
   readonly pctTicks = [0, 25, 50, 75, 100];
-  readonly yearTicks = [2025, 2026, 2027, 2028, 2029];
+  readonly yearTicks = [2024, 2025, 2026, 2027, 2028, 2029];
 
-  readonly rankingBenchmarks: ReadonlyArray<{key: BenchmarkKey; title: string; subtitle: string}> = [
-    {key: 'ifbench', title: 'IFBench', subtitle: '58 unseen rules · AA'},
-    {key: 'ifeval', title: 'IFEval', subtitle: '25 standard rules'},
-    {key: 'multichallenge', title: 'MultiChallenge', subtitle: 'Multi-turn chat · Scale'},
-  ];
-
-  readonly spotlightOptions: ReadonlyArray<{key: SpotlightFamily; label: string}> = [
-    {key: 'gemma-4', label: 'Gemma 4'},
-    {key: 'gemma-3', label: 'Gemma 3'},
-    {key: 'qwen', label: 'Qwen'},
-    {key: 'other-local', label: 'Llama · Phi · OSS'},
-    {key: 'all', label: 'All'},
-  ];
-
-  // Derived view models
+  // Derived view models (all driven by the single shared state.cols selection)
+  globalFamilyDropdowns: ProjectionFamilyDropdownViewModel[] = [];
   matrixModels: BenchmarkModel[] = [];
   matrixRows: MatrixRowViewModel[] = [];
   benchmarkToggles: MatrixBenchmarkToggleViewModel[] = [];
-  rankingRows: RankingRowViewModel[] = [];
   dumbbellRows: DumbbellRowViewModel[] = [];
-  forecastCards: ModelForecastCardViewModel[] = [];
-  multiChallengeSnapshotRows: Array<{
-    model: BenchmarkModel;
-    score: number;
-    delta: number;
-    deltaFormatted: string;
-    isTarget: boolean;
-  }> = [];
+  forecastCardSlots: ForecastCardSlot[] = [];
+  snapshotRows: SnapshotBarRow[] = [];
 
   private modelById = new Map<string, BenchmarkModel>();
-  private lineageById = new Map<string, LineageDefinition>();
+  private lineageMaps: Record<BenchmarkKey, Map<string, LineageDefinition>> = {
+    ifbench: new Map(),
+    ifbenchFast: new Map(),
+    ifeval: new Map(),
+    multichallenge: new Map(),
+  };
   private copyTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -162,12 +156,20 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         next: dataset => {
           this.dataset = dataset;
           this.modelById = new Map(dataset.models.map(m => [m.id, m]));
-          this.lineageById = new Map(dataset.lineages.map(l => [l.id, l]));
+          this.lineageMaps = {
+            ifbench: new Map(dataset.lineages.map(l => [l.id, l])),
+            ifbenchFast: new Map(
+              (dataset.benchmarkLineages?.ifbenchFast ?? []).map(l => [l.id, l])
+            ),
+            ifeval: new Map((dataset.benchmarkLineages?.ifeval ?? []).map(l => [l.id, l])),
+            multichallenge: new Map(
+              (dataset.benchmarkLineages?.multichallenge ?? []).map(l => [l.id, l])
+            ),
+          };
           this.defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
 
           const rawParams = this.route.snapshot.queryParams as Record<string, string | undefined>;
           this.state = InstructionFollowingUrlSerialiser.fromParams(rawParams, dataset, this.defaults);
-          this.reconcileActivePresetsFromState(false);
           this.recomputeAll();
         },
         error: () => {
@@ -186,38 +188,33 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
-    this.addPopoverOpen = false;
+    this.closeAllPopovers();
   }
 
-  // ── Navigation & URL sync ───────────────────────────────────────────────────
-
-  setTab(tab: InstructionFollowingTab): void {
-    if (this.state.tab === tab) {
-      return;
-    }
-    this.state.tab = tab;
+  closeAllPopovers(): void {
     this.addPopoverOpen = false;
-    this.syncUrl();
+    this.openFamilyDropdownId = null;
   }
+
+  // ── URL sync ────────────────────────────────────────────────────────────────
 
   get shareableUrlPreview(): string {
     if (!this.defaults) {
       return '?cols=...';
     }
+    if (this.state.cols.length === 0) {
+      return 'No models selected';
+    }
     const params = InstructionFollowingUrlSerialiser.toParams(this.state, this.defaults);
-    if (this.state.tab === 'matrix') {
-      if (this.state.cols.length === 0) {
-        return 'No models selected';
-      }
-      const explicitCols = params['cols'] ?? this.state.cols.join(',');
-      const explicitRows = params['rows'] ?? this.state.rows.join(',');
-      return `?cols=${explicitCols}&rows=${explicitRows}`;
+    if (!params['cols']) {
+      params['cols'] = this.state.cols.join(',');
     }
-    const entries = Object.entries(params);
-    if (!entries.length) {
-      return `?cols=${this.state.cols.join(',')}&rows=${this.state.rows.join(',')}`;
+    if (!params['rows']) {
+      params['rows'] = this.state.rows.join(',');
     }
-    const qs = entries.map(([k, v]) => `${k}=${v}`).join('&');
+    const qs = Object.entries(params)
+      .map(([k, v]) => `${k}=${v}`)
+      .join('&');
     return `?${qs}`;
   }
 
@@ -226,13 +223,11 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       return;
     }
     const params = InstructionFollowingUrlSerialiser.toParams(this.state, this.defaults);
-    if (this.state.tab === 'matrix') {
-      if (!params['cols'] && this.state.cols.length > 0) {
-        params['cols'] = this.state.cols.join(',');
-      }
-      if (!params['rows'] && this.state.rows.length > 0) {
-        params['rows'] = this.state.rows.join(',');
-      }
+    if (!params['cols'] && this.state.cols.length > 0) {
+      params['cols'] = this.state.cols.join(',');
+    }
+    if (!params['rows'] && this.state.rows.length > 0) {
+      params['rows'] = this.state.rows.join(',');
     }
     const url = new URL(window.location.href);
     url.search = '';
@@ -266,149 +261,128 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     });
   }
 
-  // ── Tab 1: Matrix actions ───────────────────────────────────────────────────
+  // ── Global Unified Model Selection ──────────────────────────────────────────
 
-  get modelFamilyPresets(): MatrixPreset[] {
-    return this.dataset?.presets ?? [];
-  }
-
-  get hiddenBenchmarksSummary(): string {
-    return this.benchmarkToggles
-      .filter(t => !t.active)
-      .map(t => `${t.label} ${t.filledCount}/${t.totalCount}`)
-      .join(', ');
-  }
-
-  isPresetActive(presetId: string): boolean {
-    return this.activePresetIds.has(presetId);
-  }
-
-  get activePresetCount(): number {
-    return this.activePresetIds.size;
-  }
-
-  get isCustomMatrixSelection(): boolean {
-    if (!this.dataset || this.state.cols.length === 0) {
-      return false;
+  toggleModel(modelId: string): void {
+    const model = this.modelById.get(modelId);
+    if (!model) {
+      return;
     }
-    const activePresets = this.dataset.presets.filter(p => this.activePresetIds.has(p.id));
-    if (activePresets.length === 0) {
-      return true;
+    if (this.state.cols.includes(modelId)) {
+      this.state.cols = this.state.cols.filter(id => id !== modelId);
+    } else {
+      const wasEmpty = this.state.cols.length === 0;
+      this.state.cols = [...this.state.cols, modelId];
+      this.ensureVisibleRowsForModels([model], wasEmpty);
     }
-    const expectedCols = new Set(activePresets.flatMap(p => p.cols));
-    const expectedRows = new Set<MatrixRowKey>(activePresets.flatMap(p => p.rows));
-    const sameCols =
-      this.state.cols.length === expectedCols.size &&
-      this.state.cols.every(id => expectedCols.has(id));
-    const sameRows =
-      this.state.rows.length === expectedRows.size &&
-      this.state.rows.every(r => expectedRows.has(r));
-    return !(sameCols && sameRows);
+    this.recomputeAll();
+    this.syncUrl();
   }
 
-  togglePreset(preset: MatrixPreset): void {
+  selectModelFamily(familyId: string, selectAll: boolean, sectionId?: string): void {
+    const group = this.globalFamilyDropdowns.find(g => g.familyId === familyId);
+    if (!group) {
+      return;
+    }
+    const targetSections = sectionId
+      ? group.sections.filter(s => s.sectionId === sectionId)
+      : group.sections;
+    const ids = targetSections.flatMap(s => s.options.filter(o => !o.disabled).map(o => o.id));
+    const idSet = new Set(ids);
+
+    if (selectAll) {
+      const wasEmpty = this.state.cols.length === 0;
+      const existing = new Set(this.state.cols);
+      const addedIds = ids.filter(id => !existing.has(id));
+      this.state.cols = [...this.state.cols, ...addedIds];
+      const addedModels = addedIds
+        .map(id => this.modelById.get(id))
+        .filter((m): m is BenchmarkModel => Boolean(m));
+      this.ensureVisibleRowsForModels(addedModels, wasEmpty);
+    } else {
+      this.state.cols = this.state.cols.filter(id => !idSet.has(id));
+    }
+    this.recomputeAll();
+    this.syncUrl();
+  }
+
+  removeModel(modelId: string): void {
+    this.state.cols = this.state.cols.filter(id => id !== modelId);
+    if (this.hoveredForecastPopover?.cardId === modelId) {
+      this.hoveredForecastPopover = null;
+    }
+    this.recomputeAll();
+    this.syncUrl();
+  }
+
+  clearModelSelection(): void {
+    this.state.cols = [];
+    this.hoveredForecastPopover = null;
+    this.closeAllPopovers();
+    this.recomputeAll();
+    this.syncUrl();
+  }
+
+  applyQuickSelection(preset: 'gemma-4' | 'gemma-all' | 'local-flagships'): void {
     if (!this.dataset) {
       return;
     }
-    this.addPopoverOpen = false;
-    const isActive = this.activePresetIds.has(preset.id);
-
-    if (!isActive) {
-      const wasEmpty = this.state.cols.length === 0;
-      const nextActive = new Set(this.activePresetIds);
-      nextActive.add(preset.id);
-      this.activePresetIds = nextActive;
-
-      const existingCols = new Set(this.state.cols);
-      const addedCols = preset.cols.filter(id => !existingCols.has(id));
-      this.state.cols = [...this.state.cols, ...addedCols];
-
-      const mergedRows = wasEmpty
-        ? new Set<MatrixRowKey>(preset.rows)
-        : new Set<MatrixRowKey>([...this.state.rows, ...preset.rows]);
-      this.state.rows = MATRIX_ROWS.map(r => r.key).filter(k => mergedRows.has(k));
-    } else {
-      const nextActive = new Set(this.activePresetIds);
-      nextActive.delete(preset.id);
-      this.activePresetIds = nextActive;
-
-      const remainingPresets = this.dataset.presets.filter(p => nextActive.has(p.id));
-      if (remainingPresets.length === 0) {
-        const presetColSet = new Set(preset.cols);
-        this.state.cols = this.state.cols.filter(id => !presetColSet.has(id));
-      } else {
-        const keptCols = new Set(remainingPresets.flatMap(p => p.cols));
-        const removedExclusiveCols = new Set(preset.cols.filter(id => !keptCols.has(id)));
-        this.state.cols = this.state.cols.filter(id => !removedExclusiveCols.has(id));
-
-        const keptRows = new Set<MatrixRowKey>(remainingPresets.flatMap(p => p.rows));
-        const removedExclusiveRows = new Set<MatrixRowKey>(preset.rows.filter(r => !keptRows.has(r)));
-        const nextRows = this.state.rows.filter(r => !removedExclusiveRows.has(r));
-        this.state.rows =
-          nextRows.length > 0
-            ? nextRows
-            : MATRIX_ROWS.map(r => r.key).filter(k => keptRows.has(k));
-      }
+    let nextIds: string[] = [];
+    if (preset === 'gemma-4') {
+      nextIds = this.dataset.models.filter(m => m.id.startsWith('gemma-4')).map(m => m.id);
+    } else if (preset === 'gemma-all') {
+      nextIds = this.dataset.models.filter(m => m.id.startsWith('gemma-')).map(m => m.id);
+    } else if (preset === 'local-flagships') {
+      nextIds = [...this.dataset.defaultTrackedLineages];
     }
 
-    this.recomputeMatrix();
+    const addedModels = nextIds
+      .map(id => this.modelById.get(id))
+      .filter((m): m is BenchmarkModel => Boolean(m));
+    this.state.cols = nextIds;
+    this.ensureVisibleRowsForModels(addedModels, true);
+    this.recomputeAll();
     this.syncUrl();
   }
 
-  clearMatrixSelection(): void {
-    this.activePresetIds = new Set();
-    this.state.cols = [];
-    this.addPopoverOpen = false;
-    this.recomputeMatrix();
-    this.syncUrl();
+  get allGemmaModelCount(): number {
+    return this.dataset?.models.filter(m => m.id.startsWith('gemma-')).length ?? 0;
   }
 
-  private reconcileActivePresetsFromState(preserveExisting: boolean): void {
-    if (!this.dataset || this.state.cols.length === 0) {
-      this.activePresetIds = new Set();
+  private hasAnyScore(m: BenchmarkModel): boolean {
+    return (
+      m.scores.ifbench !== null ||
+      m.scores.ifbenchFast !== null ||
+      m.scores.ifeval !== null ||
+      m.scores.multichallenge !== null
+    );
+  }
+
+  private ensureVisibleRowsForModels(models: BenchmarkModel[], replaceRows: boolean): void {
+    if (!models.length) {
       return;
     }
-    const colSet = new Set(this.state.cols);
-
-    if (preserveExisting) {
-      const next = new Set<string>();
-      for (const preset of this.dataset.presets) {
-        if (this.activePresetIds.has(preset.id) && preset.cols.every(id => colSet.has(id))) {
-          next.add(preset.id);
+    const nextRows = replaceRows ? new Set<MatrixRowKey>() : new Set<MatrixRowKey>(this.state.rows);
+    for (const model of models) {
+      const hasVisible = [...nextRows].some(key => model.scores[key] !== null);
+      if (!hasVisible) {
+        if (model.scores.ifbench !== null) {
+          nextRows.add('ifbench');
+        } else if (model.scores.multichallenge !== null) {
+          nextRows.add('multichallenge');
+        } else if (model.scores.ifeval !== null) {
+          nextRows.add('ifeval');
+        } else if (model.scores.ifbenchFast !== null) {
+          nextRows.add('ifbenchFast');
         }
       }
-      this.activePresetIds = next;
-      return;
     }
-
-    const exact = this.dataset.presets.find(
-      p => p.cols.length === this.state.cols.length && p.cols.every((id, i) => id === this.state.cols[i])
-    );
-    if (exact) {
-      this.activePresetIds = new Set([exact.id]);
-      return;
+    if (nextRows.size > 0) {
+      this.state.rows = UNIFIED_BENCHMARKS.map(r => r.key).filter(k => nextRows.has(k));
     }
-
-    const contained = this.dataset.presets.filter(
-      p => p.cols.length > 0 && p.cols.every(id => colSet.has(id))
-    );
-    const next = new Set<string>();
-    const covered = new Set<string>();
-    for (const p of contained) {
-      const otherModels = new Set(contained.filter(o => o.id !== p.id).flatMap(o => o.cols));
-      if (p.cols.some(id => !otherModels.has(id))) {
-        next.add(p.id);
-        p.cols.forEach(id => covered.add(id));
-      }
-    }
-    for (const p of contained) {
-      if (!next.has(p.id) && p.cols.some(id => !covered.has(id))) {
-        next.add(p.id);
-        p.cols.forEach(id => covered.add(id));
-      }
-    }
-    this.activePresetIds = next;
   }
+
+  // ── Benchmark Matrix actions ────────────────────────────────────────────────
 
   toggleMatrixRow(key: MatrixRowKey): void {
     const activeSet = new Set(this.state.rows);
@@ -420,7 +394,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     } else {
       activeSet.add(key);
     }
-    this.state.rows = MATRIX_ROWS.map(r => r.key).filter(k => activeSet.has(k));
+    this.state.rows = UNIFIED_BENCHMARKS.map(r => r.key).filter(k => activeSet.has(k));
     this.recomputeMatrix();
     this.syncUrl();
   }
@@ -441,7 +415,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     const updated = [...this.state.cols];
     moveItemInArray(updated, event.previousIndex, event.currentIndex);
     this.state.cols = updated;
-    this.recomputeMatrix();
+    this.recomputeAll();
     this.syncUrl();
   }
 
@@ -453,25 +427,21 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     const updated = [...this.state.cols];
     moveItemInArray(updated, index, target);
     this.state.cols = updated;
-    this.recomputeMatrix();
-    this.syncUrl();
-  }
-
-  removeMatrixColumn(modelId: string): void {
-    this.state.cols = this.state.cols.filter(id => id !== modelId);
-    this.reconcileActivePresetsFromState(true);
-    this.recomputeMatrix();
+    this.recomputeAll();
     this.syncUrl();
   }
 
   addMatrixColumn(modelId: string): void {
-    if (!this.modelById.has(modelId) || this.state.cols.includes(modelId)) {
+    const model = this.modelById.get(modelId);
+    if (!model || this.state.cols.includes(modelId)) {
       return;
     }
+    const wasEmpty = this.state.cols.length === 0;
     this.state.cols = [...this.state.cols, modelId];
+    this.ensureVisibleRowsForModels([model], wasEmpty);
     this.addSearchQuery = '';
     this.addPopoverOpen = false;
-    this.recomputeMatrix();
+    this.recomputeAll();
     this.syncUrl();
   }
 
@@ -490,7 +460,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     const active = new Set(this.state.cols);
     const q = this.addSearchQuery.trim().toLowerCase();
     return this.dataset.models.filter(m => {
-      if (active.has(m.id)) {
+      if (active.has(m.id) || !this.hasAnyScore(m)) {
         return false;
       }
       if (!q) {
@@ -504,6 +474,40 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     });
   }
 
+  logoForModelId(id: string): string | undefined {
+    if (id.startsWith('gemma')) {
+      return '/images/ai-logos/gemma-color.svg';
+    }
+    if (id.startsWith('gemini')) {
+      return '/images/ai-logos/gemini-color.svg';
+    }
+    if (id.startsWith('qwen')) {
+      return '/images/ai-logos/qwen-color.svg';
+    }
+    if (id.startsWith('claude')) {
+      return '/images/ai-logos/claude-color.svg';
+    }
+    if (id.startsWith('nemotron')) {
+      return '/images/ai-logos/nvidia-color.svg';
+    }
+    if (id.startsWith('gpt')) {
+      return '/images/ai-logos/openai.svg';
+    }
+    if (id.startsWith('ministral')) {
+      return '/images/ai-logos/mistral-color.svg';
+    }
+    if (id.startsWith('llama')) {
+      return '/images/ai-logos/meta-color.svg';
+    }
+    if (id.startsWith('phi')) {
+      return '/images/ai-logos/microsoft-color.svg';
+    }
+    if (id.startsWith('smollm')) {
+      return '/images/ai-logos/huggingface-color.svg';
+    }
+    return undefined;
+  }
+
   modelQuickScoreLabel(model: BenchmarkModel): string {
     if (model.scores.ifbench !== null) {
       return `${model.scores.ifbench.toFixed(1)}% IFB`;
@@ -514,78 +518,27 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     if (model.scores.ifeval !== null) {
       return `${model.scores.ifeval.toFixed(1)}% IFE`;
     }
+    if (model.scores.ifbenchFast !== null) {
+      return `${model.scores.ifbenchFast.toFixed(1)}% Fast`;
+    }
     return '';
   }
 
-  // ── Tab 2: Ranking actions ──────────────────────────────────────────────────
+  // ── Progress & Projections actions ──────────────────────────────────────────
 
-  get availableRankingTargets(): ServerTargetOption[] {
-    return this.dataset?.serverTargets[this.state.rankingBenchmark] ?? [];
+  get activeProjectionMeta(): MatrixRowMeta {
+    return (
+      UNIFIED_BENCHMARKS.find(b => b.key === this.state.projectionBenchmark) ??
+      UNIFIED_BENCHMARKS[0]
+    );
   }
 
-  get activeRankingTarget(): ServerTargetOption | null {
-    const targets = this.availableRankingTargets;
-    return targets.find(t => t.id === this.state.rankingTargetId) ?? targets[0] ?? null;
+  get isForecastBenchmark(): boolean {
+    return (
+      this.state.projectionBenchmark === 'ifbench' ||
+      this.state.projectionBenchmark === 'ifbenchFast'
+    );
   }
-
-  setRankingBenchmark(bench: BenchmarkKey): void {
-    if (this.state.rankingBenchmark === bench) {
-      return;
-    }
-    this.state.rankingBenchmark = bench;
-    const targets = this.availableRankingTargets;
-    if (!targets.some(t => t.id === this.state.rankingTargetId)) {
-      this.state.rankingTargetId = targets[0]?.id ?? '';
-    }
-    this.recomputeRanking();
-    this.syncUrl();
-  }
-
-  setRankingTarget(targetId: string): void {
-    this.state.rankingTargetId = targetId;
-    this.recomputeRanking();
-    this.syncUrl();
-  }
-
-  setSpotlight(family: SpotlightFamily): void {
-    this.state.spotlight = family;
-    this.recomputeRanking();
-    this.syncUrl();
-  }
-
-  get rankingScoreHeader(): string {
-    if (this.state.rankingBenchmark === 'ifeval') {
-      return 'IFEVAL';
-    }
-    if (this.state.rankingBenchmark === 'multichallenge') {
-      return 'MULTICHALLENGE';
-    }
-    return 'IFBENCH';
-  }
-
-  get rankingChartHeight(): number {
-    return 44 + Math.max(1, this.rankingRows.length) * 30 + 28;
-  }
-
-  rankingBarX(pct: number): number {
-    const left = 278;
-    const right = 730;
-    return left + (Math.max(0, Math.min(100, pct)) / 100) * (right - left);
-  }
-
-  rankingTargetLabelX(pct: number): number {
-    const x = this.rankingBarX(pct);
-    return Math.max(278 + 102, Math.min(730 - 102, x));
-  }
-
-  get hoveredRankingRow(): RankingRowViewModel | null {
-    if (!this.hoveredRankingId) {
-      return null;
-    }
-    return this.rankingRows.find(r => r.model.id === this.hoveredRankingId) ?? null;
-  }
-
-  // ── Tab 3: Progress & Projections actions ───────────────────────────────────
 
   get availableProjectionTargets(): ServerTargetOption[] {
     return this.dataset?.serverTargets[this.state.projectionBenchmark] ?? [];
@@ -601,11 +554,20 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       return;
     }
     this.state.projectionBenchmark = bench;
+    this.hoveredDumbbellId = null;
+    this.hoveredDumbbellPopover = null;
+    this.hoveredForecastPopover = null;
     const targets = this.availableProjectionTargets;
     const preferred =
       bench === 'ifbench'
         ? targets.find(t => t.id === 'qwen3.8-max') ?? targets[0]
-        : targets.find(t => t.id === 'gemini-4-carbon') ?? targets[0];
+        : bench === 'ifbenchFast'
+          ? targets.find(t => t.id === 'claude-opus-4.6') ?? targets[0]
+          : bench === 'ifeval'
+            ? targets.find(t => t.id === 'claude-3.7-sonnet') ?? targets[0]
+            : bench === 'multichallenge'
+              ? targets.find(t => t.id === 'gemini-4-carbon') ?? targets[0]
+              : targets[0];
     this.state.projectionTargetId = preferred?.id ?? '';
     this.recomputeProjections();
     this.syncUrl();
@@ -613,6 +575,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
   setProjectionTarget(targetId: string): void {
     this.state.projectionTargetId = targetId;
+    this.hoveredForecastPopover = null;
     this.recomputeProjections();
     this.syncUrl();
   }
@@ -622,136 +585,57 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       return;
     }
     this.state.pace = pace;
+    this.hoveredForecastPopover = null;
     this.recomputeProjections();
     this.syncUrl();
   }
 
-  toggleTrackedLineage(lineageId: string): void {
-    if (!this.lineageById.has(lineageId)) {
-      return;
-    }
-    if (this.state.trackedLineages.includes(lineageId)) {
-      this.state.trackedLineages = this.state.trackedLineages.filter(id => id !== lineageId);
-    } else {
-      this.state.trackedLineages = [...this.state.trackedLineages, lineageId];
-    }
-    this.recomputeProjections();
-    this.syncUrl();
+  get projectionBenchmarkLabel(): string {
+    return this.activeProjectionMeta.title;
   }
 
-  removeTrackedLineage(lineageId: string): void {
-    this.state.trackedLineages = this.state.trackedLineages.filter(id => id !== lineageId);
-    this.recomputeProjections();
-    this.syncUrl();
+  get snapshotSectionTitle(): string {
+    switch (this.state.projectionBenchmark) {
+      case 'ifeval':
+        return 'Verified IFEval Scores (25 Standard Formatting Rules)';
+      case 'multichallenge':
+        return 'Verified MultiChallenge Scores (Multi-Turn Chat)';
+      default:
+        return '';
+    }
   }
 
-  selectLineageGroup(group: 'gemma-4' | 'qwen' | 'flagships' | 'all' | 'clear'): void {
-    if (!this.dataset) {
-      return;
+  get snapshotSourceBadge(): string {
+    switch (this.state.projectionBenchmark) {
+      case 'ifeval':
+        return 'Official Model Cards';
+      case 'multichallenge':
+        return 'Scale Labs ONLY';
+      default:
+        return '';
     }
-    if (group === 'clear') {
-      this.state.trackedLineages = [];
-    } else if (group === 'all') {
-      this.state.trackedLineages = this.dataset.lineages.map(l => l.id);
-    } else if (group === 'flagships') {
-      this.state.trackedLineages = [...this.dataset.defaultTrackedLineages];
-    } else if (group === 'gemma-4') {
-      this.state.trackedLineages = this.dataset.lineages
-        .filter(l => l.id.startsWith('gemma-4'))
-        .map(l => l.id);
-    } else if (group === 'qwen') {
-      this.state.trackedLineages = this.dataset.lineages
-        .filter(l => l.id.startsWith('qwen'))
-        .map(l => l.id);
-    }
-    this.recomputeProjections();
-    this.syncUrl();
   }
 
-  get allLineageOptions(): Array<{
-    lineage: LineageDefinition;
-    latestScore: number;
-    gain: number;
-    active: boolean;
-  }> {
-    if (!this.dataset) {
-      return [];
+  get snapshotNoteLead(): string {
+    switch (this.state.projectionBenchmark) {
+      case 'ifeval':
+        return 'Why no IFEval 2029 forecast curve?';
+      case 'multichallenge':
+        return 'Why no MultiChallenge time-series forecast yet?';
+      default:
+        return '';
     }
-    const active = new Set(this.state.trackedLineages);
-    return this.dataset.lineages.map(lineage => {
-      const first = lineage.points[0];
-      const last = lineage.points[lineage.points.length - 1];
-      return {
-        lineage,
-        latestScore: last.score,
-        gain: last.score - first.score,
-        active: active.has(lineage.id),
-      };
-    });
   }
 
-  toggleTrackedMcModel(modelId: string): void {
-    const model = this.modelById.get(modelId);
-    if (!model || model.scores.multichallenge === null) {
-      return;
+  get snapshotNoteBody(): string {
+    switch (this.state.projectionBenchmark) {
+      case 'ifeval':
+        return 'IFEval is already saturated (Gemma 4 reaches 94.6%–98.9%), and vendor sub-metrics vary by lab (Google reports its 0-shot Gemma protocol across Gemma 2, 3, and 4 in arXiv:2503.19786 & arXiv:2607.02770). Use IFBench for unsaturated 2029 projections.';
+      case 'multichallenge':
+        return 'Scale Labs published its first on-device SLM MultiChallenge scores in 2026 (Gemma 4 E4B: 43.2%, Nemotron Bolt E4B: 56.0%). Rather than fabricate a trend curve from a single local generation, we show verified generational gains and exact scores.';
+      default:
+        return '';
     }
-    if (this.state.trackedMcModels.includes(modelId)) {
-      this.state.trackedMcModels = this.state.trackedMcModels.filter(id => id !== modelId);
-    } else {
-      this.state.trackedMcModels = [...this.state.trackedMcModels, modelId];
-    }
-    this.recomputeProjections();
-    this.syncUrl();
-  }
-
-  removeTrackedMcModel(modelId: string): void {
-    this.state.trackedMcModels = this.state.trackedMcModels.filter(id => id !== modelId);
-    this.recomputeProjections();
-    this.syncUrl();
-  }
-
-  selectMcGroup(group: 'gemini-4' | 'local' | 'gemini-vs-local' | 'all' | 'clear'): void {
-    if (!this.dataset) {
-      return;
-    }
-    const mcModels = this.dataset.models
-      .filter(m => m.scores.multichallenge !== null)
-      .sort((a, b) => (b.scores.multichallenge ?? 0) - (a.scores.multichallenge ?? 0));
-
-    if (group === 'clear') {
-      this.state.trackedMcModels = [];
-    } else if (group === 'all') {
-      this.state.trackedMcModels = mcModels.map(m => m.id);
-    } else if (group === 'gemini-4') {
-      this.state.trackedMcModels = mcModels.filter(m => m.id.startsWith('gemini-4')).map(m => m.id);
-    } else if (group === 'local') {
-      this.state.trackedMcModels = mcModels.filter(m => m.deployment === 'local').map(m => m.id);
-    } else if (group === 'gemini-vs-local') {
-      this.state.trackedMcModels = mcModels
-        .filter(m => m.id.startsWith('gemini-4') || m.deployment === 'local')
-        .map(m => m.id);
-    }
-    this.recomputeProjections();
-    this.syncUrl();
-  }
-
-  get allMultiChallengeOptions(): Array<{
-    model: BenchmarkModel;
-    score: number;
-    active: boolean;
-  }> {
-    if (!this.dataset) {
-      return [];
-    }
-    const active = new Set(this.state.trackedMcModels);
-    return this.dataset.models
-      .filter(m => m.scores.multichallenge !== null)
-      .sort((a, b) => (b.scores.multichallenge ?? 0) - (a.scores.multichallenge ?? 0))
-      .map(model => ({
-        model,
-        score: model.scores.multichallenge as number,
-        active: active.has(model.id),
-      }));
   }
 
   get dumbbellHeight(): number {
@@ -772,7 +656,8 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   forecastYearX(year: number): number {
     return (
       this.forecastBox.left +
-      ((year - 2025) / 4) * (this.forecastBox.right - this.forecastBox.left)
+      ((year - FORECAST_MIN_YEAR) / (FORECAST_MAX_YEAR - FORECAST_MIN_YEAR)) *
+        (this.forecastBox.right - this.forecastBox.left)
     );
   }
 
@@ -780,32 +665,84 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     return this.forecastBox.bottom - (pct / 100) * (this.forecastBox.bottom - this.forecastBox.top);
   }
 
-  setHoveredForecastPoint(cardId: string, label: string, date: string, score: number): void {
-    this.hoveredForecastInfo = {
-      cardId,
-      text: `${label} (${date}): ${score.toFixed(1)}%`,
+  onForecastChartMouseMove(event: MouseEvent, card: ModelForecastCardViewModel): void {
+    const target = this.activeProjectionTarget;
+    const svg = event.currentTarget as SVGSVGElement | null;
+    if (!target || !svg) {
+      return;
+    }
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0) {
+      return;
+    }
+    const svgX = ((event.clientX - rect.left) / rect.width) * this.forecastBox.width;
+    const clampedX = Math.max(this.forecastBox.left, Math.min(this.forecastBox.right, svgX));
+    const t =
+      (clampedX - this.forecastBox.left) / (this.forecastBox.right - this.forecastBox.left);
+    const year = FORECAST_MIN_YEAR + t * (FORECAST_MAX_YEAR - FORECAST_MIN_YEAR);
+    const bench = this.state.projectionBenchmark === 'ifbenchFast' ? 'ifbenchFast' : 'ifbench';
+    this.hoveredForecastPopover = ForecastCalculator.evaluateHoverAtYear(
+      card,
+      year,
+      this.state.pace,
+      target,
+      bench
+    );
+  }
+
+  onForecastChartMouseLeave(cardId: string): void {
+    if (this.hoveredForecastPopover?.cardId === cardId) {
+      this.hoveredForecastPopover = null;
+    }
+  }
+
+  onDumbbellMouseMove(
+    event: MouseEvent,
+    svgEl: Element,
+    cardEl: Element
+  ): void {
+    const svgRect = svgEl.getBoundingClientRect();
+    const cardRect = cardEl.getBoundingClientRect();
+    if (svgRect.width <= 0 || svgRect.height <= 0) {
+      return;
+    }
+    const svgX = ((event.clientX - svgRect.left) / svgRect.width) * this.dumbbellBox.width;
+    const svgY = ((event.clientY - svgRect.top) / svgRect.height) * this.dumbbellHeight;
+
+    const rowIndex = Math.floor((svgY - this.dumbbellBox.top) / this.dumbbellBox.rowHeight);
+    this.hoveredDumbbellId =
+      rowIndex >= 0 && rowIndex < this.dumbbellRows.length
+        ? this.dumbbellRows[rowIndex].id
+        : null;
+
+    const pop = ForecastCalculator.evaluateDumbbellHover(this.dumbbellRows, svgX, svgY);
+    if (!pop) {
+      this.hoveredDumbbellPopover = null;
+      return;
+    }
+
+    const leftPx =
+      svgRect.left - cardRect.left + (pop.anchorX / this.dumbbellBox.width) * svgRect.width;
+    const topPx =
+      svgRect.top - cardRect.top + (pop.y / this.dumbbellHeight) * svgRect.height;
+
+    this.hoveredDumbbellPopover = {
+      ...pop,
+      leftPx,
+      topPx,
     };
   }
 
-  setHoveredForecastCrossover(cardId: string, label: string, score: number, date: string): void {
-    this.hoveredForecastInfo = {
-      cardId,
-      text: `${label} (~${score.toFixed(0)}%) around ${date}`,
-    };
-  }
-
-  setHoveredForecastEnd(card: ModelForecastCardViewModel): void {
-    this.hoveredForecastInfo = {
-      cardId: card.lineage.id,
-      text: `2029 range: ${card.endScoreConservative.toFixed(1)}% (Conservative) – ${card.endScoreModerate.toFixed(1)}% (Moderate)`,
-    };
+  onDumbbellMouseLeave(): void {
+    this.hoveredDumbbellId = null;
+    this.hoveredDumbbellPopover = null;
   }
 
   // ── Recomputation helpers ───────────────────────────────────────────────────
 
   private recomputeAll(): void {
+    this.globalFamilyDropdowns = this.buildGlobalModelDropdowns();
     this.recomputeMatrix();
-    this.recomputeRanking();
     this.recomputeProjections();
   }
 
@@ -819,13 +756,15 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     const toggles: MatrixBenchmarkToggleViewModel[] = [];
     const visibleRows: MatrixRowViewModel[] = [];
 
-    for (const meta of MATRIX_ROWS) {
+    for (const meta of UNIFIED_BENCHMARKS) {
       const rawValues = this.matrixModels.map(m => {
-        const val = this.extractMatrixMetric(m, meta.key);
+        const val = m.scores[meta.key];
         return {model: m, val};
       });
 
-      const validVals = rawValues.filter((r): r is {model: BenchmarkModel; val: number} => r.val !== null);
+      const validVals = rawValues.filter(
+        (r): r is {model: BenchmarkModel; val: number} => r.val !== null
+      );
       const isActive = activeRowSet.has(meta.key);
 
       toggles.push({
@@ -840,37 +779,18 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         continue;
       }
 
-      const maxVal = validVals.length ? Math.max(...validVals.map(r => r.val)) : null;
-      const localVals = validVals.filter(r => r.model.deployment === 'local');
-      const maxLocalVal = localVals.length ? Math.max(...localVals.map(r => r.val)) : null;
-
-      const winnerIsServer =
-        maxVal !== null &&
-        validVals.some(r => r.val === maxVal && r.model.deployment === 'server') &&
-        !validVals.some(r => r.val === maxVal && r.model.deployment === 'local');
+      const maxVal = validVals.length >= 1 ? Math.max(...validVals.map(r => r.val)) : null;
 
       visibleRows.push({
         meta,
         cells: rawValues.map(({model, val}) => {
           const isWinner = val !== null && maxVal !== null && val === maxVal;
-          const isLocalBest =
-            !isWinner &&
-            winnerIsServer &&
-            val !== null &&
-            maxLocalVal !== null &&
-            model.deployment === 'local' &&
-            val === maxLocalVal;
 
-          let formatted = '—';
-          if (val !== null) {
-            formatted = meta.isDelta ? `+${val.toFixed(1)}` : `${val.toFixed(1)}%`;
-          }
           return {
             modelId: model.id,
             value: val,
-            formatted,
+            formatted: val !== null ? `${val.toFixed(1)}%` : '—',
             isWinner,
-            isLocalBest,
           };
         }),
       });
@@ -880,115 +800,331 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     this.matrixRows = visibleRows;
   }
 
-  private extractMatrixMetric(model: BenchmarkModel, key: MatrixRowMeta['key']): number | null {
-    switch (key) {
-      case 'ifeval':
-        return model.scores.ifeval;
-      case 'ifbench':
-        return model.scores.ifbench;
-      case 'ifbenchFast':
-        return model.scores.ifbenchFast;
-      case 'thinkingLift':
-        if (model.scores.ifbench !== null && model.scores.ifbenchFast !== null) {
-          const lift = model.scores.ifbench - model.scores.ifbenchFast;
-          return lift > 0.5 ? lift : null;
-        }
-        return null;
-      case 'multichallenge':
-        return model.scores.multichallenge;
-    }
-  }
-
-  private recomputeRanking(): void {
-    if (!this.dataset) {
-      this.rankingRows = [];
-      return;
-    }
-    const bench = this.state.rankingBenchmark;
-    const targetScore = this.activeRankingTarget?.score ?? 0;
-
-    const localModels = this.dataset.models
-      .filter(m => m.deployment === 'local')
-      .map(m => ({model: m, score: m.scores[bench]}))
-      .filter((item): item is {model: BenchmarkModel; score: number} => item.score !== null)
-      .sort((a, b) => b.score - a.score);
-
-    this.rankingRows = localModels.map(({model, score}) => {
-      const fastScore =
-        bench === 'ifbench' && model.scores.ifbenchFast !== null && model.scores.ifbenchFast < score - 1
-          ? model.scores.ifbenchFast
-          : null;
-      const delta = score - targetScore;
-      const deltaFormatted = delta >= 0 ? `+${delta.toFixed(1)}` : `−${Math.abs(delta).toFixed(1)}`;
-      const isSpotlighted =
-        this.state.spotlight === 'all' || model.family === this.state.spotlight;
-
-      return {
-        model,
-        score,
-        fastScore,
-        delta,
-        deltaFormatted,
-        source: model.sources[bench] ?? 'Official',
-        isSpotlighted,
-        barWidthPct: score,
-        fastTickPct: fastScore,
-      };
-    });
-  }
-
   private recomputeProjections(): void {
     if (!this.dataset) {
       this.dumbbellRows = [];
-      this.forecastCards = [];
-      this.multiChallengeSnapshotRows = [];
+      this.forecastCardSlots = [];
+      this.snapshotRows = [];
       return;
     }
 
+    const bench = this.state.projectionBenchmark;
     const target = this.activeProjectionTarget;
-    if (this.state.projectionBenchmark === 'ifbench' && target) {
-      const selectedLineages = this.state.trackedLineages
-        .map(id => this.lineageById.get(id))
-        .filter((l): l is LineageDefinition => Boolean(l));
+    const selectedModels = this.state.cols
+      .map(id => this.modelById.get(id))
+      .filter((m): m is BenchmarkModel => Boolean(m));
 
-      this.dumbbellRows = ForecastCalculator.buildDumbbellRows(selectedLineages);
-      this.forecastCards = selectedLineages.map(lineage =>
-        ForecastCalculator.buildForecastCard(lineage, target, this.state.pace)
+    // Section 1: Measured Progress Over Time (unified across ALL 5 benchmarks, with explicit no-data rows)
+    const activeLineageMap = this.lineageMaps[bench];
+    const matchedLineages = selectedModels
+      .map(m => activeLineageMap.get(m.id))
+      .filter((l): l is LineageDefinition => Boolean(l && l.points.length >= 2));
+
+    // Transitive ancestor closure across the active benchmark's lineages so any earlier generation
+    // already represented inside a selected descendant's curve is folded into that lineage.
+    const ancestorsByTitle = new Map<string, string[]>();
+    for (const lin of activeLineageMap.values()) {
+      ancestorsByTitle.set(
+        lin.title,
+        lin.points.slice(0, -1).map(pt => pt.label)
       );
-    } else {
-      this.dumbbellRows = [];
-      this.forecastCards = [];
+    }
+    const coveredAncestorLabels = new Set<string>();
+    const queue: string[] = [];
+    for (const lin of matchedLineages) {
+      for (const pt of lin.points.slice(0, -1)) {
+        if (!coveredAncestorLabels.has(pt.label)) {
+          coveredAncestorLabels.add(pt.label);
+          queue.push(pt.label);
+        }
+      }
+    }
+    while (queue.length > 0) {
+      const label = queue.shift()!;
+      for (const parent of ancestorsByTitle.get(label) ?? []) {
+        if (!coveredAncestorLabels.has(parent)) {
+          coveredAncestorLabels.add(parent);
+          queue.push(parent);
+        }
+      }
+    }
+    const dedupedLineages = matchedLineages
+      .filter(lin => !coveredAncestorLabels.has(lin.points[lin.points.length - 1].label))
+      .sort(
+        (a, b) => b.points[b.points.length - 1].score - a.points[a.points.length - 1].score
+      );
+    const plottedLineageIds = new Set(dedupedLineages.map(l => l.id));
+
+    const singleEntries: Array<{
+      kind: 'single';
+      id: string;
+      title: string;
+      date: string;
+      year: number;
+      score: number;
+    }> = [];
+    const noDataEntries: Array<{kind: 'no-data'; id: string; title: string; sub?: string}> = [];
+
+    for (const model of selectedModels) {
+      if (plottedLineageIds.has(model.id)) {
+        continue;
+      }
+      const score = model.scores[bench];
+      if (score !== null) {
+        if (!coveredAncestorLabels.has(model.name)) {
+          singleEntries.push({
+            kind: 'single',
+            id: model.id,
+            title: model.name,
+            date: model.releasedLabel,
+            year: model.releasedYear,
+            score,
+          });
+        }
+      } else {
+        noDataEntries.push({
+          kind: 'no-data',
+          id: model.id,
+          title: model.name,
+          sub: `${model.paramsShort} · ${model.releasedLabel}`,
+        });
+      }
     }
 
-    // Also compute Scale Labs MultiChallenge verified snapshot rows
-    const mcTargetScore =
-      this.state.projectionBenchmark === 'multichallenge'
-        ? target?.score ?? 85.9
-        : 85.9;
-    const mcTargetId =
-      this.state.projectionBenchmark === 'multichallenge'
-        ? target?.id ?? 'gemini-4-carbon'
-        : 'gemini-4-carbon';
+    singleEntries.sort((a, b) => b.score - a.score);
 
-    const selectedMcSet = new Set(this.state.trackedMcModels);
-    this.multiChallengeSnapshotRows = this.dataset.models
-      .filter(m => m.scores.multichallenge !== null && selectedMcSet.has(m.id))
-      .map(m => {
-        const score = m.scores.multichallenge as number;
-        const delta = score - mcTargetScore;
-        return {
-          model: m,
-          score,
-          delta,
-          deltaFormatted:
-            m.id === mcTargetId
-              ? 'TARGET'
+    this.dumbbellRows = ForecastCalculator.buildDumbbellRows([
+      ...dedupedLineages.map(lineage => ({kind: 'lineage' as const, lineage})),
+      ...singleEntries,
+      ...noDataEntries,
+    ]);
+
+    // Section 2: Forecast cards (for IFBench Thinking & IFBench Fast) — one card per distinct lineage head
+    // (skipping superseded ancestors already plotted inside a selected descendant's historical curve)
+    if ((bench === 'ifbench' || bench === 'ifbenchFast') && target) {
+      const scoredSlots: ForecastCardSlot[] = [];
+      const emptySlots: ForecastCardSlot[] = [];
+      for (const model of selectedModels) {
+        if (coveredAncestorLabels.has(model.name)) {
+          continue;
+        }
+        const lineage = this.resolveForecastLineageForModel(model.id, bench);
+        if (lineage) {
+          scoredSlots.push({
+            id: model.id,
+            title: model.name,
+            card: ForecastCalculator.buildForecastCard(lineage, target, this.state.pace, bench),
+          });
+        } else {
+          emptySlots.push({
+            id: model.id,
+            title: model.name,
+            card: null,
+          });
+        }
+      }
+      scoredSlots.sort((a, b) => (b.card?.nowScore ?? 0) - (a.card?.nowScore ?? 0));
+      this.forecastCardSlots = [...scoredSlots, ...emptySlots];
+      this.snapshotRows = [];
+    } else {
+      this.forecastCardSlots = [];
+      this.snapshotRows = this.buildSnapshotRows(
+        selectedModels,
+        m => m.scores[bench],
+        target?.score ?? null,
+        target?.id ?? null
+      );
+    }
+  }
+
+  private buildSnapshotRows(
+    models: ReadonlyArray<BenchmarkModel>,
+    scoreOf: (m: BenchmarkModel) => number | null,
+    targetScore: number | null,
+    targetId: string | null
+  ): SnapshotBarRow[] {
+    const scored: SnapshotBarRow[] = [];
+    const unscored: SnapshotBarRow[] = [];
+
+    for (const model of models) {
+      const score = scoreOf(model);
+      if (score === null) {
+        unscored.push({
+          model,
+          score: null,
+          delta: null,
+          deltaFormatted: '',
+          isTarget: false,
+        });
+      } else {
+        const delta = targetScore !== null ? score - targetScore : null;
+        const deltaFormatted =
+          targetId !== null && model.id === targetId
+            ? 'TARGET'
+            : delta === null
+              ? ''
               : delta >= 0
                 ? `+${delta.toFixed(1)}`
-                : `−${Math.abs(delta).toFixed(1)}`,
-          isTarget: m.id === mcTargetId,
+                : `−${Math.abs(delta).toFixed(1)}`;
+        scored.push({
+          model,
+          score,
+          delta,
+          deltaFormatted,
+          isTarget: targetId !== null && model.id === targetId,
+        });
+      }
+    }
+
+    scored.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+    return [...scored, ...unscored];
+  }
+
+  private resolveForecastLineageForModel(
+    modelId: string,
+    bench: 'ifbench' | 'ifbenchFast'
+  ): LineageDefinition | null {
+    const explicit = this.lineageMaps[bench].get(modelId);
+    if (explicit) {
+      return explicit;
+    }
+    const model = this.modelById.get(modelId);
+    const score = model?.scores[bench] ?? null;
+    if (!model || score === null) {
+      return null;
+    }
+    return {
+      id: model.id,
+      title: model.name,
+      subtitle: '',
+      shortMeta: `${model.paramsShort} · ${model.releasedLabel}`,
+      dumbbellSub: '',
+      points: [
+        {
+          year: Math.max(FORECAST_MIN_YEAR, Math.min(2028.5, model.releasedYear)),
+          score,
+          label: model.name,
+          date: model.releasedLabel,
+        },
+      ],
+    };
+  }
+
+  private buildGlobalModelDropdowns(): ProjectionFamilyDropdownViewModel[] {
+    if (!this.dataset) {
+      return [];
+    }
+    const activeSet = new Set(this.state.cols);
+    const scoredModels = this.dataset.models.filter(m => this.hasAnyScore(m));
+
+    const familySpecs: ReadonlyArray<{
+      familyId: string;
+      label: string;
+      logoUrl?: string;
+      sections: ReadonlyArray<{
+        sectionId: string;
+        label: string;
+        match: (m: BenchmarkModel) => boolean;
+      }>;
+    }> = [
+      {
+        familyId: 'gemma',
+        label: 'Gemma',
+        logoUrl: '/images/ai-logos/gemma-color.svg',
+        sections: [
+          {sectionId: 'gemma-4', label: 'Gemma 4', match: m => m.id.startsWith('gemma-4')},
+          {sectionId: 'gemma-3', label: 'Gemma 3', match: m => m.id.startsWith('gemma-3')},
+          {sectionId: 'gemma-2', label: 'Gemma 2', match: m => m.id.startsWith('gemma-2')},
+          {sectionId: 'gemma-1.1', label: 'Gemma 1.1', match: m => m.id.startsWith('gemma-1.1')},
+          {sectionId: 'gemma-1', label: 'Gemma 1', match: m => m.id.startsWith('gemma-1-')},
+        ],
+      },
+      {
+        familyId: 'gemini',
+        label: 'Gemini',
+        logoUrl: '/images/ai-logos/gemini-color.svg',
+        sections: [
+          {sectionId: 'gemini-4', label: 'Gemini 4', match: m => m.id.startsWith('gemini-4')},
+          {sectionId: 'gemini-3', label: 'Gemini 3', match: m => m.id.startsWith('gemini-3')},
+          {sectionId: 'gemini-2.5', label: 'Gemini 2.5', match: m => m.id.startsWith('gemini-2.5')},
+        ],
+      },
+      {
+        familyId: 'qwen',
+        label: 'Qwen',
+        logoUrl: '/images/ai-logos/qwen-color.svg',
+        sections: [
+          {sectionId: 'qwen-3.8', label: 'Qwen 3.8', match: m => m.id.startsWith('qwen3.8')},
+          {sectionId: 'qwen-3.5', label: 'Qwen 3.5', match: m => m.id.startsWith('qwen3.5')},
+          {sectionId: 'qwen-3', label: 'Qwen 3', match: m => m.id.startsWith('qwen3-')},
+        ],
+      },
+      {
+        familyId: 'claude',
+        label: 'Claude',
+        logoUrl: '/images/ai-logos/claude-color.svg',
+        sections: [
+          {sectionId: 'claude-5', label: 'Claude 5', match: m => m.family === 'claude' && m.id.includes('-5.')},
+          {sectionId: 'claude-4', label: 'Claude 4', match: m => m.family === 'claude' && m.id.includes('-4.')},
+          {sectionId: 'claude-3.7', label: 'Claude 3.7', match: m => m.id.startsWith('claude-3.7')},
+        ],
+      },
+      {
+        familyId: 'other',
+        label: 'Other',
+        sections: [
+          {sectionId: 'openai', label: 'OpenAI', match: m => m.id.startsWith('gpt-')},
+          {sectionId: 'nvidia', label: 'NVIDIA Nemotron', match: m => m.id.startsWith('nemotron-')},
+          {sectionId: 'mistral', label: 'Mistral', match: m => m.id.startsWith('ministral-')},
+          {sectionId: 'meta', label: 'Meta Llama', match: m => m.id.startsWith('llama-')},
+          {sectionId: 'microsoft', label: 'Microsoft Phi', match: m => m.id.startsWith('phi-')},
+          {sectionId: 'huggingface', label: 'HuggingFace', match: m => m.id.startsWith('smollm')},
+        ],
+      },
+    ];
+
+    return familySpecs
+      .map(fam => {
+        const sections: ProjectionDropdownSection[] = fam.sections
+          .map(sec => {
+            const options: ProjectionDropdownOption[] = scoredModels
+              .filter(sec.match)
+              .map(m => ({
+                id: m.id,
+                title: m.name,
+                meta: `${m.paramsShort} · ${m.releasedLabel}`,
+                score:
+                  m.scores.ifbench ??
+                  m.scores.multichallenge ??
+                  m.scores.ifeval ??
+                  m.scores.ifbenchFast,
+                scoreLabel: this.modelQuickScoreLabel(m),
+                logoUrl: this.logoForModelId(m.id),
+                active: activeSet.has(m.id),
+                disabled: false,
+              }));
+
+            return {
+              sectionId: sec.sectionId,
+              label: sec.label,
+              selectedCount: options.filter(o => o.active).length,
+              selectableCount: options.length,
+              options,
+            };
+          })
+          .filter(s => s.options.length > 0);
+
+        const allOpts = sections.flatMap(s => s.options);
+        return {
+          familyId: fam.familyId,
+          label: fam.label,
+          logoUrl: fam.logoUrl,
+          selectedCount: allOpts.filter(o => o.active).length,
+          selectableCount: allOpts.length,
+          totalCount: allOpts.length,
+          sections,
         };
       })
-      .sort((a, b) => b.score - a.score);
+      .filter(f => f.totalCount > 0);
   }
 }
