@@ -61,6 +61,19 @@ export interface ServerTargetOption {
   estimated: boolean;
 }
 
+export interface TargetFamilyOptionViewModel extends ServerTargetOption {
+  logoUrl?: string;
+  releasedLabel?: string;
+}
+
+export interface TargetFamilyGroupViewModel {
+  familyId: string;
+  label: string;
+  logoUrl?: string;
+  activeTarget: TargetFamilyOptionViewModel | null;
+  options: TargetFamilyOptionViewModel[];
+}
+
 export interface MatrixPreset {
   id: string;
   label: string;
