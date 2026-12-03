@@ -25,6 +25,8 @@ import {
   ProjectionDropdownSection,
   ProjectionFamilyDropdownViewModel,
   ServerTargetOption,
+  TargetFamilyGroupViewModel,
+  TargetFamilyOptionViewModel,
 } from './interfaces/instruction-following.interface';
 import {InstructionFollowingDatasetService} from './services/instruction-following-dataset.service';
 import {
@@ -65,9 +67,9 @@ const UNIFIED_BENCHMARKS: ReadonlyArray<MatrixRowMeta> = [
     key: 'multichallenge',
     title: 'MultiChallenge',
     chipLabel: 'MultiChallenge',
-    shortSubtitle: 'Multi-turn · 2025→2026',
+    shortSubtitle: 'Multi-turn · 2024→2026',
     description: 'Multi-turn chat memory, editing & steering (Text)',
-    source: 'Scale Labs SEAL MultiChallenge ONLY',
+    source: 'Scale Labs SEAL + Public Split (Gemma 1.0–3 1B, rounded)',
   },
 ];
 
@@ -106,6 +108,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   loadError = false;
   addPopoverOpen = false;
   openFamilyDropdownId: string | null = null;
+  openTargetDropdownId: string | null = null;
   addSearchQuery = '';
   copiedLink = false;
   hoveredDumbbellId: string | null = null;
@@ -120,6 +123,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
   // Derived view models (all driven by the single shared state.cols selection)
   globalFamilyDropdowns: ProjectionFamilyDropdownViewModel[] = [];
+  targetFamilyGroups: TargetFamilyGroupViewModel[] = [];
   matrixModels: BenchmarkModel[] = [];
   matrixRows: MatrixRowViewModel[] = [];
   benchmarkToggles: MatrixBenchmarkToggleViewModel[] = [];
@@ -194,6 +198,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   closeAllPopovers(): void {
     this.addPopoverOpen = false;
     this.openFamilyDropdownId = null;
+    this.openTargetDropdownId = null;
   }
 
   // ── URL sync ────────────────────────────────────────────────────────────────
@@ -490,13 +495,28 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     if (id.startsWith('nemotron')) {
       return '/images/ai-logos/nvidia-color.svg';
     }
-    if (id.startsWith('gpt')) {
+    if (id.startsWith('gpt') || id.startsWith('openai-')) {
       return '/images/ai-logos/openai.svg';
+    }
+    if (id.startsWith('grok')) {
+      return '/images/ai-logos/grok.svg';
+    }
+    if (id.startsWith('deepseek')) {
+      return '/images/ai-logos/deepseek-color.svg';
+    }
+    if (id.startsWith('kimi')) {
+      return '/images/ai-logos/kimi-color.svg';
+    }
+    if (id.startsWith('minimax')) {
+      return '/images/ai-logos/minimax-color.svg';
+    }
+    if (id.startsWith('glm')) {
+      return '/images/ai-logos/zhipu-color.svg';
     }
     if (id.startsWith('ministral')) {
       return '/images/ai-logos/mistral-color.svg';
     }
-    if (id.startsWith('llama')) {
+    if (id.startsWith('llama') || id.startsWith('muse')) {
       return '/images/ai-logos/meta-color.svg';
     }
     if (id.startsWith('phi')) {
@@ -576,8 +596,21 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   setProjectionTarget(targetId: string): void {
     this.state.projectionTargetId = targetId;
     this.hoveredForecastPopover = null;
+    this.openTargetDropdownId = null;
     this.recomputeProjections();
     this.syncUrl();
+  }
+
+  toggleTargetDropdown(group: TargetFamilyGroupViewModel, event: MouseEvent): void {
+    event.stopPropagation();
+    this.addPopoverOpen = false;
+    this.openFamilyDropdownId = null;
+    if (group.options.length === 1) {
+      this.setProjectionTarget(group.options[0].id);
+      return;
+    }
+    this.openTargetDropdownId =
+      this.openTargetDropdownId === group.familyId ? null : group.familyId;
   }
 
   setPace(pace: ForecastPace): void {
@@ -610,7 +643,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       case 'ifeval':
         return 'Official Model Cards';
       case 'multichallenge':
-        return 'Scale Labs ONLY';
+        return 'Scale SEAL + Public Split';
       default:
         return '';
     }
@@ -621,7 +654,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       case 'ifeval':
         return 'Why no IFEval 2029 forecast curve?';
       case 'multichallenge':
-        return 'Why no MultiChallenge time-series forecast yet?';
+        return 'MultiChallenge methodology & harness note:';
       default:
         return '';
     }
@@ -632,7 +665,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       case 'ifeval':
         return 'IFEval is already saturated (Gemma 4 reaches 94.6%–98.9%), and vendor sub-metrics vary by lab (Google reports its 0-shot Gemma protocol across Gemma 2, 3, and 4 in arXiv:2503.19786 & arXiv:2607.02770). Use IFBench for unsaturated 2029 projections.';
       case 'multichallenge':
-        return 'Scale Labs published its first on-device SLM MultiChallenge scores in 2026 (Gemma 4 E4B: 43.2%, Nemotron Bolt E4B: 56.0%). Rather than fabricate a trend curve from a single local generation, we show verified generational gains and exact scores.';
+        return 'Cloud models, Gemma 4 E4B (43.2%), Gemma 4 E2B (36.0%), Gemma 3 4B (22.8%), and Nemotron Bolt E4B (56.0%) use Scale Labs SEAL. Earlier Gemma 1.0–3 1B models use the MultiChallenge public split rounded to whole integers.';
       default:
         return '';
     }
@@ -810,6 +843,10 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
     const bench = this.state.projectionBenchmark;
     const target = this.activeProjectionTarget;
+    this.targetFamilyGroups = this.buildTargetFamilyGroups(
+      this.availableProjectionTargets,
+      target
+    );
     const selectedModels = this.state.cols
       .map(id => this.modelById.get(id))
       .filter((m): m is BenchmarkModel => Boolean(m));
@@ -1045,8 +1082,20 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         logoUrl: '/images/ai-logos/gemini-color.svg',
         sections: [
           {sectionId: 'gemini-4', label: 'Gemini 4', match: m => m.id.startsWith('gemini-4')},
-          {sectionId: 'gemini-3', label: 'Gemini 3', match: m => m.id.startsWith('gemini-3')},
+          {sectionId: 'gemini-3.5', label: 'Gemini 3.5', match: m => m.id.startsWith('gemini-3.5')},
+          {sectionId: 'gemini-3', label: 'Gemini 3', match: m => m.id.startsWith('gemini-3-') || m.id.startsWith('gemini-3.1')},
           {sectionId: 'gemini-2.5', label: 'Gemini 2.5', match: m => m.id.startsWith('gemini-2.5')},
+        ],
+      },
+      {
+        familyId: 'openai',
+        label: 'OpenAI',
+        logoUrl: '/images/ai-logos/openai.svg',
+        sections: [
+          {sectionId: 'gpt-6', label: 'GPT-6', match: m => m.id.startsWith('gpt-6')},
+          {sectionId: 'gpt-5', label: 'GPT-5', match: m => m.id.startsWith('gpt-5')},
+          {sectionId: 'o-series', label: 'o-Series', match: m => m.id.startsWith('openai-o')},
+          {sectionId: 'gpt-oss', label: 'Open Weights', match: m => m.id.startsWith('gpt-oss')},
         ],
       },
       {
@@ -1055,6 +1104,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         logoUrl: '/images/ai-logos/qwen-color.svg',
         sections: [
           {sectionId: 'qwen-3.8', label: 'Qwen 3.8', match: m => m.id.startsWith('qwen3.8')},
+          {sectionId: 'qwen-3.7', label: 'Qwen 3.7', match: m => m.id.startsWith('qwen3.7')},
           {sectionId: 'qwen-3.5', label: 'Qwen 3.5', match: m => m.id.startsWith('qwen3.5')},
           {sectionId: 'qwen-3', label: 'Qwen 3', match: m => m.id.startsWith('qwen3-')},
         ],
@@ -1073,10 +1123,15 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         familyId: 'other',
         label: 'Other',
         sections: [
-          {sectionId: 'openai', label: 'OpenAI', match: m => m.id.startsWith('gpt-')},
+          {sectionId: 'grok', label: 'xAI Grok', match: m => m.id.startsWith('grok-4')},
+          {sectionId: 'deepseek', label: 'DeepSeek', match: m => m.id.startsWith('deepseek-v4')},
           {sectionId: 'nvidia', label: 'NVIDIA Nemotron', match: m => m.id.startsWith('nemotron-')},
+          {sectionId: 'meta', label: 'Meta', match: m => m.id.startsWith('llama-') || m.id.startsWith('muse-')},
+          {sectionId: 'minimax', label: 'MiniMax', match: m => m.id.startsWith('minimax-')},
+          {sectionId: 'zhipu', label: 'Z.ai GLM', match: m => m.id.startsWith('glm-')},
+          {sectionId: 'kimi', label: 'Moonshot Kimi', match: m => m.id.startsWith('kimi-')},
+          {sectionId: 'amazon', label: 'Amazon Nova', match: m => m.id.startsWith('nova-')},
           {sectionId: 'mistral', label: 'Mistral', match: m => m.id.startsWith('ministral-')},
-          {sectionId: 'meta', label: 'Meta Llama', match: m => m.id.startsWith('llama-')},
           {sectionId: 'microsoft', label: 'Microsoft Phi', match: m => m.id.startsWith('phi-')},
           {sectionId: 'huggingface', label: 'HuggingFace', match: m => m.id.startsWith('smollm')},
         ],
@@ -1126,5 +1181,96 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         };
       })
       .filter(f => f.totalCount > 0);
+  }
+
+  private buildTargetFamilyGroups(
+    targets: ReadonlyArray<ServerTargetOption>,
+    activeTarget: ServerTargetOption | null
+  ): TargetFamilyGroupViewModel[] {
+    if (!targets.length) {
+      return [];
+    }
+
+    const specs: ReadonlyArray<{
+      familyId: string;
+      label: string;
+      logoUrl?: string;
+      match: (t: ServerTargetOption) => boolean;
+    }> = [
+      {
+        familyId: 'gemini',
+        label: 'Gemini',
+        logoUrl: '/images/ai-logos/gemini-color.svg',
+        match: t => t.id.startsWith('gemini-'),
+      },
+      {
+        familyId: 'openai',
+        label: 'OpenAI',
+        logoUrl: '/images/ai-logos/openai.svg',
+        match: t => t.id.startsWith('gpt-') || t.id.startsWith('openai-'),
+      },
+      {
+        familyId: 'claude',
+        label: 'Claude',
+        logoUrl: '/images/ai-logos/claude-color.svg',
+        match: t => t.id.startsWith('claude-'),
+      },
+      {
+        familyId: 'qwen',
+        label: 'Qwen',
+        logoUrl: '/images/ai-logos/qwen-color.svg',
+        match: t => t.id.startsWith('qwen'),
+      },
+      {
+        familyId: 'grok',
+        label: 'Grok',
+        logoUrl: '/images/ai-logos/grok.svg',
+        match: t => t.id.startsWith('grok-'),
+      },
+      {
+        familyId: 'deepseek',
+        label: 'DeepSeek',
+        logoUrl: '/images/ai-logos/deepseek-color.svg',
+        match: t => t.id.startsWith('deepseek-'),
+      },
+    ];
+
+    const claimed = new Set<string>();
+    const enrich = (t: ServerTargetOption): TargetFamilyOptionViewModel => ({
+      ...t,
+      logoUrl: this.logoForModelId(t.id),
+      releasedLabel: this.modelById.get(t.id)?.releasedLabel,
+    });
+
+    const groups: TargetFamilyGroupViewModel[] = [];
+    for (const spec of specs) {
+      const matched = targets.filter(spec.match);
+      if (!matched.length) {
+        continue;
+      }
+      matched.forEach(t => claimed.add(t.id));
+      const options = matched.map(enrich);
+      groups.push({
+        familyId: spec.familyId,
+        label: spec.label,
+        logoUrl: spec.logoUrl,
+        activeTarget: activeTarget ? options.find(o => o.id === activeTarget.id) ?? null : null,
+        options,
+      });
+    }
+
+    const otherTargets = targets.filter(t => !claimed.has(t.id)).map(enrich);
+    if (otherTargets.length > 0) {
+      groups.push({
+        familyId: 'other',
+        label: 'Other',
+        activeTarget: activeTarget
+          ? otherTargets.find(o => o.id === activeTarget.id) ?? null
+          : null,
+        options: otherTargets,
+      });
+    }
+
+    return groups;
   }
 }

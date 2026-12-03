@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "updatedAt": "2026-12-02",
-    "version": "1.9.0",
-    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2 (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), and Scale Labs Text MultiChallenge."
+    "updatedAt": "2026-12-03",
+    "version": "1.12.0",
+    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2 (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), Scale Labs SEAL Text MultiChallenge (Large + Small, including Gemma 4 E4B/E2B and Gemma 3 4B), and MultiChallenge public split for Gemma 1.0–3 1B (whole-integer rounded)."
   },
   "presets": [
     {
@@ -257,11 +257,12 @@
         "ifeval": 94.6,
         "ifbench": 38.0,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": 36.0
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
-        "ifbench": "AA / BenchLM"
+        "ifbench": "AA / BenchLM",
+        "multichallenge": "Scale Labs"
       }
     },
     {
@@ -320,11 +321,12 @@
         "ifeval": 90.2,
         "ifbench": 28.3,
         "ifbenchFast": 28.3,
-        "multichallenge": null
+        "multichallenge": 22.8
       },
       "sources": {
         "ifeval": "arXiv:2503.19786",
-        "ifbench": "AA"
+        "ifbench": "AA",
+        "multichallenge": "Scale Labs"
       }
     },
     {
@@ -341,11 +343,12 @@
         "ifeval": 80.2,
         "ifbench": 19.9,
         "ifbenchFast": 19.9,
-        "multichallenge": null
+        "multichallenge": 13.0
       },
       "sources": {
         "ifeval": "arXiv:2503.19786",
-        "ifbench": "AA"
+        "ifbench": "AA",
+        "multichallenge": "Public Split (rounded)"
       }
     },
     {
@@ -362,10 +365,11 @@
         "ifeval": 51.2,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": 10.0
       },
       "sources": {
-        "ifeval": "Google"
+        "ifeval": "Google",
+        "multichallenge": "Public Split (rounded)"
       }
     },
     {
@@ -402,12 +406,13 @@
         "ifeval": 88.4,
         "ifbench": 27.0,
         "ifbenchFast": 27.0,
-        "multichallenge": null
+        "multichallenge": 21.0
       },
       "sources": {
         "ifeval": "arXiv:2503.19786 T18",
         "ifbench": "Local IFBench (300)",
-        "ifbenchFast": "Local IFBench (300)"
+        "ifbenchFast": "Local IFBench (300)",
+        "multichallenge": "Public Split (rounded)"
       }
     },
     {
@@ -424,12 +429,13 @@
         "ifeval": 80.4,
         "ifbench": 24.3,
         "ifbenchFast": 24.3,
-        "multichallenge": null
+        "multichallenge": 13.0
       },
       "sources": {
         "ifeval": "arXiv:2503.19786 T18",
         "ifbench": "Local IFBench (300)",
-        "ifbenchFast": "Local IFBench (300)"
+        "ifbenchFast": "Local IFBench (300)",
+        "multichallenge": "Public Split (rounded)"
       }
     },
     {
@@ -446,12 +452,13 @@
         "ifeval": 50.4,
         "ifbench": 21.3,
         "ifbenchFast": 21.3,
-        "multichallenge": null
+        "multichallenge": 16.0
       },
       "sources": {
         "ifeval": "HF OLLv2",
         "ifbench": "Local IFBench (300)",
-        "ifbenchFast": "Local IFBench (300)"
+        "ifbenchFast": "Local IFBench (300)",
+        "multichallenge": "Public Split (rounded)"
       }
     },
     {
@@ -468,12 +475,13 @@
         "ifeval": 30.7,
         "ifbench": 20.0,
         "ifbenchFast": 20.0,
-        "multichallenge": null
+        "multichallenge": 12.0
       },
       "sources": {
         "ifeval": "HF OLLv2",
         "ifbench": "Local IFBench (300)",
-        "ifbenchFast": "Local IFBench (300)"
+        "ifbenchFast": "Local IFBench (300)",
+        "multichallenge": "Public Split (rounded)"
       }
     },
     {
@@ -490,12 +498,13 @@
         "ifeval": 38.7,
         "ifbench": 20.7,
         "ifbenchFast": 20.7,
-        "multichallenge": null
+        "multichallenge": 15.0
       },
       "sources": {
         "ifeval": "HF OLLv2",
         "ifbench": "Local IFBench (300)",
-        "ifbenchFast": "Local IFBench (300)"
+        "ifbenchFast": "Local IFBench (300)",
+        "multichallenge": "Public Split (rounded)"
       }
     },
     {
@@ -512,12 +521,13 @@
         "ifeval": 26.9,
         "ifbench": 19.3,
         "ifbenchFast": 19.3,
-        "multichallenge": null
+        "multichallenge": 12.0
       },
       "sources": {
         "ifeval": "HF OLLv2",
         "ifbench": "Local IFBench (300)",
-        "ifbenchFast": "Local IFBench (300)"
+        "ifbenchFast": "Local IFBench (300)",
+        "multichallenge": "Public Split (rounded)"
       }
     },
     {
@@ -1046,10 +1056,11 @@
         "ifeval": null,
         "ifbench": 77.1,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": 71.4
       },
       "sources": {
-        "ifbench": "AA"
+        "ifbench": "AA",
+        "multichallenge": "Scale Labs"
       }
     },
     {
@@ -1087,7 +1098,7 @@
         "ifeval": 88.0,
         "ifbench": 48.7,
         "ifbenchFast": 41.7,
-        "multichallenge": 51.9
+        "multichallenge": 53.6
       },
       "sources": {
         "ifeval": "Google",
@@ -1150,10 +1161,11 @@
         "ifeval": null,
         "ifbench": 58.0,
         "ifbenchFast": 43.0,
-        "multichallenge": null
+        "multichallenge": 59.0
       },
       "sources": {
-        "ifbench": "AA"
+        "ifbench": "AA",
+        "multichallenge": "Scale Labs"
       }
     },
     {
@@ -1252,11 +1264,12 @@
         "ifeval": 93.2,
         "ifbench": 48.3,
         "ifbenchFast": 44.0,
-        "multichallenge": null
+        "multichallenge": 51.6
       },
       "sources": {
         "ifeval": "Anthropic",
-        "ifbench": "AA"
+        "ifbench": "AA",
+        "multichallenge": "Scale Labs"
       }
     },
     {
@@ -1277,6 +1290,473 @@
       },
       "sources": {
         "ifbench": "AA"
+      }
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "provider": "OpenAI",
+      "family": "openai",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · High",
+      "releasedLabel": "Nov 2026",
+      "releasedYear": 2026.86,
+      "scores": {
+        "ifeval": null,
+        "ifbench": null,
+        "ifbenchFast": null,
+        "multichallenge": 73.2
+      },
+      "sources": {
+        "multichallenge": "Scale Labs"
+      }
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "provider": "OpenAI",
+      "family": "openai",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · High",
+      "releasedLabel": "Nov 2026",
+      "releasedYear": 2026.86,
+      "scores": {
+        "ifeval": null,
+        "ifbench": null,
+        "ifbenchFast": null,
+        "multichallenge": 82.0
+      },
+      "sources": {
+        "multichallenge": "Scale Labs"
+      }
+    },
+    {
+      "id": "gpt-5.5",
+      "name": "GPT-5.5",
+      "provider": "OpenAI",
+      "family": "openai",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Xhigh",
+      "releasedLabel": "Apr 2026",
+      "releasedYear": 2026.31,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 75.9,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA"
+      }
+    },
+    {
+      "id": "gpt-5.4-pro",
+      "name": "GPT-5.4 Pro",
+      "provider": "OpenAI",
+      "family": "openai",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Pro",
+      "releasedLabel": "Mar 2026",
+      "releasedYear": 2026.18,
+      "scores": {
+        "ifeval": null,
+        "ifbench": null,
+        "ifbenchFast": null,
+        "multichallenge": 69.2
+      },
+      "sources": {
+        "multichallenge": "Scale Labs"
+      }
+    },
+    {
+      "id": "gpt-5.4",
+      "name": "GPT-5.4",
+      "provider": "OpenAI",
+      "family": "openai",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Xhigh / Fast",
+      "releasedLabel": "Mar 2026",
+      "releasedYear": 2026.18,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 73.9,
+        "ifbenchFast": 48.4,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA",
+        "ifbenchFast": "AA"
+      }
+    },
+    {
+      "id": "gpt-5.2",
+      "name": "GPT-5.2",
+      "provider": "OpenAI",
+      "family": "openai",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Xhigh / Fast",
+      "releasedLabel": "Dec 2025",
+      "releasedYear": 2025.95,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 75.4,
+        "ifbenchFast": 47.4,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA",
+        "ifbenchFast": "AA"
+      }
+    },
+    {
+      "id": "openai-o3",
+      "name": "OpenAI o3",
+      "provider": "OpenAI",
+      "family": "openai",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Reasoning",
+      "releasedLabel": "Apr 2025",
+      "releasedYear": 2025.29,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 71.4,
+        "ifbenchFast": null,
+        "multichallenge": 56.6
+      },
+      "sources": {
+        "ifbench": "AA",
+        "multichallenge": "Scale Labs"
+      }
+    },
+    {
+      "id": "gemini-3.5-flash",
+      "name": "Gemini 3.5 Flash",
+      "provider": "Google",
+      "family": "gemini",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · High / Minimal",
+      "releasedLabel": "May 2026",
+      "releasedYear": 2026.38,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 76.3,
+        "ifbenchFast": 47.3,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA",
+        "ifbenchFast": "AA"
+      }
+    },
+    {
+      "id": "gemini-3.1-flash-lite",
+      "name": "Gemini 3.1 Flash-Lite",
+      "provider": "Google",
+      "family": "gemini",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Lite",
+      "releasedLabel": "Mar 2026",
+      "releasedYear": 2026.17,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 77.2,
+        "ifbenchFast": null,
+        "multichallenge": 60.6
+      },
+      "sources": {
+        "ifbench": "AA",
+        "multichallenge": "Scale Labs"
+      }
+    },
+    {
+      "id": "qwen3.7-max",
+      "name": "Qwen3.7 Max",
+      "provider": "Alibaba",
+      "family": "qwen",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud Frontier",
+      "releasedLabel": "May 2026",
+      "releasedYear": 2026.38,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 80.5,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA"
+      }
+    },
+    {
+      "id": "qwen3.7-plus",
+      "name": "Qwen3.7 Plus",
+      "provider": "Alibaba",
+      "family": "qwen",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud",
+      "releasedLabel": "Jun 2026",
+      "releasedYear": 2026.42,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 78.0,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA"
+      }
+    },
+    {
+      "id": "grok-4.3",
+      "name": "Grok 4.3",
+      "provider": "xAI",
+      "family": "grok",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Med / Fast",
+      "releasedLabel": "Apr 2026",
+      "releasedYear": 2026.33,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 83.3,
+        "ifbenchFast": 47.6,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA",
+        "ifbenchFast": "AA"
+      }
+    },
+    {
+      "id": "grok-4.20",
+      "name": "Grok 4.20",
+      "provider": "xAI",
+      "family": "grok",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Reasoning",
+      "releasedLabel": "Mar 2026",
+      "releasedYear": 2026.19,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 82.9,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA"
+      }
+    },
+    {
+      "id": "deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "provider": "DeepSeek",
+      "family": "deepseek",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · High",
+      "releasedLabel": "Oct 2026",
+      "releasedYear": 2026.79,
+      "scores": {
+        "ifeval": null,
+        "ifbench": null,
+        "ifbenchFast": null,
+        "multichallenge": 74.9
+      },
+      "sources": {
+        "multichallenge": "Scale Labs"
+      }
+    },
+    {
+      "id": "deepseek-v4-flash",
+      "name": "DeepSeek V4 Flash",
+      "provider": "DeepSeek",
+      "family": "deepseek",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Max",
+      "releasedLabel": "Apr 2026",
+      "releasedYear": 2026.31,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 79.2,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA"
+      }
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "provider": "DeepSeek",
+      "family": "deepseek",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Max",
+      "releasedLabel": "Apr 2026",
+      "releasedYear": 2026.31,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 76.5,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA"
+      }
+    },
+    {
+      "id": "minimax-m3",
+      "name": "MiniMax-M3",
+      "provider": "MiniMax",
+      "family": "other",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Reasoning",
+      "releasedLabel": "Jun 2026",
+      "releasedYear": 2026.42,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 82.9,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA"
+      }
+    },
+    {
+      "id": "nemotron-3-ultra",
+      "name": "Nemotron 3 Ultra",
+      "provider": "NVIDIA",
+      "family": "nemotron",
+      "deployment": "server",
+      "paramsShort": "550B (55B)",
+      "paramsDetail": "550B MoE · 55B act",
+      "releasedLabel": "Jun 2026",
+      "releasedYear": 2026.43,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 81.4,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA"
+      }
+    },
+    {
+      "id": "nova-2.0-pro",
+      "name": "Nova 2.0 Pro",
+      "provider": "Amazon",
+      "family": "other",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Preview",
+      "releasedLabel": "Nov 2025",
+      "releasedYear": 2025.9,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 79.6,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA"
+      }
+    },
+    {
+      "id": "glm-5.1",
+      "name": "GLM-5.1",
+      "provider": "Z.ai",
+      "family": "other",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Reasoning",
+      "releasedLabel": "Apr 2026",
+      "releasedYear": 2026.27,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 76.3,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA"
+      }
+    },
+    {
+      "id": "kimi-k2.6",
+      "name": "Kimi K2.6",
+      "provider": "Moonshot",
+      "family": "other",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Reasoning",
+      "releasedLabel": "Apr 2026",
+      "releasedYear": 2026.3,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 76.0,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "AA"
+      }
+    },
+    {
+      "id": "kimi-k2.5",
+      "name": "Kimi K2.5",
+      "provider": "Moonshot",
+      "family": "other",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud",
+      "releasedLabel": "Jan 2026",
+      "releasedYear": 2026.05,
+      "scores": {
+        "ifeval": null,
+        "ifbench": null,
+        "ifbenchFast": null,
+        "multichallenge": 61.4
+      },
+      "sources": {
+        "multichallenge": "Scale Labs"
+      }
+    },
+    {
+      "id": "muse-spark",
+      "name": "Muse Spark",
+      "provider": "Meta",
+      "family": "other",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Reasoning",
+      "releasedLabel": "Apr 2026",
+      "releasedYear": 2026.27,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 75.9,
+        "ifbenchFast": null,
+        "multichallenge": 75.5
+      },
+      "sources": {
+        "ifbench": "AA",
+        "multichallenge": "Scale Labs"
       }
     }
   ],
@@ -1874,6 +2354,75 @@
           "date": "Apr 2024"
         }
       ]
+    },
+    {
+      "id": "gpt-5.5",
+      "title": "GPT-5.5",
+      "subtitle": "Cloud · OpenAI o3 → GPT-5.2 → GPT-5.5",
+      "shortMeta": "from OpenAI o3",
+      "dumbbellSub": "o3 → GPT-5.2 → GPT-5.5",
+      "points": [
+        {
+          "year": 2025.29,
+          "score": 71.4,
+          "label": "OpenAI o3",
+          "date": "Apr 2025"
+        },
+        {
+          "year": 2025.95,
+          "score": 75.4,
+          "label": "GPT-5.2",
+          "date": "Dec 2025"
+        },
+        {
+          "year": 2026.31,
+          "score": 75.9,
+          "label": "GPT-5.5",
+          "date": "Apr 2026"
+        }
+      ]
+    },
+    {
+      "id": "grok-4.3",
+      "title": "Grok 4.3",
+      "subtitle": "Cloud · Grok 4.20 → Grok 4.3",
+      "shortMeta": "from Grok 4.20",
+      "dumbbellSub": "Grok 4.20 → Grok 4.3",
+      "points": [
+        {
+          "year": 2026.19,
+          "score": 82.9,
+          "label": "Grok 4.20",
+          "date": "Mar 2026"
+        },
+        {
+          "year": 2026.33,
+          "score": 83.3,
+          "label": "Grok 4.3",
+          "date": "Apr 2026"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.8-max",
+      "title": "Qwen3.8 Max",
+      "subtitle": "Cloud · Qwen3.7 Max → Qwen3.8 Max",
+      "shortMeta": "from Qwen3.7 Max",
+      "dumbbellSub": "Qwen3.7 Max → Qwen3.8 Max",
+      "points": [
+        {
+          "year": 2026.38,
+          "score": 80.5,
+          "label": "Qwen3.7 Max",
+          "date": "May 2026"
+        },
+        {
+          "year": 2026.67,
+          "score": 82.8,
+          "label": "Qwen3.8 Max",
+          "date": "Sep 2026"
+        }
+      ]
     }
   ],
   "defaultTrackedLineages": [
@@ -1884,9 +2433,51 @@
   "serverTargets": {
     "ifbench": [
       {
+        "id": "grok-4.3",
+        "name": "Grok 4.3",
+        "score": 83.3,
+        "estimated": false
+      },
+      {
+        "id": "grok-4.20",
+        "name": "Grok 4.20",
+        "score": 82.9,
+        "estimated": false
+      },
+      {
+        "id": "minimax-m3",
+        "name": "MiniMax-M3",
+        "score": 82.9,
+        "estimated": false
+      },
+      {
         "id": "qwen3.8-max",
         "name": "Qwen3.8 Max",
         "score": 82.8,
+        "estimated": false
+      },
+      {
+        "id": "nemotron-3-ultra",
+        "name": "Nemotron 3 Ultra",
+        "score": 81.4,
+        "estimated": false
+      },
+      {
+        "id": "qwen3.7-max",
+        "name": "Qwen3.7 Max",
+        "score": 80.5,
+        "estimated": false
+      },
+      {
+        "id": "nova-2.0-pro",
+        "name": "Nova 2.0 Pro",
+        "score": 79.6,
+        "estimated": false
+      },
+      {
+        "id": "deepseek-v4-flash",
+        "name": "DeepSeek V4 Flash",
+        "score": 79.2,
         "estimated": false
       },
       {
@@ -1896,9 +2487,75 @@
         "estimated": false
       },
       {
+        "id": "qwen3.7-plus",
+        "name": "Qwen3.7 Plus",
+        "score": 78.0,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3.1-flash-lite",
+        "name": "Gemini 3.1 Flash-Lite",
+        "score": 77.2,
+        "estimated": false
+      },
+      {
         "id": "gemini-3.1-pro",
         "name": "Gemini 3.1 Pro",
         "score": 77.1,
+        "estimated": false
+      },
+      {
+        "id": "deepseek-v4-pro",
+        "name": "DeepSeek V4 Pro",
+        "score": 76.5,
+        "estimated": false
+      },
+      {
+        "id": "glm-5.1",
+        "name": "GLM-5.1",
+        "score": 76.3,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3.5-flash",
+        "name": "Gemini 3.5 Flash",
+        "score": 76.3,
+        "estimated": false
+      },
+      {
+        "id": "kimi-k2.6",
+        "name": "Kimi K2.6",
+        "score": 76.0,
+        "estimated": false
+      },
+      {
+        "id": "gpt-5.5",
+        "name": "GPT-5.5",
+        "score": 75.9,
+        "estimated": false
+      },
+      {
+        "id": "muse-spark",
+        "name": "Muse Spark",
+        "score": 75.9,
+        "estimated": false
+      },
+      {
+        "id": "gpt-5.2",
+        "name": "GPT-5.2",
+        "score": 75.4,
+        "estimated": false
+      },
+      {
+        "id": "gpt-5.4",
+        "name": "GPT-5.4",
+        "score": 73.9,
+        "estimated": false
+      },
+      {
+        "id": "openai-o3",
+        "name": "OpenAI o3",
+        "score": 71.4,
         "estimated": false
       },
       {
@@ -1942,67 +2599,45 @@
         "name": "Claude Opus 4.6",
         "score": 53.1,
         "estimated": false
-      }
-    ],
-    "ifeval": [
-      {
-        "id": "claude-3.7-sonnet",
-        "name": "Claude 3.7 Sonnet",
-        "score": 93.2,
-        "estimated": false
       },
       {
         "id": "gemini-2.5-pro",
         "name": "Gemini 2.5 Pro",
-        "score": 88.0,
-        "estimated": false
-      }
-    ],
-    "multichallenge": [
-      {
-        "id": "gemini-4-carbon",
-        "name": "Gemini 4 Carbon",
-        "score": 85.9,
+        "score": 48.7,
         "estimated": false
       },
       {
-        "id": "gemini-4-hydrogen",
-        "name": "Gemini 4 Hydrogen",
-        "score": 80.6,
-        "estimated": false
-      },
-      {
-        "id": "claude-fable-5.2",
-        "name": "Claude Fable 5.2",
-        "score": 80.4,
-        "estimated": false
-      },
-      {
-        "id": "gemini-4-argon",
-        "name": "Gemini 4 Argon",
-        "score": 78.7,
-        "estimated": false
-      },
-      {
-        "id": "claude-haiku-5.5",
-        "name": "Claude Haiku 5.5",
-        "score": 67.7,
-        "estimated": false
-      },
-      {
-        "id": "gemini-3-pro",
-        "name": "Gemini 3 Pro",
-        "score": 65.7,
-        "estimated": false
-      },
-      {
-        "id": "claude-opus-4.6",
-        "name": "Claude Opus 4.6",
-        "score": 56.0,
+        "id": "claude-3.7-sonnet",
+        "name": "Claude 3.7 Sonnet",
+        "score": 48.3,
         "estimated": false
       }
     ],
     "ifbenchFast": [
+      {
+        "id": "gpt-5.4",
+        "name": "GPT-5.4 (Fast)",
+        "score": 48.4,
+        "estimated": false
+      },
+      {
+        "id": "grok-4.3",
+        "name": "Grok 4.3 (Fast)",
+        "score": 47.6,
+        "estimated": false
+      },
+      {
+        "id": "gpt-5.2",
+        "name": "GPT-5.2 (Fast)",
+        "score": 47.4,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3.5-flash",
+        "name": "Gemini 3.5 Flash (Fast)",
+        "score": 47.3,
+        "estimated": false
+      },
       {
         "id": "claude-opus-4.6",
         "name": "Claude Opus 4.6 (Fast)",
@@ -2037,6 +2672,142 @@
         "id": "claude-sonnet-4.6",
         "name": "Claude Sonnet 4.6 (Fast)",
         "score": 41.2,
+        "estimated": false
+      }
+    ],
+    "ifeval": [
+      {
+        "id": "claude-3.7-sonnet",
+        "name": "Claude 3.7 Sonnet",
+        "score": 93.2,
+        "estimated": false
+      },
+      {
+        "id": "gemini-2.5-pro",
+        "name": "Gemini 2.5 Pro",
+        "score": 88.0,
+        "estimated": false
+      }
+    ],
+    "multichallenge": [
+      {
+        "id": "gemini-4-carbon",
+        "name": "Gemini 4 Carbon",
+        "score": 85.9,
+        "estimated": false
+      },
+      {
+        "id": "gpt-6.1-sol",
+        "name": "GPT-6.1 Sol",
+        "score": 82.0,
+        "estimated": false
+      },
+      {
+        "id": "gemini-4-hydrogen",
+        "name": "Gemini 4 Hydrogen",
+        "score": 80.6,
+        "estimated": false
+      },
+      {
+        "id": "claude-fable-5.2",
+        "name": "Claude Fable 5.2",
+        "score": 80.4,
+        "estimated": false
+      },
+      {
+        "id": "gemini-4-argon",
+        "name": "Gemini 4 Argon",
+        "score": 78.7,
+        "estimated": false
+      },
+      {
+        "id": "muse-spark",
+        "name": "Muse Spark",
+        "score": 75.5,
+        "estimated": false
+      },
+      {
+        "id": "deepseek-v4.1-flash",
+        "name": "DeepSeek V4.1 Flash",
+        "score": 74.9,
+        "estimated": false
+      },
+      {
+        "id": "gpt-6.2-astra",
+        "name": "GPT-6.2 Astra",
+        "score": 73.2,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3.1-pro",
+        "name": "Gemini 3.1 Pro",
+        "score": 71.4,
+        "estimated": false
+      },
+      {
+        "id": "gpt-5.4-pro",
+        "name": "GPT-5.4 Pro",
+        "score": 69.2,
+        "estimated": false
+      },
+      {
+        "id": "claude-haiku-5.5",
+        "name": "Claude Haiku 5.5",
+        "score": 67.7,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3-pro",
+        "name": "Gemini 3 Pro",
+        "score": 65.7,
+        "estimated": false
+      },
+      {
+        "id": "kimi-k2.5",
+        "name": "Kimi K2.5",
+        "score": 61.4,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3.1-flash-lite",
+        "name": "Gemini 3.1 Flash-Lite",
+        "score": 60.6,
+        "estimated": false
+      },
+      {
+        "id": "claude-opus-4.5",
+        "name": "Claude Opus 4.5",
+        "score": 59.0,
+        "estimated": false
+      },
+      {
+        "id": "openai-o3",
+        "name": "OpenAI o3",
+        "score": 56.6,
+        "estimated": false
+      },
+      {
+        "id": "claude-opus-4.6",
+        "name": "Claude Opus 4.6",
+        "score": 56.0,
+        "estimated": false
+      },
+      {
+        "id": "gemini-2.5-pro",
+        "name": "Gemini 2.5 Pro",
+        "score": 53.6,
+        "estimated": false
+      },
+      {
+        "id": "claude-3.7-sonnet",
+        "name": "Claude 3.7 Sonnet",
+        "score": 51.6,
+        "estimated": false
+      },
+      {
+        "id": "claude-haiku-4.5",
+        "name": "Claude Haiku 4.5",
+        "score": 50.5,
         "estimated": false
       }
     ]
@@ -2402,7 +3173,7 @@
         "points": [
           {
             "year": 2025.22,
-            "score": 51.9,
+            "score": 53.6,
             "label": "Gemini 2.5 Pro",
             "date": "Mar 2025"
           },
@@ -2429,7 +3200,7 @@
         "points": [
           {
             "year": 2025.22,
-            "score": 51.9,
+            "score": 53.6,
             "label": "Gemini 2.5 Pro",
             "date": "Mar 2025"
           },
@@ -2456,7 +3227,7 @@
         "points": [
           {
             "year": 2025.22,
-            "score": 51.9,
+            "score": 53.6,
             "label": "Gemini 2.5 Pro",
             "date": "Mar 2025"
           },
@@ -2483,7 +3254,7 @@
         "points": [
           {
             "year": 2025.22,
-            "score": 51.9,
+            "score": 53.6,
             "label": "Gemini 2.5 Pro",
             "date": "Mar 2025"
           },
@@ -2555,6 +3326,249 @@
             "score": 56.0,
             "label": "Nemotron Bolt E4B",
             "date": "Sep 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-4-e4b",
+        "title": "Gemma 4 E4B",
+        "subtitle": "8B (4.5B eff) · Gemma 1.1 2B → 2 2B → 3 4B → 4 E4B",
+        "shortMeta": "from Gemma 1.1 2B",
+        "dumbbellSub": "1.1 2B → 2 2B → 3 4B → 4 E4B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 12.0,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.55,
+            "score": 13.0,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 22.8,
+            "label": "Gemma 3 4B",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2026.25,
+            "score": 43.2,
+            "label": "Gemma 4 E4B",
+            "date": "Apr 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-4-e2b",
+        "title": "Gemma 4 E2B",
+        "subtitle": "5.1B (2.3B eff) · Gemma 1.1 2B → 2 2B → 3 1B → 4 E2B",
+        "shortMeta": "from Gemma 1.1 2B",
+        "dumbbellSub": "1.1 2B → 2 2B → 3 1B → 4 E2B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 12.0,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.55,
+            "score": 13.0,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 13.0,
+            "label": "Gemma 3 1B",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2026.25,
+            "score": 36.0,
+            "label": "Gemma 4 E2B",
+            "date": "Apr 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-3-4b",
+        "title": "Gemma 3 4B",
+        "subtitle": "4B Dense · Gemma 1.1 2B → 2 2B → 3 4B",
+        "shortMeta": "from Gemma 1.1 2B",
+        "dumbbellSub": "1.1 2B → 2 2B → 3 4B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 12.0,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.55,
+            "score": 13.0,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 22.8,
+            "label": "Gemma 3 4B",
+            "date": "Mar 2025"
+          }
+        ]
+      },
+      {
+        "id": "gemma-2-9b",
+        "title": "Gemma 2 9B",
+        "subtitle": "9B Dense · Gemma 1 7B → 1.1 7B → 2 9B",
+        "shortMeta": "from Gemma 1 7B",
+        "dumbbellSub": "1 7B → 1.1 7B → 2 9B",
+        "points": [
+          {
+            "year": 2024.14,
+            "score": 15.0,
+            "label": "Gemma 1 7B",
+            "date": "Feb 2024"
+          },
+          {
+            "year": 2024.27,
+            "score": 16.0,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.48,
+            "score": 21.0,
+            "label": "Gemma 2 9B",
+            "date": "Jun 2024"
+          }
+        ]
+      },
+      {
+        "id": "gemma-2-2b",
+        "title": "Gemma 2 2B",
+        "subtitle": "2B Dense · Gemma 1 2B → 1.1 2B → 2 2B",
+        "shortMeta": "from Gemma 1 2B",
+        "dumbbellSub": "1 2B → 1.1 2B → 2 2B",
+        "points": [
+          {
+            "year": 2024.14,
+            "score": 12.0,
+            "label": "Gemma 1 2B",
+            "date": "Feb 2024"
+          },
+          {
+            "year": 2024.27,
+            "score": 12.0,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.55,
+            "score": 13.0,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          }
+        ]
+      },
+      {
+        "id": "gemma-1.1-7b",
+        "title": "Gemma 1.1 7B",
+        "subtitle": "7B Dense · Gemma 1 7B → Gemma 1.1 7B",
+        "shortMeta": "from Gemma 1 7B",
+        "dumbbellSub": "Gemma 1 7B → Gemma 1.1 7B",
+        "points": [
+          {
+            "year": 2024.14,
+            "score": 15.0,
+            "label": "Gemma 1 7B",
+            "date": "Feb 2024"
+          },
+          {
+            "year": 2024.27,
+            "score": 16.0,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          }
+        ]
+      },
+      {
+        "id": "gemma-1.1-2b",
+        "title": "Gemma 1.1 2B",
+        "subtitle": "2B Dense · Gemma 1 2B → Gemma 1.1 2B",
+        "shortMeta": "from Gemma 1 2B",
+        "dumbbellSub": "Gemma 1 2B → Gemma 1.1 2B",
+        "points": [
+          {
+            "year": 2024.14,
+            "score": 12.0,
+            "label": "Gemma 1 2B",
+            "date": "Feb 2024"
+          },
+          {
+            "year": 2024.27,
+            "score": 12.0,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          }
+        ]
+      },
+      {
+        "id": "gpt-6.1-sol",
+        "title": "GPT-6.1 Sol",
+        "subtitle": "Cloud · OpenAI o3 → GPT-5.4 Pro → GPT-6.1 Sol",
+        "shortMeta": "from OpenAI o3",
+        "dumbbellSub": "o3 → GPT-5.4 Pro → GPT-6.1 Sol",
+        "points": [
+          {
+            "year": 2025.29,
+            "score": 56.6,
+            "label": "OpenAI o3",
+            "date": "Apr 2025"
+          },
+          {
+            "year": 2026.18,
+            "score": 69.2,
+            "label": "GPT-5.4 Pro",
+            "date": "Mar 2026"
+          },
+          {
+            "year": 2026.86,
+            "score": 82.0,
+            "label": "GPT-6.1 Sol",
+            "date": "Nov 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemini-3.1-pro",
+        "title": "Gemini 3.1 Pro",
+        "subtitle": "Cloud · Gemini 2.5 Pro → 3 Pro → 3.1 Pro",
+        "shortMeta": "from Gemini 2.5 Pro",
+        "dumbbellSub": "Gemini 2.5 → 3 → 3.1 Pro",
+        "points": [
+          {
+            "year": 2025.22,
+            "score": 53.6,
+            "label": "Gemini 2.5 Pro",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2025.88,
+            "score": 65.7,
+            "label": "Gemini 3 Pro",
+            "date": "Nov 2025"
+          },
+          {
+            "year": 2026.12,
+            "score": 71.4,
+            "label": "Gemini 3.1 Pro",
+            "date": "Feb 2026"
           }
         ]
       }
