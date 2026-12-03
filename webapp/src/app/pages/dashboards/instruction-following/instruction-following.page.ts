@@ -65,9 +65,9 @@ const UNIFIED_BENCHMARKS: ReadonlyArray<MatrixRowMeta> = [
     key: 'multichallenge',
     title: 'MultiChallenge',
     chipLabel: 'MultiChallenge',
-    shortSubtitle: 'Multi-turn · 2025→2026',
+    shortSubtitle: 'Multi-turn · 2024→2026',
     description: 'Multi-turn chat memory, editing & steering (Text)',
-    source: 'Scale Labs SEAL MultiChallenge ONLY',
+    source: 'Scale Labs SEAL + Public Split (Gemma 1–4 E2B, rounded)',
   },
 ];
 
@@ -610,7 +610,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       case 'ifeval':
         return 'Official Model Cards';
       case 'multichallenge':
-        return 'Scale Labs ONLY';
+        return 'Scale SEAL + Public Split';
       default:
         return '';
     }
@@ -621,7 +621,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       case 'ifeval':
         return 'Why no IFEval 2029 forecast curve?';
       case 'multichallenge':
-        return 'Why no MultiChallenge time-series forecast yet?';
+        return 'MultiChallenge methodology & harness note:';
       default:
         return '';
     }
@@ -632,7 +632,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       case 'ifeval':
         return 'IFEval is already saturated (Gemma 4 reaches 94.6%–98.9%), and vendor sub-metrics vary by lab (Google reports its 0-shot Gemma protocol across Gemma 2, 3, and 4 in arXiv:2503.19786 & arXiv:2607.02770). Use IFBench for unsaturated 2029 projections.';
       case 'multichallenge':
-        return 'Scale Labs published its first on-device SLM MultiChallenge scores in 2026 (Gemma 4 E4B: 43.2%, Nemotron Bolt E4B: 56.0%). Rather than fabricate a trend curve from a single local generation, we show verified generational gains and exact scores.';
+        return 'Cloud models, Gemma 4 E4B (43.2%), and Nemotron Bolt E4B (56.0%) use Scale Labs SEAL. Earlier Gemma 1.0–4 E2B models use the MultiChallenge public split rounded to whole integers (calibration anchor Gemma 4 E4B sits ~3–4 pts lower on the public split than SEAL).';
       default:
         return '';
     }
