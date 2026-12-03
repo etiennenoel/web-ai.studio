@@ -1,8 +1,8 @@
 {
   "metadata": {
     "updatedAt": "2026-12-03",
-    "version": "1.11.0",
-    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2 (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), Scale Labs SEAL Text MultiChallenge, and MultiChallenge public split for Gemma 1.0–4 E2B (whole-integer rounded)."
+    "version": "1.12.0",
+    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2 (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), Scale Labs SEAL Text MultiChallenge (Large + Small, including Gemma 4 E4B/E2B and Gemma 3 4B), and MultiChallenge public split for Gemma 1.0–3 1B (whole-integer rounded)."
   },
   "presets": [
     {
@@ -257,12 +257,12 @@
         "ifeval": 94.6,
         "ifbench": 38.0,
         "ifbenchFast": null,
-        "multichallenge": 34.0
+        "multichallenge": 36.0
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
         "ifbench": "AA / BenchLM",
-        "multichallenge": "Public Split (rounded)"
+        "multichallenge": "Scale Labs"
       }
     },
     {
@@ -321,12 +321,12 @@
         "ifeval": 90.2,
         "ifbench": 28.3,
         "ifbenchFast": 28.3,
-        "multichallenge": 22.0
+        "multichallenge": 22.8
       },
       "sources": {
         "ifeval": "arXiv:2503.19786",
         "ifbench": "AA",
-        "multichallenge": "Public Split (rounded)"
+        "multichallenge": "Scale Labs"
       }
     },
     {
@@ -1098,7 +1098,7 @@
         "ifeval": 88.0,
         "ifbench": 48.7,
         "ifbenchFast": 41.7,
-        "multichallenge": 51.9
+        "multichallenge": 53.6
       },
       "sources": {
         "ifeval": "Google",
@@ -2795,7 +2795,7 @@
       {
         "id": "gemini-2.5-pro",
         "name": "Gemini 2.5 Pro",
-        "score": 51.9,
+        "score": 53.6,
         "estimated": false
       },
       {
@@ -3173,7 +3173,7 @@
         "points": [
           {
             "year": 2025.22,
-            "score": 51.9,
+            "score": 53.6,
             "label": "Gemini 2.5 Pro",
             "date": "Mar 2025"
           },
@@ -3200,7 +3200,7 @@
         "points": [
           {
             "year": 2025.22,
-            "score": 51.9,
+            "score": 53.6,
             "label": "Gemini 2.5 Pro",
             "date": "Mar 2025"
           },
@@ -3227,7 +3227,7 @@
         "points": [
           {
             "year": 2025.22,
-            "score": 51.9,
+            "score": 53.6,
             "label": "Gemini 2.5 Pro",
             "date": "Mar 2025"
           },
@@ -3254,7 +3254,7 @@
         "points": [
           {
             "year": 2025.22,
-            "score": 51.9,
+            "score": 53.6,
             "label": "Gemini 2.5 Pro",
             "date": "Mar 2025"
           },
@@ -3350,7 +3350,7 @@
           },
           {
             "year": 2025.2,
-            "score": 22.0,
+            "score": 22.8,
             "label": "Gemma 3 4B",
             "date": "Mar 2025"
           },
@@ -3389,7 +3389,7 @@
           },
           {
             "year": 2026.25,
-            "score": 34.0,
+            "score": 36.0,
             "label": "Gemma 4 E2B",
             "date": "Apr 2026"
           }
@@ -3416,7 +3416,7 @@
           },
           {
             "year": 2025.2,
-            "score": 22.0,
+            "score": 22.8,
             "label": "Gemma 3 4B",
             "date": "Mar 2025"
           }
@@ -3554,7 +3554,7 @@
         "points": [
           {
             "year": 2025.22,
-            "score": 51.9,
+            "score": 53.6,
             "label": "Gemini 2.5 Pro",
             "date": "Mar 2025"
           },

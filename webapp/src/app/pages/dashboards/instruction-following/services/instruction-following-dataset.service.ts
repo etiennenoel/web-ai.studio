@@ -13,7 +13,7 @@ import {
   ServerTargetOption,
 } from '../interfaces/instruction-following.interface';
 
-const DATASET_VERSION = '1.11.0';
+const DATASET_VERSION = '1.12.0';
 const DATASET_URL = `/data/instruction-following-benchmarks.json?v=${DATASET_VERSION}`;
 const ALLOWED_MATRIX_ROWS: ReadonlySet<MatrixRowKey> = new Set([
   'ifbench',
