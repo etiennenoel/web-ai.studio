@@ -89,7 +89,7 @@ describe('InstructionFollowingUrlSerialiser', () => {
       ...defaults,
       cols: ['claude-fable-5.2', 'gemma-4-31b'],
       rows: ['ifbench', 'multichallenge'] as Array<'ifbench' | 'multichallenge'>,
-      pace: 'moderate' as const,
+      pace: 'optimistic' as const,
       projectionBenchmark: 'ifeval' as const,
       projectionTargetId: 'claude-3.7-sonnet',
     };
@@ -97,6 +97,7 @@ describe('InstructionFollowingUrlSerialiser', () => {
     expect(params['cols']).toBe('claude-fable-5.2,gemma-4-31b');
     expect(params['rows']).toBe('ifbench,multichallenge');
     expect(params['pbench']).toBe('ifeval');
+    expect(params['pace']).toBe('optimistic');
 
     const restored = InstructionFollowingUrlSerialiser.fromParams(params, dataset, defaults);
     expect(restored).toEqual(custom);

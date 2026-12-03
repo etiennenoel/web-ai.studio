@@ -25,15 +25,17 @@ export const FORECAST_MAX_YEAR = 2029.0;
  *   get ~76% weight on their own trajectory, whereas short N=2 spikes shrink
  *   smoothly toward the empirical prior and carry wider posterior uncertainty SE.
  * - Forward horizons use Holt-style exponential damping phi^t in logit space:
- *   Conservative: rate = max(0.08, beta_post - 0.5 * SE), phi = 0.72 (diminishing returns)
- *   Moderate:     rate = beta_post,                       phi = 0.92 (learned trend)
+ *   Conservative: rate = max(0.08, beta_post - 0.75 * SE), phi = 0.72 (diminishing returns)
+ *   Moderate:     rate = beta_post,                        phi = 0.88 (learned S-curve)
+ *   Optimistic:   rate = beta_post + 0.75 * SE,            phi = 1.00 (undamped logistic / catch-up)
  */
 export const FORECAST_PRIOR_MU_THINKING = 0.55;
 export const FORECAST_PRIOR_MU_FAST = 0.38;
 export const FORECAST_PRIOR_KAPPA = 0.9;
 export const FORECAST_PRIOR_SIGMA = 0.22;
 export const FORECAST_PHI_CONSERVATIVE = 0.72;
-export const FORECAST_PHI_MODERATE = 0.92;
+export const FORECAST_PHI_MODERATE = 0.88;
+export const FORECAST_PHI_OPTIMISTIC = 1.0;
 
 export interface LearnedTrendFit {
   olsSlope: number;
@@ -44,6 +46,7 @@ export interface LearnedTrendFit {
   pointsUsed: number;
   conservativeRate: number;
   moderateRate: number;
+  optimisticRate: number;
 }
 
 export const FORECAST_CHART_BOX = {
@@ -136,8 +139,9 @@ export class ForecastCalculator {
         fitR2: null,
         sxx: 0,
         pointsUsed: n,
-        conservativeRate: Math.max(0.08, priorMu - 0.5 * se),
+        conservativeRate: Math.max(0.08, priorMu - 0.75 * se),
         moderateRate: priorMu,
+        optimisticRate: priorMu + 0.75 * se,
       };
     }
 
@@ -186,8 +190,9 @@ export class ForecastCalculator {
       fitR2,
       sxx,
       pointsUsed: n,
-      conservativeRate: Math.max(0.08, postSlope - 0.5 * slopeSE),
+      conservativeRate: Math.max(0.08, postSlope - 0.75 * slopeSE),
       moderateRate: postSlope,
+      optimisticRate: postSlope + 0.75 * slopeSE,
     };
   }
 
@@ -221,9 +226,18 @@ export class ForecastCalculator {
     benchmark: 'ifbench' | 'ifbenchFast' = 'ifbench'
   ): ModelForecastCardViewModel {
     const fit = this.fitLineageTrend(lineage, benchmark);
-    const activeRate = pace === 'moderate' ? fit.moderateRate : fit.conservativeRate;
-    const activePhi = pace === 'moderate' ? FORECAST_PHI_MODERATE : FORECAST_PHI_CONSERVATIVE;
-    const altRate = pace === 'moderate' ? fit.conservativeRate : fit.moderateRate;
+    const activeRate =
+      pace === 'optimistic'
+        ? fit.optimisticRate
+        : pace === 'moderate'
+          ? fit.moderateRate
+          : fit.conservativeRate;
+    const activePhi =
+      pace === 'optimistic'
+        ? FORECAST_PHI_OPTIMISTIC
+        : pace === 'moderate'
+          ? FORECAST_PHI_MODERATE
+          : FORECAST_PHI_CONSERVATIVE;
 
     const first = lineage.points[0];
     const last = lineage.points[lineage.points.length - 1];
@@ -232,6 +246,7 @@ export class ForecastCalculator {
     const steps = 28;
     const consCurve: Array<{ year: number; score: number }> = [];
     const modCurve: Array<{ year: number; score: number }> = [];
+    const optCurve: Array<{ year: number; score: number }> = [];
     for (let i = 0; i <= steps; i++) {
       const year = last.year + ((FORECAST_MAX_YEAR - last.year) * i) / steps;
       const dt = year - last.year;
@@ -243,13 +258,24 @@ export class ForecastCalculator {
         year,
         score: this.projectScore(last.score, dt, fit.moderateRate, FORECAST_PHI_MODERATE),
       });
+      optCurve.push({
+        year,
+        score: this.projectScore(last.score, dt, fit.optimisticRate, FORECAST_PHI_OPTIMISTIC),
+      });
     }
 
-    const activeCurve = pace === 'moderate' ? modCurve : consCurve;
-    const altCurve = pace === 'moderate' ? consCurve : modCurve;
+    const activeCurve =
+      pace === 'optimistic' ? optCurve : pace === 'moderate' ? modCurve : consCurve;
+    const altCurves =
+      pace === 'optimistic'
+        ? [consCurve, modCurve]
+        : pace === 'moderate'
+          ? [consCurve, optCurve]
+          : [modCurve, optCurve];
 
     const endScoreConservative = consCurve[consCurve.length - 1].score;
     const endScoreModerate = modCurve[modCurve.length - 1].score;
+    const endScoreOptimistic = optCurve[optCurve.length - 1].score;
     const endScore = activeCurve[activeCurve.length - 1].score;
     const nextYearGain =
       this.projectScore(last.score, 1.0, activeRate, activePhi) - last.score;
@@ -264,7 +290,7 @@ export class ForecastCalculator {
 
     const conePolygonPoints = [
       ...consCurve.map(p => `${sx(p.year).toFixed(1)},${sy(p.score).toFixed(1)}`),
-      ...[...modCurve].reverse().map(p => `${sx(p.year).toFixed(1)},${sy(p.score).toFixed(1)}`),
+      ...[...optCurve].reverse().map(p => `${sx(p.year).toFixed(1)},${sy(p.score).toFixed(1)}`),
     ].join(' ');
 
     let crossoverDot: (ForecastPointViewModel & { badgeText: string }) | null = null;
@@ -358,7 +384,7 @@ export class ForecastCalculator {
       !crossoverNearEnd &&
       endDot.y >= 24 &&
       (endScore >= target.score - 1 || target.score - endScore > 14);
-    const altSlopeLine = altRate > 0 ? toPath(altCurve) : '';
+    const altForecastPaths = altCurves.map(c => toPath(c));
 
     const hasHistory = lineage.points.length >= 2;
     const nowLabelAbove =
@@ -377,6 +403,7 @@ export class ForecastCalculator {
       endScore,
       endScoreConservative,
       endScoreModerate,
+      endScoreOptimistic,
       learnedSlope: fit.postSlope,
       slopeSE: fit.slopeSE,
       fitR2: fit.fitR2,
@@ -384,7 +411,7 @@ export class ForecastCalculator {
       pointsUsed: fit.pointsUsed,
       histPath: hasHistory ? toPath(lineage.points) : '',
       activeForecastPath: toPath(activeCurve),
-      altForecastPath: altSlopeLine,
+      altForecastPaths,
       conePolygonPoints,
       forecastZoneX: sx(last.year),
       targetY,
@@ -494,7 +521,7 @@ export class ForecastCalculator {
     if (card.crossoverDot && Math.abs(year - card.crossoverDot.year) <= 0.14) {
       const dt = card.crossoverDot.year - last.year;
       const cons = this.projectScore(last.score, dt, fit.conservativeRate, FORECAST_PHI_CONSERVATIVE);
-      const mod = this.projectScore(last.score, dt, fit.moderateRate, FORECAST_PHI_MODERATE);
+      const opt = this.projectScore(last.score, dt, fit.optimisticRate, FORECAST_PHI_OPTIMISTIC);
       return buildPopover(
         'projected',
         card.crossoverDot.x,
@@ -502,7 +529,7 @@ export class ForecastCalculator {
         card.crossoverDot.label,
         card.crossoverDot.date,
         target.score,
-        `${cons.toFixed(1)}% – ${mod.toFixed(1)}% range`
+        `${cons.toFixed(1)}% – ${opt.toFixed(1)}% range`
       );
     }
 
@@ -510,15 +537,23 @@ export class ForecastCalculator {
     const dt = year - last.year;
     const consScore = this.projectScore(last.score, dt, fit.conservativeRate, FORECAST_PHI_CONSERVATIVE);
     const modScore = this.projectScore(last.score, dt, fit.moderateRate, FORECAST_PHI_MODERATE);
-    const activeScore = pace === 'moderate' ? modScore : consScore;
+    const optScore = this.projectScore(last.score, dt, fit.optimisticRate, FORECAST_PHI_OPTIMISTIC);
+    const activeScore =
+      pace === 'optimistic' ? optScore : pace === 'moderate' ? modScore : consScore;
+    const title =
+      pace === 'optimistic'
+        ? 'Optimistic S-curve'
+        : pace === 'moderate'
+          ? 'Moderate S-curve'
+          : 'Conservative damped';
     return buildPopover(
       'projected',
       sx(year),
       sy(activeScore),
-      pace === 'moderate' ? 'Moderate trend' : 'Conservative damped',
+      title,
       this.formatMonthYear(year),
       activeScore,
-      `${consScore.toFixed(1)}% – ${modScore.toFixed(1)}% range`
+      `${consScore.toFixed(1)}% – ${optScore.toFixed(1)}% range`
     );
   }
 

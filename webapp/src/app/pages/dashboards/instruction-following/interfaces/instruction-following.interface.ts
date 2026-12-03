@@ -6,7 +6,7 @@ export type BenchmarkKey =
 
 export type ProjectionBenchmarkKey = BenchmarkKey;
 
-export type ForecastPace = 'conservative' | 'moderate';
+export type ForecastPace = 'conservative' | 'moderate' | 'optimistic';
 
 export type ModelDeployment = 'local' | 'server';
 
@@ -274,6 +274,7 @@ export interface ModelForecastCardViewModel {
   endScore: number;
   endScoreConservative: number;
   endScoreModerate: number;
+  endScoreOptimistic: number;
   learnedSlope: number;
   slopeSE: number;
   fitR2: number | null;
@@ -281,7 +282,7 @@ export interface ModelForecastCardViewModel {
   pointsUsed: number;
   histPath: string;
   activeForecastPath: string;
-  altForecastPath: string;
+  altForecastPaths: string[];
   conePolygonPoints: string;
   forecastZoneX: number;
   targetY: number;

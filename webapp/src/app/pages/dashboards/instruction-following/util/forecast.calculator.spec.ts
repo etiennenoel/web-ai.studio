@@ -87,13 +87,19 @@ describe('ForecastCalculator', () => {
     expect(mid.pointsUsed).toBe(4);
     expect(mid.nextYearGain).toBeGreaterThan(6);
 
-    // Gemma 4 12B crosses Qwen3.8 Max (82.8%) in 2027 and reaches ~90-92% by 2029
+    // Gemma 4 12B crosses Qwen3.8 Max (82.8%) in 2027 and orders Conservative < Moderate < Optimistic
     expect(mid.verdictHit).toBeTrue();
     expect(mid.verdictText).toContain('2027');
     expect(mid.crossoverDot).not.toBeNull();
-    expect(mid.endScoreConservative).toBeCloseTo(90.0, 0);
-    expect(mid.endScoreModerate).toBeCloseTo(92.4, 0);
+    expect(mid.endScoreConservative).toBeCloseTo(89.8, 0);
+    expect(mid.endScoreModerate).toBeCloseTo(92.1, 0);
+    expect(mid.endScoreOptimistic).toBeCloseTo(93.4, 0);
     expect(mid.endScoreModerate).toBeGreaterThan(mid.endScoreConservative);
+    expect(mid.endScoreOptimistic).toBeGreaterThan(mid.endScoreModerate);
+
+    const optCompact = ForecastCalculator.buildForecastCard(gemma4_e4b, cloudFrontierTarget, 'optimistic');
+    expect(optCompact.endScore).toBeCloseTo(79.2, 0);
+    expect(optCompact.endScore).toBeGreaterThan(compact.endScore + 12);
 
     // Short N=2 spike shrinks toward prior and carries wider SE than 4-point 2-yr series
     const short2pt = ForecastCalculator.buildForecastCard(gemma4_31b, cloudFrontierTarget, 'conservative');
@@ -114,7 +120,7 @@ describe('ForecastCalculator', () => {
     expect(card.verdictHit).toBeFalse();
     expect(card.verdictText).toContain('below by 2029');
     expect(card.crossoverDot).toBeNull();
-    expect(card.endScore).toBeCloseTo(65.6, 0);
+    expect(card.endScore).toBeCloseTo(64.7, 0);
   });
 
   it('builds multi-step progress rows with gain above arrow, single releases, and explicit no-data rows', () => {

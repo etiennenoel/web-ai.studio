@@ -26,7 +26,7 @@ const ALLOWED_BENCHMARKS: ReadonlyArray<MatrixRowKey> = [
 ];
 const ALLOWED_MATRIX_ROWS: ReadonlyArray<MatrixRowKey> = ALLOWED_BENCHMARKS;
 const ALLOWED_PROJECTION_BENCHMARKS: ReadonlyArray<ProjectionBenchmarkKey> = ALLOWED_BENCHMARKS;
-const ALLOWED_PACES: ReadonlyArray<ForecastPace> = ['conservative', 'moderate'];
+const ALLOWED_PACES: ReadonlyArray<ForecastPace> = ['conservative', 'moderate', 'optimistic'];
 
 const MAX_SELECTED_MODELS = 64;
 
@@ -54,7 +54,7 @@ export class InstructionFollowingUrlSerialiser {
       rows: defaultRows,
       projectionBenchmark: 'ifbench',
       projectionTargetId: defaultProjectionTarget,
-      pace: 'conservative',
+      pace: 'moderate',
     };
   }
 

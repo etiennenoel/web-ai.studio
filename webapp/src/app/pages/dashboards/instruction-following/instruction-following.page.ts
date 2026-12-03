@@ -100,7 +100,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     rows: ['ifbench', 'ifeval'],
     projectionBenchmark: 'ifbench',
     projectionTargetId: 'qwen3.8-max',
-    pace: 'conservative',
+    pace: 'moderate',
   };
 
   loadError = false;

@@ -486,6 +486,12 @@
                           (click)="setPace('moderate')">
                     Moderate
                   </button>
+                  <button type="button"
+                          class="if-tab px-2.5 py-1 rounded-md text-[11px] font-medium"
+                          [class.active]="state.pace === 'optimistic'"
+                          (click)="setPace('optimistic')">
+                    Optimistic
+                  </button>
                 </div>
               </div>
             </div>
@@ -574,8 +580,10 @@
                                 class="s-ink-2 tabular-nums">{{ yr }}</text>
                         }
 
-                        <polygon [attr.points]="card.conePolygonPoints" class="s-cone" opacity="0.25" />
-                        <path [attr.d]="card.altForecastPath" class="s-stroke-cone" stroke-width="1" stroke-dasharray="2 3" />
+                        <polygon [attr.points]="card.conePolygonPoints" class="s-cone" opacity="0.24" />
+                        @for (altPath of card.altForecastPaths; track $index) {
+                          <path [attr.d]="altPath" class="s-stroke-cone" stroke-width="1" stroke-dasharray="2 3" opacity="0.75" />
+                        }
 
                         <line [attr.x1]="forecastBox.left" [attr.y1]="card.targetY"
                               [attr.x2]="forecastBox.right" [attr.y2]="card.targetY"
@@ -674,7 +682,7 @@
             </div>
 
             <div class="if-subtle rounded-xl px-3.5 py-2 mt-3.5 text-[11px] leading-relaxed if-ink-2">
-              <strong class="if-ink font-semibold">Forecast methodology:</strong> Learns each lineage's annual improvement rate directly from its verified historical curve via an <strong class="if-ink font-semibold">Empirical-Bayes damped bounded-logit model</strong> (95% ceiling), shrinking short spans toward the cross-lineage prior so multi-generation curves govern their own pace. <strong class="if-ink font-semibold">Conservative</strong> applies stronger annual diminishing returns (φ = 0.72, −0.5σ); <strong class="if-ink font-semibold">Moderate</strong> follows the learned trend (φ = 0.92). Ancestors already plotted in a descendant's curve are folded into that lineage.
+              <strong class="if-ink font-semibold">Forecast methodology:</strong> Learns each lineage's annual odds-growth rate from its verified history via an <strong class="if-ink font-semibold">Empirical-Bayes logistic S-curve</strong> (95% ceiling — exponential early, exponential error-halving near saturation). <strong class="if-ink font-semibold">Conservative</strong> (φ = 0.72, −0.75σ) models diminishing returns; <strong class="if-ink font-semibold">Moderate</strong> (φ = 0.88) follows the learned S-curve; <strong class="if-ink font-semibold">Optimistic</strong> (φ = 1.00, +0.75σ) models undamped catch-up to ceiling. Ancestors plotted in a descendant's curve are folded into that lineage.
             </div>
           } @else {
             <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
