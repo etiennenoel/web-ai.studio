@@ -385,12 +385,18 @@
                           }
 
                           @if (multiDumbbellLayout.showBenchmarkCol && lane.benchmark) {
-                            <circle [attr.cx]="multiDumbbellLayout.colBenchX + 5" [attr.cy]="lane.cy - 6" r="3.5" class="s-b" />
-                            <text [attr.x]="multiDumbbellLayout.colBenchX + 14" [attr.y]="lane.cy - 2.5"
-                                  font-size="11" font-weight="600" class="s-b">{{ lane.benchmarkLabel }}</text>
-                            @if (lane.sub) {
-                              <text [attr.x]="multiDumbbellLayout.colBenchX + 14" [attr.y]="lane.cy + 11"
-                                    font-size="9.5" class="s-ink-3">{{ lane.sub }}</text>
+                            @if (lane.kind === 'no-data') {
+                              <circle [attr.cx]="multiDumbbellLayout.colBenchX + 5" [attr.cy]="lane.cy" r="3" class="s-peer" />
+                              <text [attr.x]="multiDumbbellLayout.colBenchX + 14" [attr.y]="lane.cy + 3.5"
+                                    font-size="10.5" font-weight="500" class="s-ink-3">{{ lane.benchmarkLabel }}</text>
+                            } @else {
+                              <circle [attr.cx]="multiDumbbellLayout.colBenchX + 5" [attr.cy]="lane.cy - 6" r="3.5" class="s-b" />
+                              <text [attr.x]="multiDumbbellLayout.colBenchX + 14" [attr.y]="lane.cy - 2.5"
+                                    font-size="11" font-weight="600" class="s-b">{{ lane.benchmarkLabel }}</text>
+                              @if (lane.sub) {
+                                <text [attr.x]="multiDumbbellLayout.colBenchX + 14" [attr.y]="lane.cy + 11"
+                                      font-size="9.5" class="s-ink-3">{{ lane.sub }}</text>
+                              }
                             }
                           }
 
@@ -410,15 +416,20 @@
                           <!-- Base 0–100% Track -->
                           <line [attr.x1]="multiDumbbellLayout.trackLeft" [attr.y1]="lane.cy"
                                 [attr.x2]="multiDumbbellLayout.trackRight" [attr.y2]="lane.cy"
-                                class="s-stroke-track" stroke-width="5.5" stroke-linecap="round"
+                                class="s-stroke-track" [attr.stroke-width]="lane.kind === 'no-data' && multiDumbbellLayout.showBenchmarkCol ? 4 : 5.5" stroke-linecap="round"
                                 [attr.opacity]="lane.kind === 'no-data' ? 0.55 : 1" />
 
                           @if (lane.kind === 'no-data') {
-                            <rect [attr.x]="lane.midX - 110" [attr.y]="lane.cy - 11" width="220" height="22" rx="11"
+                            <rect [attr.x]="lane.midX - (lane.emptyPillWidth ?? 176) / 2"
+                                  [attr.y]="lane.cy - (multiDumbbellLayout.showBenchmarkCol ? 9 : 11)"
+                                  [attr.width]="lane.emptyPillWidth ?? 176"
+                                  [attr.height]="multiDumbbellLayout.showBenchmarkCol ? 18 : 22"
+                                  [attr.rx]="multiDumbbellLayout.showBenchmarkCol ? 9 : 11"
                                   class="s-fc-bg" stroke-width="1" style="stroke: var(--if-border)" />
-                            <text [attr.x]="lane.midX" [attr.y]="lane.cy + 3.5" text-anchor="middle"
-                                  font-size="10.5" font-weight="500" class="s-ink-3">
-                              {{ selectedBenchmarks.length > 1 ? 'No data across selected benchmarks' : 'No data for this benchmark' }}
+                            <text [attr.x]="lane.midX" [attr.y]="lane.cy + 3.2" text-anchor="middle"
+                                  [attr.font-size]="multiDumbbellLayout.showBenchmarkCol ? 9.5 : 10.5"
+                                  font-weight="500" class="s-ink-3">
+                              {{ lane.emptyPillText ?? 'No data for this benchmark' }}
                             </text>
                           } @else if (lane.kind === 'single') {
                             <circle [attr.cx]="lane.x2" [attr.cy]="lane.cy" r="5" stroke-width="1.8" class="s-dot-now-b" />

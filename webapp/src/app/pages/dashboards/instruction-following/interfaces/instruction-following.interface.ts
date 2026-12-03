@@ -301,6 +301,8 @@ export interface MultiDumbbellLaneViewModel {
   allPoints: DumbbellPointViewModel[];
   segments: DumbbellSegmentViewModel[];
   allPointsSummary: string;
+  emptyPillText?: string;
+  emptyPillWidth?: number;
   y0: number;
   y1: number;
   cy: number;

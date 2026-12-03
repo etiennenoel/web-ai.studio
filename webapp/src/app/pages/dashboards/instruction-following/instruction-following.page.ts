@@ -897,7 +897,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   private computeCoveredAncestors(
     selectedModels: ReadonlyArray<BenchmarkModel>,
     bench: BenchmarkKey
-  ): Set<string> {
+  ): Map<string, string> {
     const activeLineageMap = this.lineageMaps[bench];
     const matchedLineages = selectedModels
       .map(m => activeLineageMap.get(m.id))
@@ -911,26 +911,37 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       );
     }
 
-    const covered = new Set<string>();
-    const queue: string[] = [];
+    const coveredByHead = new Map<string, string>();
+    const queue: Array<{label: string; head: string}> = [];
     for (const lin of matchedLineages) {
       for (const pt of lin.points.slice(0, -1)) {
-        if (!covered.has(pt.label)) {
-          covered.add(pt.label);
-          queue.push(pt.label);
+        if (!coveredByHead.has(pt.label)) {
+          coveredByHead.set(pt.label, lin.title);
+          queue.push({label: pt.label, head: lin.title});
         }
       }
     }
     while (queue.length > 0) {
-      const label = queue.shift()!;
+      const {label, head} = queue.shift()!;
       for (const parent of ancestorsByTitle.get(label) ?? []) {
-        if (!covered.has(parent)) {
-          covered.add(parent);
-          queue.push(parent);
+        if (!coveredByHead.has(parent)) {
+          coveredByHead.set(parent, head);
+          queue.push({label: parent, head});
         }
       }
     }
-    return covered;
+
+    // Resolve intermediate heads (e.g. Gemma 2 9B -> Gemma 3 12B -> Gemma 4 12B) to the visible top head
+    for (const [label, initialHead] of coveredByHead.entries()) {
+      let resolved = initialHead;
+      const seen = new Set<string>([label]);
+      while (coveredByHead.has(resolved) && !seen.has(resolved)) {
+        seen.add(resolved);
+        resolved = coveredByHead.get(resolved)!;
+      }
+      coveredByHead.set(label, resolved);
+    }
+    return coveredByHead;
   }
 
   private recomputeProjections(): void {
@@ -956,13 +967,13 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     // Per-benchmark ancestor closure so earlier generations already represented inside a
     // selected descendant's trajectory on benchmark X are folded on X, while remaining
     // visible on any other selected benchmark Y where they are the latest head.
-    const coveredByBench = new Map<BenchmarkKey, Set<string>>();
+    const coveredByBench = new Map<BenchmarkKey, Map<string, string>>();
     for (const bMeta of this.selectedBenchmarks) {
       coveredByBench.set(bMeta.key, this.computeCoveredAncestors(selectedModels, bMeta.key));
     }
 
-    // Section 1: Unified Multi-Benchmark Measured Progress Over Time (Option A — data-only sub-rows,
-    // ordered strictly in the same column order as the top Benchmark Matrix).
+    // Section 1: Unified Multi-Benchmark Measured Progress Over Time — every visible model shows
+    // all selected benchmarks in exact Matrix column order, with slim muted rows for missing benchmarks.
     const groupInputs: Array<{
       modelId: string;
       title: string;
@@ -977,22 +988,37 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
             year: number;
             score: number;
           }
-        | {kind: 'no-data'; sub?: string}
+        | {
+            kind: 'no-data';
+            benchmark?: BenchmarkKey;
+            benchmarkLabel?: string;
+            pillText?: string;
+            sub?: string;
+          }
       >;
     }> = [];
 
     for (const model of selectedModels) {
       const lanes: (typeof groupInputs)[number]['lanes'] = [];
+      let hasActiveDataLane = false;
       let foldedAnywhere = false;
 
       for (const bMeta of this.selectedBenchmarks) {
-        const covered = coveredByBench.get(bMeta.key)!;
-        if (covered.has(model.name)) {
+        const coveredHead = coveredByBench.get(bMeta.key)!.get(model.name);
+        if (coveredHead) {
           foldedAnywhere = true;
+          lanes.push({
+            kind: 'no-data',
+            benchmark: bMeta.key,
+            benchmarkLabel: bMeta.title,
+            pillText: `Plotted in ${coveredHead}`,
+            sub: `${model.paramsShort} · ${model.releasedLabel}`,
+          });
           continue;
         }
         const lin = this.lineageMaps[bMeta.key].get(model.id);
         if (lin && lin.points.length >= 2) {
+          hasActiveDataLane = true;
           lanes.push({
             kind: 'lineage',
             benchmark: bMeta.key,
@@ -1003,6 +1029,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         }
         const score = model.scores[bMeta.key];
         if (score !== null) {
+          hasActiveDataLane = true;
           lanes.push({
             kind: 'single',
             benchmark: bMeta.key,
@@ -1011,24 +1038,31 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
             year: model.releasedYear,
             score,
           });
+          continue;
         }
+        lanes.push({
+          kind: 'no-data',
+          benchmark: bMeta.key,
+          benchmarkLabel: bMeta.title,
+          pillText:
+            this.selectedBenchmarks.length > 1
+              ? `No ${bMeta.title} data`
+              : 'No data for this benchmark',
+          sub: `${model.paramsShort} · ${model.releasedLabel}`,
+        });
       }
 
-      if (lanes.length > 0) {
-        groupInputs.push({
-          modelId: model.id,
-          title: model.name,
-          meta: `${model.paramsShort} · ${model.releasedLabel}`,
-          lanes,
-        });
-      } else if (!foldedAnywhere) {
-        groupInputs.push({
-          modelId: model.id,
-          title: model.name,
-          meta: `${model.paramsShort} · ${model.releasedLabel}`,
-          lanes: [{kind: 'no-data', sub: `${model.paramsShort} · ${model.releasedLabel}`}],
-        });
+      // Skip models whose only presence is being folded into a selected descendant's lineage
+      if (!hasActiveDataLane && foldedAnywhere) {
+        continue;
       }
+
+      groupInputs.push({
+        modelId: model.id,
+        title: model.name,
+        meta: `${model.paramsShort} · ${model.releasedLabel}`,
+        lanes,
+      });
     }
 
     this.multiDumbbellLayout = ForecastCalculator.buildMultiDumbbellLayout(

@@ -937,7 +937,13 @@ export class ForecastCalculator {
             year: number;
             score: number;
           }
-        | {kind: 'no-data'; sub?: string}
+        | {
+            kind: 'no-data';
+            benchmark?: BenchmarkKey;
+            benchmarkLabel?: string;
+            pillText?: string;
+            sub?: string;
+          }
       >;
     }>,
     showBenchmarkCol: boolean
@@ -949,7 +955,7 @@ export class ForecastCalculator {
     const trackRight = showBenchmarkCol ? 1094 : 970;
     const top = showBenchmarkCol ? 30 : 26;
     const laneHeight = showBenchmarkCol ? 60 : 68;
-    const noDataHeight = showBenchmarkCol ? 46 : 56;
+    const noDataHeight = showBenchmarkCol ? 32 : 56;
     const groupPad = showBenchmarkCol ? 8 : 4;
     const bottomPad = 24;
 
@@ -977,12 +983,18 @@ export class ForecastCalculator {
         y = laneY1;
 
         if (entry.kind === 'no-data') {
+          const emptyPillText =
+            entry.pillText ??
+            (entry.benchmarkLabel
+              ? `No ${entry.benchmarkLabel} data`
+              : 'No data for this benchmark');
+          const emptyPillWidth = Math.max(128, Math.round(emptyPillText.length * 6.2 + 24));
           const lane: MultiDumbbellLaneViewModel = {
-            key: `${grp.modelId}::no-data`,
+            key: `${grp.modelId}::${entry.benchmark ?? 'no-data'}::empty`,
             modelId: grp.modelId,
             modelTitle: grp.title,
-            benchmark: null,
-            benchmarkLabel: '',
+            benchmark: entry.benchmark ?? null,
+            benchmarkLabel: entry.benchmarkLabel ?? '',
             sub: entry.sub ?? grp.meta,
             dateSpan: '',
             shortSpan: '',
@@ -1008,7 +1020,9 @@ export class ForecastCalculator {
             intermediateDots: [],
             allPoints: [],
             segments: [],
-            allPointsSummary: `${grp.title}: No data for selected benchmarks`,
+            allPointsSummary: `${grp.title}: ${emptyPillText}`,
+            emptyPillText,
+            emptyPillWidth,
             y0: laneY0,
             y1: laneY1,
             cy,

@@ -257,6 +257,12 @@ describe('ForecastCalculator', () => {
           meta: '12B Dense · Jun 2026',
           lanes: [
             {kind: 'lineage', benchmark: 'ifbench', benchmarkLabel: 'IFBench (Thinking)', lineage: gemma4_12b_4gen},
+            {
+              kind: 'no-data',
+              benchmark: 'multichallenge',
+              benchmarkLabel: 'MultiChallenge',
+              pillText: 'No MultiChallenge data',
+            },
           ],
         },
       ],
@@ -268,8 +274,10 @@ describe('ForecastCalculator', () => {
     expect(layout.groups[0].modelId).toBe('gemma-4-e4b');
     expect(layout.groups[0].lanes.length).toBe(2);
     expect(layout.groups[1].modelId).toBe('gemma-4-12b');
-    expect(layout.groups[1].lanes.length).toBe(1);
-    expect(layout.lanes.length).toBe(3);
+    expect(layout.groups[1].lanes.length).toBe(2);
+    expect(layout.groups[1].lanes[1].kind).toBe('no-data');
+    expect(layout.groups[1].lanes[1].emptyPillText).toBe('No MultiChallenge data');
+    expect(layout.lanes.length).toBe(4);
 
     // Hover over the second sub-row (MultiChallenge lane of Gemma 4 E4B)
     const mcLane = layout.groups[0].lanes[1];
@@ -280,5 +288,9 @@ describe('ForecastCalculator', () => {
     expect(pop!.benchmarkLabel).toBe('MultiChallenge');
     expect(pop!.primaryValue).toBe('43.2%');
     expect(pop!.deltaFormatted).toBe('+20.4 pts');
+
+    // Hovering a slim no-data sub-row returns null cleanly
+    const emptyLane = layout.groups[1].lanes[1];
+    expect(ForecastCalculator.evaluateMultiDumbbellHover(layout, emptyLane.midX, emptyLane.cy)).toBeNull();
   });
 });
