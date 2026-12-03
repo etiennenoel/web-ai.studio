@@ -249,6 +249,8 @@ export interface DumbbellRowViewModel {
 export interface DumbbellHoverPopover {
   rowId: string;
   rowIndex: number;
+  benchmark?: BenchmarkKey;
+  benchmarkLabel?: string;
   kind: 'milestone' | 'segment';
   x: number;
   y: number;
@@ -265,6 +267,68 @@ export interface DumbbellHoverPopover {
   deltaFormatted: string;
   deltaTone: 'win' | 'neg' | 'muted';
   subtitle: string;
+}
+
+export interface MultiDumbbellLaneViewModel {
+  key: string;
+  modelId: string;
+  modelTitle: string;
+  benchmark: BenchmarkKey | null;
+  benchmarkLabel: string;
+  sub: string;
+  dateSpan: string;
+  shortSpan: string;
+  kind: 'lineage' | 'single' | 'no-data';
+  oldScore: number;
+  newScore: number;
+  gain: number;
+  gainFormatted: string;
+  oldLabel: string;
+  newLabel: string;
+  oldDate: string;
+  newDate: string;
+  x1: number;
+  x2: number;
+  minX: number;
+  maxX: number;
+  midX: number;
+  startLabelX: number;
+  startLabelAnchor: 'start' | 'end';
+  endLabelX: number;
+  endLabelAnchor: 'start' | 'end';
+  showArrowHead: boolean;
+  intermediateDots: DumbbellPointViewModel[];
+  allPoints: DumbbellPointViewModel[];
+  segments: DumbbellSegmentViewModel[];
+  allPointsSummary: string;
+  y0: number;
+  y1: number;
+  cy: number;
+}
+
+export interface MultiDumbbellGroupViewModel {
+  modelId: string;
+  title: string;
+  meta: string;
+  hasData: boolean;
+  y0: number;
+  y1: number;
+  midY: number;
+  lanes: MultiDumbbellLaneViewModel[];
+}
+
+export interface MultiDumbbellLayoutViewModel {
+  width: number;
+  height: number;
+  showBenchmarkCol: boolean;
+  colBenchX: number;
+  colGainX: number;
+  trackLeft: number;
+  trackRight: number;
+  top: number;
+  gridBottom: number;
+  groups: MultiDumbbellGroupViewModel[];
+  lanes: MultiDumbbellLaneViewModel[];
 }
 
 export interface ForecastPointViewModel {

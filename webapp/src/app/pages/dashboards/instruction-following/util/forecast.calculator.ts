@@ -1,4 +1,5 @@
 import {
+  BenchmarkKey,
   DumbbellHoverPopover,
   DumbbellPointViewModel,
   DumbbellRowViewModel,
@@ -8,6 +9,9 @@ import {
   ForecastPointViewModel,
   LineageDefinition,
   ModelForecastCardViewModel,
+  MultiDumbbellGroupViewModel,
+  MultiDumbbellLaneViewModel,
+  MultiDumbbellLayoutViewModel,
   ServerTargetOption,
 } from '../interfaces/instruction-following.interface';
 
@@ -902,6 +906,468 @@ export class ForecastCalculator {
       kind: 'milestone',
       x: pt.x,
       y: row.cy,
+      anchorX: pt.x,
+      rowTop,
+      rowBottom,
+      leftPx: 0,
+      topPx: 0,
+      alignRight: pt.x > trackMid + 40,
+      title: pt.label,
+      dateLabel: pt.date,
+      primaryValue: `${pt.score.toFixed(1)}%`,
+      primaryTone: 'local',
+      deltaFormatted,
+      deltaTone,
+      subtitle,
+    };
+  }
+
+  static buildMultiDumbbellLayout(
+    groupInputs: ReadonlyArray<{
+      modelId: string;
+      title: string;
+      meta: string;
+      lanes: ReadonlyArray<
+        | {kind: 'lineage'; benchmark: BenchmarkKey; benchmarkLabel: string; lineage: LineageDefinition}
+        | {
+            kind: 'single';
+            benchmark: BenchmarkKey;
+            benchmarkLabel: string;
+            date: string;
+            year: number;
+            score: number;
+          }
+        | {kind: 'no-data'; sub?: string}
+      >;
+    }>,
+    showBenchmarkCol: boolean
+  ): MultiDumbbellLayoutViewModel {
+    const width = showBenchmarkCol ? 1120 : 1020;
+    const colBenchX = showBenchmarkCol ? 178 : 0;
+    const colGainX = showBenchmarkCol ? 418 : 266;
+    const trackLeft = showBenchmarkCol ? 434 : 282;
+    const trackRight = showBenchmarkCol ? 1094 : 970;
+    const top = showBenchmarkCol ? 30 : 26;
+    const laneHeight = showBenchmarkCol ? 60 : 68;
+    const noDataHeight = showBenchmarkCol ? 46 : 56;
+    const groupPad = showBenchmarkCol ? 8 : 4;
+    const bottomPad = 24;
+
+    const sx = (pct: number) =>
+      trackLeft + (Math.max(0, Math.min(100, pct)) / 100) * (trackRight - trackLeft);
+    const centerTrackX = (trackLeft + trackRight) / 2;
+
+    const groups: MultiDumbbellGroupViewModel[] = [];
+    const flatLanes: MultiDumbbellLaneViewModel[] = [];
+    let y = top;
+
+    for (const grp of groupInputs) {
+      if (grp.lanes.length === 0) {
+        continue;
+      }
+
+      const y0 = y;
+      const builtLanes: MultiDumbbellLaneViewModel[] = [];
+
+      for (const entry of grp.lanes) {
+        const h = entry.kind === 'no-data' ? noDataHeight : laneHeight;
+        const laneY0 = y;
+        const laneY1 = y + h;
+        const cy = laneY0 + h / 2;
+        y = laneY1;
+
+        if (entry.kind === 'no-data') {
+          const lane: MultiDumbbellLaneViewModel = {
+            key: `${grp.modelId}::no-data`,
+            modelId: grp.modelId,
+            modelTitle: grp.title,
+            benchmark: null,
+            benchmarkLabel: '',
+            sub: entry.sub ?? grp.meta,
+            dateSpan: '',
+            shortSpan: '',
+            kind: 'no-data',
+            oldScore: 0,
+            newScore: 0,
+            gain: 0,
+            gainFormatted: '',
+            oldLabel: '',
+            newLabel: grp.title,
+            oldDate: '',
+            newDate: '',
+            x1: centerTrackX,
+            x2: centerTrackX,
+            minX: centerTrackX,
+            maxX: centerTrackX,
+            midX: centerTrackX,
+            startLabelX: centerTrackX,
+            startLabelAnchor: 'end',
+            endLabelX: centerTrackX,
+            endLabelAnchor: 'start',
+            showArrowHead: false,
+            intermediateDots: [],
+            allPoints: [],
+            segments: [],
+            allPointsSummary: `${grp.title}: No data for selected benchmarks`,
+            y0: laneY0,
+            y1: laneY1,
+            cy,
+          };
+          builtLanes.push(lane);
+          flatLanes.push(lane);
+          continue;
+        }
+
+        if (entry.kind === 'single') {
+          const x = sx(entry.score);
+          const lane: MultiDumbbellLaneViewModel = {
+            key: `${grp.modelId}::${entry.benchmark}`,
+            modelId: grp.modelId,
+            modelTitle: grp.title,
+            benchmark: entry.benchmark,
+            benchmarkLabel: entry.benchmarkLabel,
+            sub: entry.date,
+            dateSpan: entry.date,
+            shortSpan: String(Math.floor(entry.year)),
+            kind: 'single',
+            oldScore: entry.score,
+            newScore: entry.score,
+            gain: 0,
+            gainFormatted: '',
+            oldLabel: grp.title,
+            newLabel: grp.title,
+            oldDate: entry.date,
+            newDate: entry.date,
+            x1: x,
+            x2: x,
+            minX: x,
+            maxX: x,
+            midX: x,
+            startLabelX: x - 10,
+            startLabelAnchor: 'end',
+            endLabelX: x + 10,
+            endLabelAnchor: 'start',
+            showArrowHead: false,
+            intermediateDots: [],
+            allPoints: [{x, score: entry.score, label: grp.title, date: entry.date}],
+            segments: [],
+            allPointsSummary: `${grp.title} (${entry.benchmarkLabel}, ${entry.date}): ${entry.score.toFixed(1)}%`,
+            y0: laneY0,
+            y1: laneY1,
+            cy,
+          };
+          builtLanes.push(lane);
+          flatLanes.push(lane);
+          continue;
+        }
+
+        const lineage = entry.lineage;
+        const pts = lineage.points;
+        const first = pts[0];
+        const last = pts[pts.length - 1];
+        const allPoints: DumbbellPointViewModel[] = pts.map(p => ({
+          x: sx(p.score),
+          score: p.score,
+          label: p.label,
+          date: p.date,
+        }));
+        const x1 = allPoints[0].x;
+        const x2 = allPoints[allPoints.length - 1].x;
+        const intermediateDots = allPoints.slice(1, -1);
+        const allXs = [x1, x2, ...intermediateDots.map(d => d.x)];
+        const minX = Math.min(...allXs);
+        const maxX = Math.max(...allXs);
+        const midX = Math.max(trackLeft + 36, Math.min(trackRight - 36, (x1 + x2) / 2));
+        const gain = last.score - first.score;
+        const gainFormatted =
+          gain >= 0 ? `+${gain.toFixed(1)} pts` : `−${Math.abs(gain).toFixed(1)} pts`;
+        const dateSpan = first.date && last.date ? `${first.date} → ${last.date}` : '';
+        const startYr = Math.floor(first.year);
+        const endYr = Math.floor(last.year);
+        const shortSpan =
+          startYr === endYr ? String(endYr) : `${startYr}–${String(endYr).slice(-2)}`;
+        const isForward = x2 >= x1;
+        const allPointsSummary =
+          `${entry.benchmarkLabel}: ` +
+          pts.map(p => `${p.label} (${p.date}: ${p.score.toFixed(1)}%)`).join(' → ') +
+          ` · ${gainFormatted}`;
+
+        const segments: DumbbellSegmentViewModel[] = [];
+        const isMultiSegment = pts.length >= 3;
+        const topPlaced: Array<{x: number; halfW: number}> = [];
+        const bottomPlaced: Array<{x: number; halfW: number}> = [];
+        const minGap = 4;
+
+        const overlaps = (
+          placed: ReadonlyArray<{x: number; halfW: number}>,
+          candX: number,
+          halfW: number
+        ): boolean => placed.some(p => Math.abs(candX - p.x) < p.halfW + halfW + minGap);
+
+        for (let s = 0; s < pts.length - 1; s++) {
+          const from = pts[s];
+          const to = pts[s + 1];
+          const segGain = to.score - from.score;
+          const isPositive = segGain >= 0;
+          const gainFull = isPositive
+            ? `+${segGain.toFixed(1)} pts`
+            : `−${Math.abs(segGain).toFixed(1)} pts`;
+          const gainShort = isMultiSegment
+            ? isPositive
+              ? `+${segGain.toFixed(1)}`
+              : `−${Math.abs(segGain).toFixed(1)}`
+            : gainFull;
+          const pillWidth = isMultiSegment
+            ? Math.max(36, Math.round(gainShort.length * 6.6 + 11))
+            : 64;
+          const halfW = pillWidth / 2;
+          const sx1 = sx(from.score);
+          const sx2 = sx(to.score);
+          let labelX = Math.max(trackLeft + halfW, Math.min(trackRight - halfW, (sx1 + sx2) / 2));
+          let above = true;
+
+          if (isMultiSegment) {
+            if (isPositive && !overlaps(topPlaced, labelX, halfW)) {
+              above = true;
+              topPlaced.push({x: labelX, halfW});
+            } else if (!overlaps(bottomPlaced, labelX, halfW)) {
+              above = false;
+              bottomPlaced.push({x: labelX, halfW});
+            } else if (!overlaps(topPlaced, labelX, halfW)) {
+              above = true;
+              topPlaced.push({x: labelX, halfW});
+            } else {
+              above = false;
+              const lastBottom = bottomPlaced[bottomPlaced.length - 1];
+              labelX = Math.min(
+                trackRight - halfW,
+                Math.max(trackLeft + halfW, lastBottom.x + lastBottom.halfW + halfW + minGap)
+              );
+              bottomPlaced.push({x: labelX, halfW});
+            }
+          }
+
+          segments.push({
+            key: `${grp.modelId}-${entry.benchmark}-seg-${s}`,
+            fromLabel: from.label,
+            toLabel: to.label,
+            fromDate: from.date,
+            toDate: to.date,
+            fromScore: from.score,
+            toScore: to.score,
+            gain: segGain,
+            gainShort,
+            gainFull,
+            isPositive,
+            x1: sx1,
+            x2: sx2,
+            labelX,
+            pillWidth,
+            above,
+            tooltip: `${entry.benchmarkLabel} · ${from.label} (${from.score.toFixed(1)}%) → ${to.label} (${to.score.toFixed(1)}%): ${gainFull}`,
+          });
+        }
+
+        const lane: MultiDumbbellLaneViewModel = {
+          key: `${grp.modelId}::${entry.benchmark}`,
+          modelId: grp.modelId,
+          modelTitle: grp.title,
+          benchmark: entry.benchmark,
+          benchmarkLabel: entry.benchmarkLabel,
+          sub: lineage.dumbbellSub,
+          dateSpan,
+          shortSpan,
+          kind: 'lineage',
+          oldScore: first.score,
+          newScore: last.score,
+          gain,
+          gainFormatted,
+          oldLabel: first.label,
+          newLabel: last.label,
+          oldDate: first.date,
+          newDate: last.date,
+          x1,
+          x2,
+          minX,
+          maxX,
+          midX,
+          startLabelX: isForward ? minX - 10 : maxX + 10,
+          startLabelAnchor: isForward ? 'end' : 'start',
+          endLabelX: isForward ? maxX + 10 : minX - 10,
+          endLabelAnchor: isForward ? 'start' : 'end',
+          showArrowHead: Math.abs(x2 - x1) >= 12,
+          intermediateDots,
+          allPoints,
+          segments,
+          allPointsSummary,
+          y0: laneY0,
+          y1: laneY1,
+          cy,
+        };
+        builtLanes.push(lane);
+        flatLanes.push(lane);
+      }
+
+      const y1 = y;
+      groups.push({
+        modelId: grp.modelId,
+        title: grp.title,
+        meta: grp.meta,
+        hasData: builtLanes.some(l => l.kind !== 'no-data'),
+        y0,
+        y1,
+        midY: (y0 + y1) / 2,
+        lanes: builtLanes,
+      });
+      y += groupPad;
+    }
+
+    const gridBottom = groups.length > 0 ? groups[groups.length - 1].y1 : top + laneHeight;
+    const height = gridBottom + bottomPad;
+
+    return {
+      width,
+      height,
+      showBenchmarkCol,
+      colBenchX,
+      colGainX,
+      trackLeft,
+      trackRight,
+      top,
+      gridBottom,
+      groups,
+      lanes: flatLanes,
+    };
+  }
+
+  static evaluateMultiDumbbellHover(
+    layout: MultiDumbbellLayoutViewModel,
+    svgX: number,
+    svgY: number
+  ): DumbbellHoverPopover | null {
+    const laneIndex = layout.lanes.findIndex(l => svgY >= l.y0 && svgY <= l.y1);
+    if (laneIndex < 0) {
+      return null;
+    }
+
+    const lane = layout.lanes[laneIndex];
+    if (lane.kind === 'no-data' || svgX < layout.trackLeft - 32) {
+      return null;
+    }
+
+    const rowTop = lane.y0 + 2;
+    const rowBottom = lane.y1 - 2;
+    const trackMid = (layout.trackLeft + layout.trackRight) / 2;
+
+    if (lane.kind === 'single') {
+      return {
+        rowId: lane.key,
+        rowIndex: laneIndex,
+        benchmark: lane.benchmark ?? undefined,
+        benchmarkLabel: lane.benchmarkLabel,
+        kind: 'milestone',
+        x: lane.x2,
+        y: lane.cy,
+        anchorX: lane.x2,
+        rowTop,
+        rowBottom,
+        leftPx: 0,
+        topPx: 0,
+        alignRight: lane.x2 > trackMid + 40,
+        title: lane.modelTitle,
+        dateLabel: lane.oldDate,
+        primaryValue: `${lane.newScore.toFixed(1)}%`,
+        primaryTone: 'local',
+        deltaFormatted: 'Single',
+        deltaTone: 'muted',
+        subtitle: lane.benchmarkLabel ? `${lane.benchmarkLabel} · Verified release` : 'Verified release',
+      };
+    }
+
+    for (const seg of lane.segments) {
+      const inVertBand = seg.above
+        ? svgY >= lane.cy - 28 && svgY <= lane.cy - 6
+        : svgY >= lane.cy + 6 && svgY <= lane.cy + 28;
+      const inHorizBand = Math.abs(svgX - seg.labelX) <= seg.pillWidth / 2 + 5;
+      if (inVertBand && inHorizBand) {
+        const shortDate = (d: string) => d.replace(/\b20(\d{2})\b/, "'$1");
+        const dateSpan =
+          seg.fromDate && seg.toDate
+            ? `${shortDate(seg.fromDate)} → ${shortDate(seg.toDate)}`
+            : lane.dateSpan;
+        const fromParts = seg.fromLabel.split(' ');
+        const toParts = seg.toLabel.split(' ');
+        const compactTo =
+          fromParts.length > 1 && toParts.length > 1 && fromParts[0] === toParts[0]
+            ? toParts.slice(1).join(' ')
+            : seg.toLabel;
+        return {
+          rowId: lane.key,
+          rowIndex: laneIndex,
+          benchmark: lane.benchmark ?? undefined,
+          benchmarkLabel: lane.benchmarkLabel,
+          kind: 'segment',
+          x: seg.x2,
+          y: lane.cy,
+          anchorX: seg.labelX,
+          rowTop,
+          rowBottom,
+          leftPx: 0,
+          topPx: 0,
+          alignRight: seg.labelX > trackMid + 40,
+          title: `${seg.fromLabel} → ${compactTo}`,
+          dateLabel: dateSpan,
+          primaryValue: seg.gainFull,
+          primaryTone: seg.isPositive ? 'win' : 'neg',
+          deltaFormatted: `${seg.fromScore.toFixed(1)}% → ${seg.toScore.toFixed(1)}%`,
+          deltaTone: 'muted',
+          subtitle:
+            lane.segments.length > 1
+              ? `Segment gain · ${lane.gainFormatted} overall`
+              : 'Total verified improvement',
+        };
+      }
+    }
+
+    const pts = lane.allPoints;
+    if (pts.length === 0) {
+      return null;
+    }
+
+    let bestIdx = 0;
+    let bestDist = Math.abs(svgX - pts[0].x);
+    for (let i = 1; i < pts.length; i++) {
+      const dist = Math.abs(svgX - pts[i].x);
+      if (dist <= bestDist) {
+        bestIdx = i;
+        bestDist = dist;
+      }
+    }
+
+    const pt = pts[bestIdx];
+    let deltaFormatted = 'Baseline';
+    let deltaTone: 'win' | 'neg' | 'muted' = 'muted';
+    let subtitle = `Start of lineage · ${lane.gainFormatted} overall`;
+
+    if (bestIdx > 0) {
+      const prev = pts[bestIdx - 1];
+      const stepGain = pt.score - prev.score;
+      const positive = stepGain >= 0;
+      deltaFormatted = positive
+        ? `+${stepGain.toFixed(1)} pts`
+        : `−${Math.abs(stepGain).toFixed(1)} pts`;
+      deltaTone = positive ? 'win' : 'neg';
+      subtitle = `From ${prev.label} (${prev.score.toFixed(1)}%)`;
+    }
+
+    return {
+      rowId: lane.key,
+      rowIndex: laneIndex,
+      benchmark: lane.benchmark ?? undefined,
+      benchmarkLabel: lane.benchmarkLabel,
+      kind: 'milestone',
+      x: pt.x,
+      y: lane.cy,
       anchorX: pt.x,
       rowTop,
       rowBottom,

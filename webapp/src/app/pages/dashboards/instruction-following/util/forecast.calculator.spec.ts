@@ -224,4 +224,61 @@ describe('ForecastCalculator', () => {
     const noDataPop = ForecastCalculator.evaluateDumbbellHover(rows, rows[1].midX, rows[1].cy);
     expect(noDataPop).toBeNull();
   });
+
+  it('builds grouped multi-benchmark progress layouts in exact input order and resolves lane hovers', () => {
+    const mcLineage: LineageDefinition = {
+      id: 'gemma-4-e4b',
+      title: 'Gemma 4 E4B',
+      subtitle: '8B (4.5B eff)',
+      shortMeta: 'from Gemma 1.1 2B',
+      dumbbellSub: '1.1 2B → 2 2B → 3 4B → 4 E4B',
+      points: [
+        {year: 2024.27, score: 12.0, label: 'Gemma 1.1 2B', date: 'Apr 2024'},
+        {year: 2024.55, score: 13.0, label: 'Gemma 2 2B', date: 'Jul 2024'},
+        {year: 2025.2, score: 22.8, label: 'Gemma 3 4B', date: 'Mar 2025'},
+        {year: 2026.25, score: 43.2, label: 'Gemma 4 E4B', date: 'Apr 2026'},
+      ],
+    };
+
+    const layout = ForecastCalculator.buildMultiDumbbellLayout(
+      [
+        {
+          modelId: 'gemma-4-e4b',
+          title: 'Gemma 4 E4B',
+          meta: '8B (4.5B) · Apr 2026',
+          lanes: [
+            {kind: 'lineage', benchmark: 'ifbench', benchmarkLabel: 'IFBench (Thinking)', lineage: gemma4_e4b},
+            {kind: 'lineage', benchmark: 'multichallenge', benchmarkLabel: 'MultiChallenge', lineage: mcLineage},
+          ],
+        },
+        {
+          modelId: 'gemma-4-12b',
+          title: 'Gemma 4 12B',
+          meta: '12B Dense · Jun 2026',
+          lanes: [
+            {kind: 'lineage', benchmark: 'ifbench', benchmarkLabel: 'IFBench (Thinking)', lineage: gemma4_12b_4gen},
+          ],
+        },
+      ],
+      true
+    );
+
+    expect(layout.showBenchmarkCol).toBeTrue();
+    expect(layout.groups.length).toBe(2);
+    expect(layout.groups[0].modelId).toBe('gemma-4-e4b');
+    expect(layout.groups[0].lanes.length).toBe(2);
+    expect(layout.groups[1].modelId).toBe('gemma-4-12b');
+    expect(layout.groups[1].lanes.length).toBe(1);
+    expect(layout.lanes.length).toBe(3);
+
+    // Hover over the second sub-row (MultiChallenge lane of Gemma 4 E4B)
+    const mcLane = layout.groups[0].lanes[1];
+    const lastPt = mcLane.allPoints[mcLane.allPoints.length - 1];
+    const pop = ForecastCalculator.evaluateMultiDumbbellHover(layout, lastPt.x, mcLane.cy);
+    expect(pop).not.toBeNull();
+    expect(pop!.benchmark).toBe('multichallenge');
+    expect(pop!.benchmarkLabel).toBe('MultiChallenge');
+    expect(pop!.primaryValue).toBe('43.2%');
+    expect(pop!.deltaFormatted).toBe('+20.4 pts');
+  });
 });

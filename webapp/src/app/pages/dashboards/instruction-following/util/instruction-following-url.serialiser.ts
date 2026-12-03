@@ -70,7 +70,9 @@ export class InstructionFollowingUrlSerialiser {
     if (!this.sameStringList(state.rows, defaults.rows) && state.rows.length > 0) {
       params[IF_URL_PARAMS.rows] = state.rows.join(',');
     }
-    if (state.projectionBenchmark !== defaults.projectionBenchmark) {
+    const hasBothForecastBenchmarks =
+      state.rows.includes('ifbench') && state.rows.includes('ifbenchFast');
+    if (hasBothForecastBenchmarks && state.projectionBenchmark !== defaults.projectionBenchmark) {
       params[IF_URL_PARAMS.projectionBenchmark] = state.projectionBenchmark;
     }
     if (state.projectionTargetId !== defaults.projectionTargetId && state.projectionTargetId) {
@@ -122,12 +124,28 @@ export class InstructionFollowingUrlSerialiser {
       rowAllowSet,
       ALLOWED_MATRIX_ROWS.length
     ) as MatrixRowKey[];
-    if (rows.length > 0) {
+    const hasExplicitRows = rows.length > 0;
+    if (hasExplicitRows) {
       state.rows = rows;
     }
 
     const pbench = this.oneOf(params[IF_URL_PARAMS.projectionBenchmark], ALLOWED_PROJECTION_BENCHMARKS);
-    if (pbench) {
+    if (pbench && !hasExplicitRows && !state.rows.includes(pbench)) {
+      state.rows = [...state.rows, pbench];
+    }
+
+    // Resolve active forecast benchmark from selected rows (honoring pbench when both IFBench modes are selected)
+    const selectedForecastRows = state.rows.filter(
+      (r): r is 'ifbench' | 'ifbenchFast' => r === 'ifbench' || r === 'ifbenchFast'
+    );
+    if (
+      (pbench === 'ifbench' || pbench === 'ifbenchFast') &&
+      selectedForecastRows.includes(pbench)
+    ) {
+      state.projectionBenchmark = pbench;
+    } else if (selectedForecastRows.length > 0) {
+      state.projectionBenchmark = selectedForecastRows[0];
+    } else if (pbench) {
       state.projectionBenchmark = pbench;
     }
 

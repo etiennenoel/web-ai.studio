@@ -83,24 +83,35 @@ describe('InstructionFollowingUrlSerialiser', () => {
     expect(InstructionFollowingUrlSerialiser.toParams(defaults, defaults)).toEqual({});
   });
 
-  it('serialises and parses shared model selection and projection benchmark state cleanly', () => {
+  it('serialises and parses shared model selection, unified rows, and forecast mode state cleanly', () => {
     const defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
     const custom = {
       ...defaults,
       cols: ['claude-fable-5.2', 'gemma-4-31b'],
       rows: ['ifbench', 'multichallenge'] as Array<'ifbench' | 'multichallenge'>,
       pace: 'optimistic' as const,
-      projectionBenchmark: 'ifeval' as const,
-      projectionTargetId: 'claude-3.7-sonnet',
+      projectionBenchmark: 'ifbench' as const,
+      projectionTargetId: 'gemini-3.1-pro',
     };
     const params = InstructionFollowingUrlSerialiser.toParams(custom, defaults);
     expect(params['cols']).toBe('claude-fable-5.2,gemma-4-31b');
     expect(params['rows']).toBe('ifbench,multichallenge');
-    expect(params['pbench']).toBe('ifeval');
+    expect(params['pbench']).toBeUndefined();
+    expect(params['ptarget']).toBe('gemini-3.1-pro');
     expect(params['pace']).toBe('optimistic');
 
     const restored = InstructionFollowingUrlSerialiser.fromParams(params, dataset, defaults);
     expect(restored).toEqual(custom);
+  });
+
+  it('remains backwards-compatible with legacy ?pbench= links by activating that benchmark in rows', () => {
+    const defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
+    const restored = InstructionFollowingUrlSerialiser.fromParams(
+      {pbench: 'multichallenge'},
+      dataset,
+      defaults
+    );
+    expect(restored.rows).toContain('multichallenge');
   });
 
   it('accepts legacy models/ifemodels/mcmodels params into unified cols when cols is absent', () => {
