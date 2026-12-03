@@ -243,5 +243,6 @@ export interface ModelForecastCardViewModel {
   nowDot: ForecastPointViewModel;
   endDot: ForecastPointViewModel;
   crossoverDot: (ForecastPointViewModel & { badgeText: string }) | null;
+  nowLabelAbove: boolean;
   endLabelAbove: boolean;
 }

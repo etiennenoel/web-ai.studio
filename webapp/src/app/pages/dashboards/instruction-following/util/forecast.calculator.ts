@@ -10,7 +10,7 @@ import {
 } from '../interfaces/instruction-following.interface';
 
 export const FORECAST_CEILING_PCT = 92;
-export const FORECAST_MIN_YEAR = 2025.0;
+export const FORECAST_MIN_YEAR = 2024.0;
 export const FORECAST_MAX_YEAR = 2029.0;
 
 /**
@@ -200,12 +200,19 @@ export class ForecastCalculator {
       ? `${target.name} (~${target.score.toFixed(0)}%)`
       : `${target.name} (${target.score.toFixed(1)}%)`;
 
+    const targetY = sy(target.score);
     const crossoverNearEnd = crossoverDot !== null && crossoverDot.year > 2027.7;
     const endLabelAbove =
       !crossoverNearEnd && (endScore >= target.score - 1 || target.score - endScore > 14);
     const altSlopeLine = altSlope > 0 ? toPath(altCurve) : '';
 
     const hasHistory = lineage.points.length >= 2;
+    const nowLabelAbove =
+      hasHistory &&
+      nowDot.x - startDot.x < 135 &&
+      Math.abs(nowDot.y - startDot.y) < 18 &&
+      nowDot.y - 16 > targetY + 14;
+
     return {
       lineage,
       hasHistory,
@@ -221,13 +228,14 @@ export class ForecastCalculator {
       altForecastPath: altSlopeLine,
       conePolygonPoints,
       forecastZoneX: sx(last.year),
-      targetY: sy(target.score),
+      targetY,
       targetLabel,
       startDot,
       midDots,
       nowDot,
       endDot,
       crossoverDot,
+      nowLabelAbove,
       endLabelAbove,
     };
   }

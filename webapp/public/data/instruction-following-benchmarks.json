@@ -1,8 +1,8 @@
 {
   "metadata": {
     "updatedAt": "2026-12-02",
-    "version": "1.8.0",
-    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), and Scale Labs Text MultiChallenge."
+    "version": "1.9.0",
+    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2 (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), and Scale Labs Text MultiChallenge."
   },
   "presets": [
     {
@@ -400,12 +400,14 @@
       "releasedYear": 2024.48,
       "scores": {
         "ifeval": 88.4,
-        "ifbench": null,
-        "ifbenchFast": null,
+        "ifbench": 27.0,
+        "ifbenchFast": 27.0,
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "arXiv:2503.19786 T18"
+        "ifeval": "arXiv:2503.19786 T18",
+        "ifbench": "Local IFBench (300)",
+        "ifbenchFast": "Local IFBench (300)"
       }
     },
     {
@@ -420,12 +422,14 @@
       "releasedYear": 2024.55,
       "scores": {
         "ifeval": 80.4,
-        "ifbench": null,
-        "ifbenchFast": null,
+        "ifbench": 24.3,
+        "ifbenchFast": 24.3,
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "arXiv:2503.19786 T18"
+        "ifeval": "arXiv:2503.19786 T18",
+        "ifbench": "Local IFBench (300)",
+        "ifbenchFast": "Local IFBench (300)"
       }
     },
     {
@@ -440,12 +444,14 @@
       "releasedYear": 2024.27,
       "scores": {
         "ifeval": 50.4,
-        "ifbench": null,
-        "ifbenchFast": null,
+        "ifbench": 21.3,
+        "ifbenchFast": 21.3,
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "HF OLLv2"
+        "ifeval": "HF OLLv2",
+        "ifbench": "Local IFBench (300)",
+        "ifbenchFast": "Local IFBench (300)"
       }
     },
     {
@@ -460,12 +466,14 @@
       "releasedYear": 2024.27,
       "scores": {
         "ifeval": 30.7,
-        "ifbench": null,
-        "ifbenchFast": null,
+        "ifbench": 20.0,
+        "ifbenchFast": 20.0,
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "HF OLLv2"
+        "ifeval": "HF OLLv2",
+        "ifbench": "Local IFBench (300)",
+        "ifbenchFast": "Local IFBench (300)"
       }
     },
     {
@@ -480,12 +488,14 @@
       "releasedYear": 2024.14,
       "scores": {
         "ifeval": 38.7,
-        "ifbench": null,
-        "ifbenchFast": null,
+        "ifbench": 20.7,
+        "ifbenchFast": 20.7,
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "HF OLLv2"
+        "ifeval": "HF OLLv2",
+        "ifbench": "Local IFBench (300)",
+        "ifbenchFast": "Local IFBench (300)"
       }
     },
     {
@@ -500,12 +510,14 @@
       "releasedYear": 2024.14,
       "scores": {
         "ifeval": 26.9,
-        "ifbench": null,
-        "ifbenchFast": null,
+        "ifbench": 19.3,
+        "ifbenchFast": 19.3,
         "multichallenge": null
       },
       "sources": {
-        "ifeval": "HF OLLv2"
+        "ifeval": "HF OLLv2",
+        "ifbench": "Local IFBench (300)",
+        "ifbenchFast": "Local IFBench (300)"
       }
     },
     {
@@ -1320,10 +1332,22 @@
     {
       "id": "gemma-4-e4b",
       "title": "Gemma 4 E4B",
-      "subtitle": "8B (4.5B eff) · Lineage from Gemma 3 4B",
-      "shortMeta": "from Gemma 3 4B",
-      "dumbbellSub": "Gemma 3 4B → Gemma 4 E4B",
+      "subtitle": "8B (4.5B eff) · Gemma 1.1 2B → 2 2B → 3 4B → 4 E4B",
+      "shortMeta": "from Gemma 1.1 2B",
+      "dumbbellSub": "1.1 2B → 2 2B → 3 4B → 4 E4B",
       "points": [
+        {
+          "year": 2024.27,
+          "score": 20.0,
+          "label": "Gemma 1.1 2B",
+          "date": "Apr 2024"
+        },
+        {
+          "year": 2024.55,
+          "score": 24.3,
+          "label": "Gemma 2 2B",
+          "date": "Jul 2024"
+        },
         {
           "year": 2025.2,
           "score": 28.3,
@@ -1341,10 +1365,22 @@
     {
       "id": "gemma-4-12b",
       "title": "Gemma 4 12B",
-      "subtitle": "12B Dense · Lineage from Gemma 3 12B",
-      "shortMeta": "from Gemma 3 12B",
-      "dumbbellSub": "Gemma 3 12B → Gemma 4 12B",
+      "subtitle": "12B Dense · Gemma 1.1 7B → 2 9B → 3 12B → 4 12B",
+      "shortMeta": "from Gemma 1.1 7B",
+      "dumbbellSub": "1.1 7B → 2 9B → 3 12B → 4 12B",
       "points": [
+        {
+          "year": 2024.27,
+          "score": 21.3,
+          "label": "Gemma 1.1 7B",
+          "date": "Apr 2024"
+        },
+        {
+          "year": 2024.48,
+          "score": 27.0,
+          "label": "Gemma 2 9B",
+          "date": "Jun 2024"
+        },
         {
           "year": 2025.2,
           "score": 36.7,
@@ -1383,10 +1419,22 @@
     {
       "id": "gemma-4-e2b",
       "title": "Gemma 4 E2B",
-      "subtitle": "5.1B (2.3B eff) · Lineage from Gemma 3 1B",
-      "shortMeta": "from Gemma 3 1B",
-      "dumbbellSub": "Gemma 3 1B → Gemma 4 E2B",
+      "subtitle": "5.1B (2.3B eff) · Gemma 1.1 2B → 2 2B → 3 1B → 4 E2B",
+      "shortMeta": "from Gemma 1.1 2B",
+      "dumbbellSub": "1.1 2B → 2 2B → 3 1B → 4 E2B",
       "points": [
+        {
+          "year": 2024.27,
+          "score": 20.0,
+          "label": "Gemma 1.1 2B",
+          "date": "Apr 2024"
+        },
+        {
+          "year": 2024.55,
+          "score": 24.3,
+          "label": "Gemma 2 2B",
+          "date": "Jul 2024"
+        },
         {
           "year": 2025.2,
           "score": 19.9,
@@ -1674,6 +1722,156 @@
           "score": 53.1,
           "label": "Claude Opus 4.6",
           "date": "Feb 2026"
+        }
+      ]
+    },
+    {
+      "id": "gemma-3-12b",
+      "title": "Gemma 3 12B",
+      "subtitle": "12B Dense · Gemma 1.1 7B → 2 9B → 3 12B",
+      "shortMeta": "from Gemma 1.1 7B",
+      "dumbbellSub": "1.1 7B → 2 9B → 3 12B",
+      "points": [
+        {
+          "year": 2024.27,
+          "score": 21.3,
+          "label": "Gemma 1.1 7B",
+          "date": "Apr 2024"
+        },
+        {
+          "year": 2024.48,
+          "score": 27.0,
+          "label": "Gemma 2 9B",
+          "date": "Jun 2024"
+        },
+        {
+          "year": 2025.2,
+          "score": 36.7,
+          "label": "Gemma 3 12B",
+          "date": "Mar 2025"
+        }
+      ]
+    },
+    {
+      "id": "gemma-3-4b",
+      "title": "Gemma 3 4B",
+      "subtitle": "4B Dense · Gemma 1.1 2B → 2 2B → 3 4B",
+      "shortMeta": "from Gemma 1.1 2B",
+      "dumbbellSub": "1.1 2B → 2 2B → 3 4B",
+      "points": [
+        {
+          "year": 2024.27,
+          "score": 20.0,
+          "label": "Gemma 1.1 2B",
+          "date": "Apr 2024"
+        },
+        {
+          "year": 2024.55,
+          "score": 24.3,
+          "label": "Gemma 2 2B",
+          "date": "Jul 2024"
+        },
+        {
+          "year": 2025.2,
+          "score": 28.3,
+          "label": "Gemma 3 4B",
+          "date": "Mar 2025"
+        }
+      ]
+    },
+    {
+      "id": "gemma-2-9b",
+      "title": "Gemma 2 9B",
+      "subtitle": "9B Dense · Gemma 1 7B → 1.1 7B → 2 9B",
+      "shortMeta": "from Gemma 1 7B",
+      "dumbbellSub": "1 7B → 1.1 7B → 2 9B",
+      "points": [
+        {
+          "year": 2024.14,
+          "score": 20.7,
+          "label": "Gemma 1 7B",
+          "date": "Feb 2024"
+        },
+        {
+          "year": 2024.27,
+          "score": 21.3,
+          "label": "Gemma 1.1 7B",
+          "date": "Apr 2024"
+        },
+        {
+          "year": 2024.48,
+          "score": 27.0,
+          "label": "Gemma 2 9B",
+          "date": "Jun 2024"
+        }
+      ]
+    },
+    {
+      "id": "gemma-2-2b",
+      "title": "Gemma 2 2B",
+      "subtitle": "2B Dense · Gemma 1 2B → 1.1 2B → 2 2B",
+      "shortMeta": "from Gemma 1 2B",
+      "dumbbellSub": "1 2B → 1.1 2B → 2 2B",
+      "points": [
+        {
+          "year": 2024.14,
+          "score": 19.3,
+          "label": "Gemma 1 2B",
+          "date": "Feb 2024"
+        },
+        {
+          "year": 2024.27,
+          "score": 20.0,
+          "label": "Gemma 1.1 2B",
+          "date": "Apr 2024"
+        },
+        {
+          "year": 2024.55,
+          "score": 24.3,
+          "label": "Gemma 2 2B",
+          "date": "Jul 2024"
+        }
+      ]
+    },
+    {
+      "id": "gemma-1.1-7b",
+      "title": "Gemma 1.1 7B",
+      "subtitle": "7B Dense · Gemma 1 7B → Gemma 1.1 7B",
+      "shortMeta": "from Gemma 1 7B",
+      "dumbbellSub": "Gemma 1 7B → Gemma 1.1 7B",
+      "points": [
+        {
+          "year": 2024.14,
+          "score": 20.7,
+          "label": "Gemma 1 7B",
+          "date": "Feb 2024"
+        },
+        {
+          "year": 2024.27,
+          "score": 21.3,
+          "label": "Gemma 1.1 7B",
+          "date": "Apr 2024"
+        }
+      ]
+    },
+    {
+      "id": "gemma-1.1-2b",
+      "title": "Gemma 1.1 2B",
+      "subtitle": "2B Dense · Gemma 1 2B → Gemma 1.1 2B",
+      "shortMeta": "from Gemma 1 2B",
+      "dumbbellSub": "Gemma 1 2B → Gemma 1.1 2B",
+      "points": [
+        {
+          "year": 2024.14,
+          "score": 19.3,
+          "label": "Gemma 1 2B",
+          "date": "Feb 2024"
+        },
+        {
+          "year": 2024.27,
+          "score": 20.0,
+          "label": "Gemma 1.1 2B",
+          "date": "Apr 2024"
         }
       ]
     }
@@ -2443,6 +2641,156 @@
             "score": 45.0,
             "label": "Claude Opus 4.6",
             "date": "Feb 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-3-12b",
+        "title": "Gemma 3 12B",
+        "subtitle": "12B Dense · Gemma 1.1 7B → 2 9B → 3 12B",
+        "shortMeta": "from Gemma 1.1 7B",
+        "dumbbellSub": "1.1 7B → 2 9B → 3 12B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 21.3,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.48,
+            "score": 27.0,
+            "label": "Gemma 2 9B",
+            "date": "Jun 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 36.7,
+            "label": "Gemma 3 12B",
+            "date": "Mar 2025"
+          }
+        ]
+      },
+      {
+        "id": "gemma-3-4b",
+        "title": "Gemma 3 4B",
+        "subtitle": "4B Dense · Gemma 1.1 2B → 2 2B → 3 4B",
+        "shortMeta": "from Gemma 1.1 2B",
+        "dumbbellSub": "1.1 2B → 2 2B → 3 4B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 20.0,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.55,
+            "score": 24.3,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 28.3,
+            "label": "Gemma 3 4B",
+            "date": "Mar 2025"
+          }
+        ]
+      },
+      {
+        "id": "gemma-2-9b",
+        "title": "Gemma 2 9B",
+        "subtitle": "9B Dense · Gemma 1 7B → 1.1 7B → 2 9B",
+        "shortMeta": "from Gemma 1 7B",
+        "dumbbellSub": "1 7B → 1.1 7B → 2 9B",
+        "points": [
+          {
+            "year": 2024.14,
+            "score": 20.7,
+            "label": "Gemma 1 7B",
+            "date": "Feb 2024"
+          },
+          {
+            "year": 2024.27,
+            "score": 21.3,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.48,
+            "score": 27.0,
+            "label": "Gemma 2 9B",
+            "date": "Jun 2024"
+          }
+        ]
+      },
+      {
+        "id": "gemma-2-2b",
+        "title": "Gemma 2 2B",
+        "subtitle": "2B Dense · Gemma 1 2B → 1.1 2B → 2 2B",
+        "shortMeta": "from Gemma 1 2B",
+        "dumbbellSub": "1 2B → 1.1 2B → 2 2B",
+        "points": [
+          {
+            "year": 2024.14,
+            "score": 19.3,
+            "label": "Gemma 1 2B",
+            "date": "Feb 2024"
+          },
+          {
+            "year": 2024.27,
+            "score": 20.0,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.55,
+            "score": 24.3,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          }
+        ]
+      },
+      {
+        "id": "gemma-1.1-7b",
+        "title": "Gemma 1.1 7B",
+        "subtitle": "7B Dense · Gemma 1 7B → Gemma 1.1 7B",
+        "shortMeta": "from Gemma 1 7B",
+        "dumbbellSub": "Gemma 1 7B → Gemma 1.1 7B",
+        "points": [
+          {
+            "year": 2024.14,
+            "score": 20.7,
+            "label": "Gemma 1 7B",
+            "date": "Feb 2024"
+          },
+          {
+            "year": 2024.27,
+            "score": 21.3,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          }
+        ]
+      },
+      {
+        "id": "gemma-1.1-2b",
+        "title": "Gemma 1.1 2B",
+        "subtitle": "2B Dense · Gemma 1 2B → Gemma 1.1 2B",
+        "shortMeta": "from Gemma 1 2B",
+        "dumbbellSub": "Gemma 1 2B → Gemma 1.1 2B",
+        "points": [
+          {
+            "year": 2024.14,
+            "score": 19.3,
+            "label": "Gemma 1 2B",
+            "date": "Feb 2024"
+          },
+          {
+            "year": 2024.27,
+            "score": 20.0,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
           }
         ]
       }

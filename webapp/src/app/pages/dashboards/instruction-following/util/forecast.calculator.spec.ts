@@ -1,4 +1,4 @@
-import {ForecastCalculator} from './forecast.calculator';
+import {FORECAST_CHART_BOX, ForecastCalculator} from './forecast.calculator';
 import {LineageDefinition, ServerTargetOption} from '../interfaces/instruction-following.interface';
 
 describe('ForecastCalculator', () => {
@@ -130,5 +130,23 @@ describe('ForecastCalculator', () => {
     expect(projHover.score).toBeGreaterThan(75.6);
     expect(projHover.rangeText).toContain('range');
     expect(projHover.alignRight).toBeTrue();
+  });
+
+  it('plots 2024 releases cleanly inside the chart box and lifts close now-labels to avoid overlap', () => {
+    const gemma11_7b: LineageDefinition = {
+      id: 'gemma-1.1-7b',
+      title: 'Gemma 1.1 7B',
+      subtitle: '7B Dense · Gemma 1 7B → Gemma 1.1 7B',
+      shortMeta: 'from Gemma 1 7B',
+      dumbbellSub: 'Gemma 1 7B → Gemma 1.1 7B',
+      points: [
+        {year: 2024.14, score: 20.7, label: 'Gemma 1 7B', date: 'Feb 2024'},
+        {year: 2024.27, score: 21.3, label: 'Gemma 1.1 7B', date: 'Apr 2024'},
+      ],
+    };
+    const card = ForecastCalculator.buildForecastCard(gemma11_7b, cloudFrontierTarget, 'conservative');
+    expect(card.startDot.x).toBeGreaterThanOrEqual(FORECAST_CHART_BOX.left);
+    expect(card.nowDot.x).toBeGreaterThan(card.startDot.x);
+    expect(card.nowLabelAbove).toBeTrue();
   });
 });

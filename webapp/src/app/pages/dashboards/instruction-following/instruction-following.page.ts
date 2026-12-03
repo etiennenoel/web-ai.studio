@@ -40,17 +40,17 @@ const UNIFIED_BENCHMARKS: ReadonlyArray<MatrixRowMeta> = [
     key: 'ifbench',
     title: 'IFBench (Thinking)',
     chipLabel: 'IFBench (Thinking)',
-    shortSubtitle: '58 unseen rules · 2025→2029',
+    shortSubtitle: '58 unseen rules · 2024→2029',
     description: '58 unseen out-of-domain rules · prompt-level loose',
-    source: 'Artificial Analysis + arXiv:2607.02770',
+    source: 'Artificial Analysis + arXiv:2607.02770 + Local IFBench (300)',
   },
   {
     key: 'ifbenchFast',
     title: 'IFBench (Fast)',
     chipLabel: 'IFBench (Fast)',
-    shortSubtitle: 'Non-reasoning · 2025→2029',
+    shortSubtitle: 'Non-reasoning · 2024→2029',
     description: '58 unseen out-of-domain rules · no reasoning',
-    source: 'Artificial Analysis',
+    source: 'Artificial Analysis + Local IFBench (300)',
   },
   {
     key: 'ifeval',
@@ -114,7 +114,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   readonly forecastBox = FORECAST_CHART_BOX;
   readonly dumbbellBox = DUMBBELL_CHART_BOX;
   readonly pctTicks = [0, 25, 50, 75, 100];
-  readonly yearTicks = [2025, 2026, 2027, 2028, 2029];
+  readonly yearTicks = [2024, 2025, 2026, 2027, 2028, 2029];
 
   // Derived view models (all driven by the single shared state.cols selection)
   globalFamilyDropdowns: ProjectionFamilyDropdownViewModel[] = [];
@@ -935,7 +935,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       dumbbellSub: '',
       points: [
         {
-          year: Math.max(2025, Math.min(2028.5, model.releasedYear)),
+          year: Math.max(FORECAST_MIN_YEAR, Math.min(2028.5, model.releasedYear)),
           score,
           label: model.name,
           date: model.releasedLabel,

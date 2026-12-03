@@ -266,7 +266,7 @@
               Hidden benchmarks (<span class="font-mono text-[11px]">{{ hiddenBenchmarksSummary }}</span>) stay one click away above.
             }
             <strong class="if-ink">Harness transparency:</strong>
-            IFBench (Artificial Analysis + arXiv:2607.02770) and MultiChallenge (Scale Labs SEAL Text) are strictly single-harness comparisons; IFEval sub-metrics vary by lab. Blank cells (<span class="font-mono">—</span>) mean no verified score is published yet.
+            IFBench uses prompt-level loose across Artificial Analysis, arXiv:2607.02770, and local 300-prompt runs for Gemma 1.0/1.1/2 (calibrated on Gemma 3 4B IT: 27.3% local vs 28.3% AA); MultiChallenge is Scale Labs SEAL Text only; IFEval sub-metrics vary by lab. Blank cells (<span class="font-mono">—</span>) mean no verified score is published yet.
           </div>
         </section>
 
@@ -508,7 +508,7 @@
                         @for (yr of yearTicks; track yr) {
                           <text [attr.x]="forecastYearX(yr)" [attr.y]="forecastBox.bottom + 17"
                                 text-anchor="middle" font-size="10"
-                                [attr.font-weight]="(yr === 2025 || yr === 2029) ? 700 : 500"
+                                [attr.font-weight]="(yr === 2024 || yr === 2029) ? 700 : 500"
                                 class="s-ink-2 tabular-nums">{{ yr }}</text>
                         }
 
@@ -539,7 +539,8 @@
                         }
 
                         <circle [attr.cx]="card.nowDot.x" [attr.cy]="card.nowDot.y" r="4.8" stroke-width="1.8" class="s-dot-now" />
-                        <text [attr.x]="card.nowDot.x + 8" [attr.y]="card.nowDot.y + 16" text-anchor="start"
+                        <text [attr.x]="card.nowLabelAbove ? card.nowDot.x : card.nowDot.x + 8"
+                              [attr.y]="card.nowLabelAbove ? card.nowDot.y - 16 : card.nowDot.y + 16" text-anchor="start"
                               font-size="11" font-weight="800" class="s-local s-halo-sub">
                           {{ card.nowDot.label }} ({{ card.nowDot.score | number:'1.1-1' }}%)
                         </text>
