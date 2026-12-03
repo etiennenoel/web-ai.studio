@@ -227,9 +227,31 @@ export interface DumbbellRowViewModel {
   endLabelAnchor: 'start' | 'end';
   showArrowHead: boolean;
   intermediateDots: DumbbellPointViewModel[];
+  allPoints: DumbbellPointViewModel[];
   segments: DumbbellSegmentViewModel[];
   allPointsSummary: string;
   cy: number;
+}
+
+export interface DumbbellHoverPopover {
+  rowId: string;
+  rowIndex: number;
+  kind: 'milestone' | 'segment';
+  x: number;
+  y: number;
+  anchorX: number;
+  rowTop: number;
+  rowBottom: number;
+  leftPx: number;
+  topPx: number;
+  alignRight: boolean;
+  title: string;
+  dateLabel: string;
+  primaryValue: string;
+  primaryTone: 'local' | 'win' | 'neg';
+  deltaFormatted: string;
+  deltaTone: 'win' | 'neg' | 'muted';
+  subtitle: string;
 }
 
 export interface ForecastPointViewModel {

@@ -188,4 +188,34 @@ describe('ForecastCalculator', () => {
     expect(card.nowDot.x).toBeGreaterThan(card.startDot.x);
     expect(card.nowLabelAbove).toBeTrue();
   });
+
+  it('evaluates dumbbell hover popovers snapping to milestones, segment pills, and skipping no-data rows', () => {
+    const rows = ForecastCalculator.buildDumbbellRows([
+      {kind: 'lineage', lineage: gemma4_12b_4gen},
+      {kind: 'no-data', id: 'gemma-2-27b', title: 'Gemma 2 27B', sub: '27B Dense · Jun 2024'},
+    ]);
+
+    const row = rows[0];
+    // Hover near Gemma 3 12B intermediate milestone (index 2: 36.7%)
+    const midPt = row.allPoints[2];
+    const milePop = ForecastCalculator.evaluateDumbbellHover(rows, midPt.x + 2, row.cy);
+    expect(milePop).not.toBeNull();
+    expect(milePop!.kind).toBe('milestone');
+    expect(milePop!.title).toBe('Gemma 3 12B');
+    expect(milePop!.primaryValue).toBe('36.7%');
+    expect(milePop!.deltaFormatted).toBe('+9.7 pts');
+    expect(milePop!.subtitle).toContain('Gemma 2 9B');
+
+    // Hover directly over the third segment gain pill (+37.3)
+    const seg = row.segments[2];
+    const segPop = ForecastCalculator.evaluateDumbbellHover(rows, seg.labelX, row.cy - 18);
+    expect(segPop).not.toBeNull();
+    expect(segPop!.kind).toBe('segment');
+    expect(segPop!.primaryValue).toBe('+37.3 pts');
+    expect(segPop!.deltaFormatted).toBe('36.7% → 74.0%');
+
+    // Hovering no-data row returns null
+    const noDataPop = ForecastCalculator.evaluateDumbbellHover(rows, rows[1].midX, rows[1].cy);
+    expect(noDataPop).toBeNull();
+  });
 });

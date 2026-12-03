@@ -1,4 +1,5 @@
 import {
+  DumbbellHoverPopover,
   DumbbellPointViewModel,
   DumbbellRowViewModel,
   DumbbellSegmentViewModel,
@@ -562,6 +563,7 @@ export class ForecastCalculator {
           endLabelAnchor: 'start',
           showArrowHead: false,
           intermediateDots: [],
+          allPoints: [],
           segments: [],
           allPointsSummary: `${entry.title}: No data for this benchmark`,
           cy,
@@ -596,6 +598,7 @@ export class ForecastCalculator {
           endLabelAnchor: 'start',
           showArrowHead: false,
           intermediateDots: [],
+          allPoints: [{x, score: entry.score, label: entry.title, date: entry.date}],
           segments: [],
           allPointsSummary: `${entry.title} (${entry.date}): ${entry.score.toFixed(1)}%`,
           cy,
@@ -606,14 +609,15 @@ export class ForecastCalculator {
       const pts = lineage.points;
       const first = pts[0];
       const last = pts[pts.length - 1];
-      const x1 = sx(first.score);
-      const x2 = sx(last.score);
-      const intermediateDots: DumbbellPointViewModel[] = pts.slice(1, -1).map(p => ({
+      const allPoints: DumbbellPointViewModel[] = pts.map(p => ({
         x: sx(p.score),
         score: p.score,
         label: p.label,
         date: p.date,
       }));
+      const x1 = allPoints[0].x;
+      const x2 = allPoints[allPoints.length - 1].x;
+      const intermediateDots: DumbbellPointViewModel[] = allPoints.slice(1, -1);
       const allXs = [x1, x2, ...intermediateDots.map(d => d.x)];
       const minX = Math.min(...allXs);
       const maxX = Math.max(...allXs);
@@ -730,10 +734,152 @@ export class ForecastCalculator {
         endLabelAnchor: isForward ? 'start' : 'end',
         showArrowHead: Math.abs(x2 - x1) >= 12,
         intermediateDots,
+        allPoints,
         segments,
         allPointsSummary,
         cy,
       };
     });
+  }
+
+  static evaluateDumbbellHover(
+    rows: ReadonlyArray<DumbbellRowViewModel>,
+    svgX: number,
+    svgY: number
+  ): DumbbellHoverPopover | null {
+    const { left, right, top, rowHeight } = DUMBBELL_CHART_BOX;
+    const rowIndex = Math.floor((svgY - top) / rowHeight);
+    if (rowIndex < 0 || rowIndex >= rows.length) {
+      return null;
+    }
+
+    const row = rows[rowIndex];
+    if (row.kind === 'no-data' || svgX < left - 32) {
+      return null;
+    }
+
+    const rowTop = top + rowIndex * rowHeight + 2;
+    const rowBottom = rowTop + rowHeight - 6;
+    const trackMid = (left + right) / 2;
+
+    if (row.kind === 'single') {
+      return {
+        rowId: row.id,
+        rowIndex,
+        kind: 'milestone',
+        x: row.x2,
+        y: row.cy,
+        anchorX: row.x2,
+        rowTop,
+        rowBottom,
+        leftPx: 0,
+        topPx: 0,
+        alignRight: row.x2 > trackMid + 40,
+        title: row.title,
+        dateLabel: row.oldDate,
+        primaryValue: `${row.newScore.toFixed(1)}%`,
+        primaryTone: 'local',
+        deltaFormatted: 'Single',
+        deltaTone: 'muted',
+        subtitle: 'Verified release',
+      };
+    }
+
+    // 1. Check if pointer is hovering directly over a segment gain pill
+    for (const seg of row.segments) {
+      const inVertBand = seg.above
+        ? svgY >= row.cy - 30 && svgY <= row.cy - 7
+        : svgY >= row.cy + 7 && svgY <= row.cy + 30;
+      const inHorizBand = Math.abs(svgX - seg.labelX) <= seg.pillWidth / 2 + 5;
+      if (inVertBand && inHorizBand) {
+        const shortDate = (d: string) => d.replace(/\b20(\d{2})\b/, "'$1");
+        const dateSpan =
+          seg.fromDate && seg.toDate
+            ? `${shortDate(seg.fromDate)} → ${shortDate(seg.toDate)}`
+            : row.dateSpan;
+        const fromParts = seg.fromLabel.split(' ');
+        const toParts = seg.toLabel.split(' ');
+        const compactTo =
+          fromParts.length > 1 && toParts.length > 1 && fromParts[0] === toParts[0]
+            ? toParts.slice(1).join(' ')
+            : seg.toLabel;
+        return {
+          rowId: row.id,
+          rowIndex,
+          kind: 'segment',
+          x: seg.x2,
+          y: row.cy,
+          anchorX: seg.labelX,
+          rowTop,
+          rowBottom,
+          leftPx: 0,
+          topPx: 0,
+          alignRight: seg.labelX > trackMid + 40,
+          title: `${seg.fromLabel} → ${compactTo}`,
+          dateLabel: dateSpan,
+          primaryValue: seg.gainFull,
+          primaryTone: seg.isPositive ? 'win' : 'neg',
+          deltaFormatted: `${seg.fromScore.toFixed(1)}% → ${seg.toScore.toFixed(1)}%`,
+          deltaTone: 'muted',
+          subtitle:
+            row.segments.length > 1
+              ? `Segment gain · ${row.gainFormatted} overall`
+              : 'Total verified improvement',
+        };
+      }
+    }
+
+    // 2. Otherwise snap cleanly to the nearest milestone dot along that lineage
+    const pts = row.allPoints;
+    if (pts.length === 0) {
+      return null;
+    }
+
+    let bestIdx = 0;
+    let bestDist = Math.abs(svgX - pts[0].x);
+    for (let i = 1; i < pts.length; i++) {
+      const dist = Math.abs(svgX - pts[i].x);
+      if (dist <= bestDist) {
+        bestIdx = i;
+        bestDist = dist;
+      }
+    }
+
+    const pt = pts[bestIdx];
+    let deltaFormatted = 'Baseline';
+    let deltaTone: 'win' | 'neg' | 'muted' = 'muted';
+    let subtitle = `Start of lineage · ${row.gainFormatted} overall`;
+
+    if (bestIdx > 0) {
+      const prev = pts[bestIdx - 1];
+      const stepGain = pt.score - prev.score;
+      const positive = stepGain >= 0;
+      deltaFormatted = positive
+        ? `+${stepGain.toFixed(1)} pts`
+        : `−${Math.abs(stepGain).toFixed(1)} pts`;
+      deltaTone = positive ? 'win' : 'neg';
+      subtitle = `From ${prev.label} (${prev.score.toFixed(1)}%)`;
+    }
+
+    return {
+      rowId: row.id,
+      rowIndex,
+      kind: 'milestone',
+      x: pt.x,
+      y: row.cy,
+      anchorX: pt.x,
+      rowTop,
+      rowBottom,
+      leftPx: 0,
+      topPx: 0,
+      alignRight: pt.x > trackMid + 40,
+      title: pt.label,
+      dateLabel: pt.date,
+      primaryValue: `${pt.score.toFixed(1)}%`,
+      primaryTone: 'local',
+      deltaFormatted,
+      deltaTone,
+      subtitle,
+    };
   }
 }

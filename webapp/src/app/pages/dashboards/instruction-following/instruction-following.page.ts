@@ -8,6 +8,7 @@ import {BasePage} from '../../base-page';
 import {
   BenchmarkKey,
   BenchmarkModel,
+  DumbbellHoverPopover,
   DumbbellRowViewModel,
   ForecastHoverPopover,
   ForecastPace,
@@ -108,6 +109,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   addSearchQuery = '';
   copiedLink = false;
   hoveredDumbbellId: string | null = null;
+  hoveredDumbbellPopover: DumbbellHoverPopover | null = null;
   hoveredForecastPopover: ForecastHoverPopover | null = null;
 
   readonly benchmarks = UNIFIED_BENCHMARKS;
@@ -560,6 +562,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     }
     this.state.projectionBenchmark = bench;
     this.hoveredDumbbellId = null;
+    this.hoveredDumbbellPopover = null;
     this.hoveredForecastPopover = null;
     const targets = this.availableProjectionTargets;
     const preferred =
@@ -698,6 +701,48 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     if (this.hoveredForecastPopover?.cardId === cardId) {
       this.hoveredForecastPopover = null;
     }
+  }
+
+  onDumbbellMouseMove(
+    event: MouseEvent,
+    svgEl: Element,
+    cardEl: Element
+  ): void {
+    const svgRect = svgEl.getBoundingClientRect();
+    const cardRect = cardEl.getBoundingClientRect();
+    if (svgRect.width <= 0 || svgRect.height <= 0) {
+      return;
+    }
+    const svgX = ((event.clientX - svgRect.left) / svgRect.width) * this.dumbbellBox.width;
+    const svgY = ((event.clientY - svgRect.top) / svgRect.height) * this.dumbbellHeight;
+
+    const rowIndex = Math.floor((svgY - this.dumbbellBox.top) / this.dumbbellBox.rowHeight);
+    this.hoveredDumbbellId =
+      rowIndex >= 0 && rowIndex < this.dumbbellRows.length
+        ? this.dumbbellRows[rowIndex].id
+        : null;
+
+    const pop = ForecastCalculator.evaluateDumbbellHover(this.dumbbellRows, svgX, svgY);
+    if (!pop) {
+      this.hoveredDumbbellPopover = null;
+      return;
+    }
+
+    const leftPx =
+      svgRect.left - cardRect.left + (pop.anchorX / this.dumbbellBox.width) * svgRect.width;
+    const topPx =
+      svgRect.top - cardRect.top + (pop.y / this.dumbbellHeight) * svgRect.height;
+
+    this.hoveredDumbbellPopover = {
+      ...pop,
+      leftPx,
+      topPx,
+    };
+  }
+
+  onDumbbellMouseLeave(): void {
+    this.hoveredDumbbellId = null;
+    this.hoveredDumbbellPopover = null;
   }
 
   // ── Recomputation helpers ───────────────────────────────────────────────────

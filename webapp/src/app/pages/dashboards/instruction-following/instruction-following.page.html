@@ -301,12 +301,15 @@
               </div>
             </div>
 
-            <div class="if-card rounded-xl px-4 pt-3 pb-2.5 mb-6">
+            <div #dumbbellCard class="if-card relative rounded-xl px-4 pt-3 pb-2.5 mb-6">
               <div class="overflow-x-auto">
-                <svg [attr.viewBox]="'0 0 ' + dumbbellBox.width + ' ' + dumbbellHeight"
-                     class="w-full max-w-[1120px] min-w-[740px] block"
+                <svg #dumbbellSvg
+                     [attr.viewBox]="'0 0 ' + dumbbellBox.width + ' ' + dumbbellHeight"
+                     class="w-full max-w-[1120px] min-w-[740px] block cursor-crosshair"
                      role="img"
-                     [attr.aria-label]="'Measured improvements over time on ' + projectionBenchmarkLabel">
+                     [attr.aria-label]="'Measured improvements over time on ' + projectionBenchmarkLabel"
+                     (mousemove)="onDumbbellMouseMove($event, dumbbellSvg, dumbbellCard)"
+                     (mouseleave)="onDumbbellMouseLeave()">
                   <defs>
                     <marker id="if-arr-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                       <path d="M 1 2 L 8 5 L 1 8 z" class="s-local" />
@@ -324,7 +327,7 @@
                   }
 
                   @for (row of dumbbellRows; track row.id; let i = $index) {
-                    <g (mouseenter)="hoveredDumbbellId = row.id" (mouseleave)="hoveredDumbbellId = null">
+                    <g>
                       @if (hoveredDumbbellId === row.id) {
                         <rect x="0" [attr.y]="dumbbellBox.top + i * dumbbellBox.rowHeight" [attr.width]="dumbbellBox.width"
                               [attr.height]="dumbbellBox.rowHeight - 2" rx="8" class="s-track" opacity="0.55" />
@@ -369,9 +372,7 @@
                         <text [attr.x]="row.midX" [attr.y]="row.cy + 3.5" text-anchor="middle"
                               font-size="10.5" font-weight="500" class="s-ink-3">No data for this benchmark</text>
                       } @else if (row.kind === 'single') {
-                        <circle [attr.cx]="row.x2" [attr.cy]="row.cy" r="5" stroke-width="1.8" class="s-dot-now">
-                          <title>{{ row.newLabel }} ({{ row.newDate }}): {{ row.newScore | number:'1.1-1' }}%</title>
-                        </circle>
+                        <circle [attr.cx]="row.x2" [attr.cy]="row.cy" r="5" stroke-width="1.8" class="s-dot-now" />
                         <text [attr.x]="row.endLabelX" [attr.y]="row.cy + 4"
                               text-anchor="start"
                               font-size="11.5" font-weight="700" class="s-local s-halo tabular-nums">{{ row.newScore | number:'1.1-1' }}%</text>
@@ -390,7 +391,6 @@
                         <!-- Per-Segment Gain Pills -->
                         @for (seg of row.segments; track seg.key) {
                           <g>
-                            <title>{{ seg.tooltip }}</title>
                             <rect [attr.x]="seg.labelX - seg.pillWidth / 2"
                                   [attr.y]="seg.above ? row.cy - 27 : row.cy + 10"
                                   [attr.width]="seg.pillWidth"
@@ -409,31 +409,60 @@
 
                         <!-- Intermediate Generation Milestones -->
                         @for (dot of row.intermediateDots; track dot.label) {
-                          <circle [attr.cx]="dot.x" [attr.cy]="row.cy" r="3.6" stroke-width="2" class="s-dot-mid">
-                            <title>{{ dot.label }} ({{ dot.date }}): {{ dot.score | number:'1.1-1' }}%</title>
-                          </circle>
+                          <circle [attr.cx]="dot.x" [attr.cy]="row.cy" r="3.6" stroke-width="2" class="s-dot-mid" />
                         }
 
                         <!-- Earliest Dot & Score -->
-                        <circle [attr.cx]="row.x1" [attr.cy]="row.cy" r="4.5" stroke-width="2.2" class="s-dot-old">
-                          <title>{{ row.oldLabel }} ({{ row.oldDate }}): {{ row.oldScore | number:'1.1-1' }}%</title>
-                        </circle>
+                        <circle [attr.cx]="row.x1" [attr.cy]="row.cy" r="4.5" stroke-width="2.2" class="s-dot-old" />
                         <text [attr.x]="row.startLabelX" [attr.y]="row.cy + 4"
                               [attr.text-anchor]="row.startLabelAnchor"
                               font-size="11" font-weight="600" class="s-ink-2 s-halo tabular-nums">{{ row.oldScore | number:'1.1-1' }}%</text>
 
                         <!-- Latest Dot & Score -->
-                        <circle [attr.cx]="row.x2" [attr.cy]="row.cy" r="5" stroke-width="1.8" class="s-dot-now">
-                          <title>{{ row.newLabel }} ({{ row.newDate }}): {{ row.newScore | number:'1.1-1' }}%</title>
-                        </circle>
+                        <circle [attr.cx]="row.x2" [attr.cy]="row.cy" r="5" stroke-width="1.8" class="s-dot-now" />
                         <text [attr.x]="row.endLabelX" [attr.y]="row.cy + 4"
                               [attr.text-anchor]="row.endLabelAnchor"
                               font-size="11.5" font-weight="700" class="s-local s-halo tabular-nums">{{ row.newScore | number:'1.1-1' }}%</text>
                       }
                     </g>
                   }
+
+                  @if (hoveredDumbbellPopover; as pop) {
+                    <line [attr.x1]="pop.x" [attr.y1]="pop.rowTop"
+                          [attr.x2]="pop.x" [attr.y2]="pop.rowBottom"
+                          class="s-axis" stroke-width="1" stroke-dasharray="2.5 2.5" />
+                    <circle [attr.cx]="pop.x" [attr.cy]="pop.y" r="8.5" class="s-local" opacity="0.18" />
+                    <circle [attr.cx]="pop.x" [attr.cy]="pop.y" r="4.5" stroke-width="2" class="s-dot-now" />
+                  }
                 </svg>
               </div>
+
+              @if (hoveredDumbbellPopover; as pop) {
+                <div class="if-popover absolute z-20 pointer-events-none rounded-lg px-2.5 py-2 min-w-[204px] max-w-[260px] w-max text-[11px]"
+                     [style.left.px]="pop.leftPx"
+                     [style.top.px]="pop.topPx"
+                     [style.transform]="pop.alignRight ? 'translate(calc(-100% - 14px), -50%)' : 'translate(14px, -50%)'">
+                  <div class="flex items-center justify-between gap-2 mb-0.5">
+                    <span class="font-semibold if-ink truncate">{{ pop.title }}</span>
+                    <span class="font-mono text-[9.5px] if-ink-3 shrink-0">{{ pop.dateLabel }}</span>
+                  </div>
+                  <div class="flex items-baseline justify-between gap-2">
+                    <span class="text-[14px] font-bold tabular-nums"
+                          [class.if-local]="pop.primaryTone === 'local'"
+                          [class.if-win]="pop.primaryTone === 'win'"
+                          [class.if-neg]="pop.primaryTone === 'neg'">
+                      {{ pop.primaryValue }}
+                    </span>
+                    <span class="font-mono text-[10px] font-medium tabular-nums"
+                          [class.if-win]="pop.deltaTone === 'win'"
+                          [class.if-neg]="pop.deltaTone === 'neg'"
+                          [class.if-ink-3]="pop.deltaTone === 'muted'">
+                      {{ pop.deltaFormatted }}
+                    </span>
+                  </div>
+                  <div class="text-[9.5px] if-ink-3 mt-0.5 truncate">{{ pop.subtitle }}</div>
+                </div>
+              }
             </div>
           }
 
