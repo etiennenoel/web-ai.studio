@@ -252,6 +252,11 @@ export interface ModelForecastCardViewModel {
   endScore: number;
   endScoreConservative: number;
   endScoreModerate: number;
+  learnedSlope: number;
+  slopeSE: number;
+  fitR2: number | null;
+  nextYearGain: number;
+  pointsUsed: number;
   histPath: string;
   activeForecastPath: string;
   altForecastPath: string;

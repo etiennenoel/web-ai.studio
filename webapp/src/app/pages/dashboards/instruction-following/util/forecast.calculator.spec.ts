@@ -14,13 +14,29 @@ describe('ForecastCalculator', () => {
     ],
   };
 
+  const gemma4_12b_4gen: LineageDefinition = {
+    id: 'gemma-4-12b',
+    title: 'Gemma 4 12B',
+    subtitle: '12B Dense · Gemma 1.1 7B → 2 9B → 3 12B → 4 12B',
+    shortMeta: 'from Gemma 1.1 7B',
+    dumbbellSub: '1.1 7B → 2 9B → 3 12B → 4 12B',
+    points: [
+      {year: 2024.27, score: 21.3, label: 'Gemma 1.1 7B', date: 'Apr 2024'},
+      {year: 2024.48, score: 27.0, label: 'Gemma 2 9B', date: 'Jun 2024'},
+      {year: 2025.2, score: 36.7, label: 'Gemma 3 12B', date: 'Mar 2025'},
+      {year: 2026.42, score: 74.0, label: 'Gemma 4 12B', date: 'Jun 2026'},
+    ],
+  };
+
   const gemma4_e4b: LineageDefinition = {
     id: 'gemma-4-e4b',
     title: 'Gemma 4 E4B',
-    subtitle: '8B (4.5B eff) · Lineage from Gemma 3 4B',
-    shortMeta: 'from Gemma 3 4B',
-    dumbbellSub: 'Gemma 3 4B → Gemma 4 E4B',
+    subtitle: '8B (4.5B eff) · Gemma 1.1 2B → 2 2B → 3 4B → 4 E4B',
+    shortMeta: 'from Gemma 1.1 2B',
+    dumbbellSub: '1.1 2B → 2 2B → 3 4B → 4 E4B',
     points: [
+      {year: 2024.27, score: 20.0, label: 'Gemma 1.1 2B', date: 'Apr 2024'},
+      {year: 2024.55, score: 24.3, label: 'Gemma 2 2B', date: 'Jul 2024'},
       {year: 2025.2, score: 28.3, label: 'Gemma 3 4B', date: 'Mar 2025'},
       {year: 2026.25, score: 44.2, label: 'Gemma 4 E4B', date: 'Apr 2026'},
     ],
@@ -59,18 +75,31 @@ describe('ForecastCalculator', () => {
     expect(roundTrip).toBeCloseTo(score, 3);
   });
 
-  it('projects Gemma 4 31B under empirically calibrated post-RLVR scenarios', () => {
-    const cons = ForecastCalculator.buildForecastCard(gemma4_31b, cloudFrontierTarget, 'conservative');
-    expect(cons.verdictHit).toBeTrue();
-    expect(cons.verdictText).toContain('H1 2028');
-    expect(cons.crossoverDot).not.toBeNull();
-    expect(cons.endScoreConservative).toBeCloseTo(85.0, 0);
-    expect(cons.endScoreModerate).toBeCloseTo(88.8, 0);
-    expect(cons.endScoreModerate).toBeGreaterThan(cons.endScoreConservative);
+  it('learns distinct annual slopes from each lineage curve via Empirical-Bayes damped logit', () => {
+    const mid = ForecastCalculator.buildForecastCard(gemma4_12b_4gen, cloudFrontierTarget, 'conservative');
+    const compact = ForecastCalculator.buildForecastCard(gemma4_e4b, cloudFrontierTarget, 'conservative');
 
-    const mod = ForecastCalculator.buildForecastCard(gemma4_31b, cloudFrontierTarget, 'moderate');
-    expect(mod.verdictHit).toBeTrue();
-    expect(mod.verdictText).toContain('H1 2027');
+    // Faster 4-gen 12B curve learns a steeper posterior slope than 4-gen compact E4B
+    expect(mid.learnedSlope).toBeGreaterThan(compact.learnedSlope + 0.3);
+    expect(mid.fitR2).not.toBeNull();
+    expect(mid.fitR2!).toBeGreaterThan(0.95);
+    expect(compact.fitR2!).toBeGreaterThan(0.95);
+    expect(mid.pointsUsed).toBe(4);
+    expect(mid.nextYearGain).toBeGreaterThan(6);
+
+    // Gemma 4 12B crosses Qwen3.8 Max (82.8%) in 2027 and reaches ~90-92% by 2029
+    expect(mid.verdictHit).toBeTrue();
+    expect(mid.verdictText).toContain('2027');
+    expect(mid.crossoverDot).not.toBeNull();
+    expect(mid.endScoreConservative).toBeCloseTo(90.0, 0);
+    expect(mid.endScoreModerate).toBeCloseTo(92.4, 0);
+    expect(mid.endScoreModerate).toBeGreaterThan(mid.endScoreConservative);
+
+    // Short N=2 spike shrinks toward prior and carries wider SE than 4-point 2-yr series
+    const short2pt = ForecastCalculator.buildForecastCard(gemma4_31b, cloudFrontierTarget, 'conservative');
+    expect(short2pt.fitR2).toBeNull();
+    expect(short2pt.slopeSE).toBeGreaterThan(mid.slopeSE);
+    expect(short2pt.learnedSlope).toBeLessThan(1.5);
   });
 
   it('reports already matched when current score exceeds target', () => {
@@ -85,7 +114,7 @@ describe('ForecastCalculator', () => {
     expect(card.verdictHit).toBeFalse();
     expect(card.verdictText).toContain('below by 2029');
     expect(card.crossoverDot).toBeNull();
-    expect(card.endScore).toBeCloseTo(65.1, 0);
+    expect(card.endScore).toBeCloseTo(65.6, 0);
   });
 
   it('builds multi-step progress rows with gain above arrow, single releases, and explicit no-data rows', () => {

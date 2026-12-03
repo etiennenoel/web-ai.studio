@@ -483,7 +483,10 @@
               </div>
             }
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 gap-3"
+                 [style.max-width.px]="forecastCardSlots.length === 1 ? 680 : null"
+                 [class.lg:grid-cols-2]="forecastCardSlots.length >= 2"
+                 [class.2xl:grid-cols-3]="forecastCardSlots.length >= 3">
               @for (slot of forecastCardSlots; track slot.id) {
                 <div class="if-card rounded-xl px-4 pt-3 pb-2.5 flex flex-col">
                   <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -493,11 +496,19 @@
                       }
                       <span class="text-[13.5px] font-semibold tracking-tight if-ink truncate">{{ slot.title }}</span>
                     </div>
-                    <button type="button"
-                            class="if-icon-btn w-5 h-5 rounded text-[12px] font-medium inline-flex items-center justify-center leading-none shrink-0"
-                            (click)="removeModel(slot.id)"
-                            [attr.aria-label]="'Remove ' + slot.title"
-                            title="Remove model">×</button>
+                    <div class="flex items-center gap-2 shrink-0">
+                      @if (slot.card; as card) {
+                        <span class="font-mono text-[10.5px] if-ink-3 tabular-nums"
+                              [title]="'Empirical-Bayes damped logit fit (' + card.pointsUsed + ' pts, slope ' + (card.learnedSlope | number:'1.2-2') + '/yr)'">
+                          ~+{{ card.nextYearGain | number:'1.1-1' }} pts/yr@if (card.fitR2 !== null) { · R² {{ card.fitR2 | number:'1.2-2' }}}
+                        </span>
+                      }
+                      <button type="button"
+                              class="if-icon-btn w-5 h-5 rounded text-[12px] font-medium inline-flex items-center justify-center leading-none shrink-0"
+                              (click)="removeModel(slot.id)"
+                              [attr.aria-label]="'Remove ' + slot.title"
+                              title="Remove model">×</button>
+                    </div>
                   </div>
 
                   @if (slot.card; as card) {
@@ -569,8 +580,10 @@
 
                         @if (card.crossoverDot; as cross) {
                           <circle [attr.cx]="cross.x" [attr.cy]="cross.y" r="5.2" stroke-width="2" class="s-dot-cross" />
-                          <rect [attr.x]="cross.x > forecastBox.right - 28 ? forecastBox.right - 56 : cross.x - 28" [attr.y]="cross.y - 24" width="56" height="16" rx="8" class="s-win" />
-                          <text [attr.x]="cross.x > forecastBox.right - 28 ? forecastBox.right - 28 : cross.x" [attr.y]="cross.y - 13" text-anchor="middle"
+                          <rect [attr.x]="cross.x > forecastBox.right - 28 ? forecastBox.right - 56 : cross.x - 28"
+                                [attr.y]="cross.y - 24 < 2 ? 2 : cross.y - 24" width="56" height="16" rx="8" class="s-win" />
+                          <text [attr.x]="cross.x > forecastBox.right - 28 ? forecastBox.right - 28 : cross.x"
+                                [attr.y]="(cross.y - 24 < 2 ? 2 : cross.y - 24) + 11" text-anchor="middle"
                                 font-size="9" font-weight="700" fill="#ffffff">{{ cross.badgeText }}</text>
                         }
 
@@ -632,7 +645,7 @@
             </div>
 
             <div class="if-subtle rounded-xl px-3.5 py-2 mt-3.5 text-[11px] leading-relaxed if-ink-2">
-              <strong class="if-ink font-semibold">Scenario methodology:</strong> Forward 2027–2029 trajectories anchor at each model's latest verified score and apply empirically calibrated post-RLVR bounded-logit rates (92% ceiling): <strong class="if-ink font-semibold">Conservative (0.35/yr)</strong> matches Cloud post-RLVR progress and <strong class="if-ink font-semibold">Moderate (0.65/yr)</strong> matches Local post-RLVR progress.
+              <strong class="if-ink font-semibold">Forecast methodology:</strong> Learns each lineage's annual improvement rate directly from its verified historical curve via an <strong class="if-ink font-semibold">Empirical-Bayes damped bounded-logit model</strong> (95% ceiling), shrinking short spans toward the cross-lineage prior so multi-generation curves govern their own pace. <strong class="if-ink font-semibold">Conservative</strong> applies stronger annual diminishing returns (φ = 0.72, −0.5σ); <strong class="if-ink font-semibold">Moderate</strong> follows the learned trend (φ = 0.92). Ancestors already plotted in a descendant's curve are folded into that lineage.
             </div>
           } @else {
             <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">

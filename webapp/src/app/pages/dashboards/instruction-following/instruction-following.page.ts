@@ -684,11 +684,13 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     const t =
       (clampedX - this.forecastBox.left) / (this.forecastBox.right - this.forecastBox.left);
     const year = FORECAST_MIN_YEAR + t * (FORECAST_MAX_YEAR - FORECAST_MIN_YEAR);
+    const bench = this.state.projectionBenchmark === 'ifbenchFast' ? 'ifbenchFast' : 'ifbench';
     this.hoveredForecastPopover = ForecastCalculator.evaluateHoverAtYear(
       card,
       year,
       this.state.pace,
-      target
+      target,
+      bench
     );
   }
 
@@ -780,10 +782,32 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       .map(m => activeLineageMap.get(m.id))
       .filter((l): l is LineageDefinition => Boolean(l && l.points.length >= 2));
 
+    // Transitive ancestor closure across the active benchmark's lineages so any earlier generation
+    // already represented inside a selected descendant's curve is folded into that lineage.
+    const ancestorsByTitle = new Map<string, string[]>();
+    for (const lin of activeLineageMap.values()) {
+      ancestorsByTitle.set(
+        lin.title,
+        lin.points.slice(0, -1).map(pt => pt.label)
+      );
+    }
     const coveredAncestorLabels = new Set<string>();
+    const queue: string[] = [];
     for (const lin of matchedLineages) {
       for (const pt of lin.points.slice(0, -1)) {
-        coveredAncestorLabels.add(pt.label);
+        if (!coveredAncestorLabels.has(pt.label)) {
+          coveredAncestorLabels.add(pt.label);
+          queue.push(pt.label);
+        }
+      }
+    }
+    while (queue.length > 0) {
+      const label = queue.shift()!;
+      for (const parent of ancestorsByTitle.get(label) ?? []) {
+        if (!coveredAncestorLabels.has(parent)) {
+          coveredAncestorLabels.add(parent);
+          queue.push(parent);
+        }
       }
     }
     const dedupedLineages = matchedLineages
@@ -837,17 +861,21 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       ...noDataEntries,
     ]);
 
-    // Section 2: Forecast cards (for IFBench Thinking & IFBench Fast) OR Verified Score bars (for IFEval & MultiChallenge)
+    // Section 2: Forecast cards (for IFBench Thinking & IFBench Fast) — one card per distinct lineage head
+    // (skipping superseded ancestors already plotted inside a selected descendant's historical curve)
     if ((bench === 'ifbench' || bench === 'ifbenchFast') && target) {
       const scoredSlots: ForecastCardSlot[] = [];
       const emptySlots: ForecastCardSlot[] = [];
       for (const model of selectedModels) {
+        if (coveredAncestorLabels.has(model.name)) {
+          continue;
+        }
         const lineage = this.resolveForecastLineageForModel(model.id, bench);
         if (lineage) {
           scoredSlots.push({
             id: model.id,
             title: model.name,
-            card: ForecastCalculator.buildForecastCard(lineage, target, this.state.pace),
+            card: ForecastCalculator.buildForecastCard(lineage, target, this.state.pace, bench),
           });
         } else {
           emptySlots.push({

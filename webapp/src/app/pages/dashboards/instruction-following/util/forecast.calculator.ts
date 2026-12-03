@@ -10,23 +10,40 @@ import {
   ServerTargetOption,
 } from '../interfaces/instruction-following.interface';
 
-export const FORECAST_CEILING_PCT = 92;
+export const FORECAST_CEILING_PCT = 95;
 export const FORECAST_MIN_YEAR = 2024.0;
 export const FORECAST_MAX_YEAR = 2029.0;
 
 /**
- * Empirically calibrated post-RLVR annual logit improvement rates (at 92% ceiling):
- * - Conservative (0.35/yr): calibrated to verified cloud post-RLVR pairs
- *   (Claude Opus 4.5 -> Fable 5.2: 0.28/yr; OpenAI o3 -> GPT-5.2: 0.41/yr).
- * - Moderate (0.65/yr): calibrated to verified local post-RLVR progress
- *   (Qwen3.5 27B -> Qwen3.8 27B: 0.66/yr).
- *
- * Using explicit empirical post-RLVR scenario rates avoids overstating an N=2
- * extrapolation as a statistical regression and avoids confounding the one-time
- * 2025->2026 Thinking Mode adoption step with recurring annual improvement.
+ * Empirical-Bayes damped bounded-logit forecasting parameters:
+ * - Each lineage's annual logit slope is learned via OLS on its own verified
+ *   (year, score) history in bounded-logit space (ceiling = 95%), then shrunk
+ *   toward the cross-lineage prior proportionally to time-span leverage S_xx:
+ *     beta_post = (S_xx * beta_ols + kappa * priorMu) / (S_xx + kappa)
+ * - Rich multi-year curves (e.g. 4-gen Gemma 1.1 -> 4 over 2.15 yrs, S_xx=2.83)
+ *   get ~76% weight on their own trajectory, whereas short N=2 spikes shrink
+ *   smoothly toward the empirical prior and carry wider posterior uncertainty SE.
+ * - Forward horizons use Holt-style exponential damping phi^t in logit space:
+ *   Conservative: rate = max(0.08, beta_post - 0.5 * SE), phi = 0.72 (diminishing returns)
+ *   Moderate:     rate = beta_post,                       phi = 0.92 (learned trend)
  */
-export const POST_RLVR_SLOPE_CONSERVATIVE = 0.35;
-export const POST_RLVR_SLOPE_MODERATE = 0.65;
+export const FORECAST_PRIOR_MU_THINKING = 0.55;
+export const FORECAST_PRIOR_MU_FAST = 0.38;
+export const FORECAST_PRIOR_KAPPA = 0.9;
+export const FORECAST_PRIOR_SIGMA = 0.22;
+export const FORECAST_PHI_CONSERVATIVE = 0.72;
+export const FORECAST_PHI_MODERATE = 0.92;
+
+export interface LearnedTrendFit {
+  olsSlope: number;
+  postSlope: number;
+  slopeSE: number;
+  fitR2: number | null;
+  sxx: number;
+  pointsUsed: number;
+  conservativeRate: number;
+  moderateRate: number;
+}
 
 export const FORECAST_CHART_BOX = {
   width: 480,
@@ -59,11 +76,128 @@ export class ForecastCalculator {
     return ceilingPct / (1 + Math.exp(-logitVal));
   }
 
-  static scenarioSlopes(): { conservative: number; moderate: number } {
+  static dampedHorizon(dt: number, phi: number): number {
+    if (dt <= 0) {
+      return 0;
+    }
+    if (phi >= 0.999) {
+      return dt;
+    }
+    return (1 - Math.pow(phi, dt)) / -Math.log(phi);
+  }
+
+  static solveDampedCrossoverYear(
+    lastYear: number,
+    lastLogit: number,
+    targetLogit: number,
+    rate: number,
+    phi: number,
+    maxYear = FORECAST_MAX_YEAR
+  ): number | null {
+    if (rate <= 1e-6) {
+      return null;
+    }
+    const requiredEffDt = (targetLogit - lastLogit) / rate;
+    if (requiredEffDt <= 0) {
+      return null;
+    }
+    const maxEffDt = this.dampedHorizon(maxYear - lastYear, phi);
+    if (requiredEffDt > maxEffDt) {
+      return null;
+    }
+    if (phi >= 0.999) {
+      return lastYear + requiredEffDt;
+    }
+    const inner = 1 - requiredEffDt * -Math.log(phi);
+    if (inner <= 1e-9) {
+      return null;
+    }
+    const dt = Math.log(inner) / Math.log(phi);
+    const crossYear = lastYear + dt;
+    return crossYear > lastYear && crossYear <= maxYear ? crossYear : null;
+  }
+
+  static fitLineageTrend(
+    lineage: LineageDefinition,
+    benchmark: 'ifbench' | 'ifbenchFast' = 'ifbench'
+  ): LearnedTrendFit {
+    const priorMu =
+      benchmark === 'ifbenchFast' ? FORECAST_PRIOR_MU_FAST : FORECAST_PRIOR_MU_THINKING;
+    const pts = lineage.points;
+    const n = pts.length;
+
+    if (n < 2) {
+      const se = FORECAST_PRIOR_SIGMA / Math.sqrt(FORECAST_PRIOR_KAPPA);
+      return {
+        olsSlope: priorMu,
+        postSlope: priorMu,
+        slopeSE: se,
+        fitR2: null,
+        sxx: 0,
+        pointsUsed: n,
+        conservativeRate: Math.max(0.08, priorMu - 0.5 * se),
+        moderateRate: priorMu,
+      };
+    }
+
+    const xs = pts.map(p => p.year);
+    const ys = pts.map(p => this.boundedLogit(p.score));
+    const mx = xs.reduce((a, b) => a + b, 0) / n;
+    const my = ys.reduce((a, b) => a + b, 0) / n;
+
+    let sxx = 0;
+    let sxy = 0;
+    for (let i = 0; i < n; i++) {
+      const dx = xs[i] - mx;
+      sxx += dx * dx;
+      sxy += dx * (ys[i] - my);
+    }
+
+    const olsSlope = sxx > 1e-9 ? sxy / sxx : priorMu;
+    const clampedOls = Math.max(0.05, Math.min(2.2, olsSlope));
+    const postSlope =
+      (sxx * clampedOls + FORECAST_PRIOR_KAPPA * priorMu) / (sxx + FORECAST_PRIOR_KAPPA);
+
+    let fitR2: number | null = null;
+    let sigma2Eff = FORECAST_PRIOR_SIGMA * FORECAST_PRIOR_SIGMA;
+
+    if (n >= 3 && sxx > 1e-9) {
+      const intercept = my - olsSlope * mx;
+      let sse = 0;
+      let sst = 0;
+      for (let i = 0; i < n; i++) {
+        const resid = ys[i] - (intercept + olsSlope * xs[i]);
+        sse += resid * resid;
+        const dy = ys[i] - my;
+        sst += dy * dy;
+      }
+      fitR2 = sst > 1e-9 ? Math.max(0, 1 - sse / sst) : 1;
+      const priorDof = 2;
+      sigma2Eff =
+        (priorDof * FORECAST_PRIOR_SIGMA * FORECAST_PRIOR_SIGMA + sse) / (priorDof + (n - 2));
+    }
+
+    const slopeSE = Math.sqrt(sigma2Eff / (sxx + FORECAST_PRIOR_KAPPA));
     return {
-      conservative: POST_RLVR_SLOPE_CONSERVATIVE,
-      moderate: POST_RLVR_SLOPE_MODERATE,
+      olsSlope,
+      postSlope,
+      slopeSE,
+      fitR2,
+      sxx,
+      pointsUsed: n,
+      conservativeRate: Math.max(0.08, postSlope - 0.5 * slopeSE),
+      moderateRate: postSlope,
     };
+  }
+
+  static projectScore(
+    lastScore: number,
+    dt: number,
+    rate: number,
+    phi: number
+  ): number {
+    const lastLogit = this.boundedLogit(lastScore);
+    return this.inverseBoundedLogit(lastLogit + rate * this.dampedHorizon(dt, phi));
   }
 
   static formatCrossoverQuarter(yearFloat: number): { full: string; short: string } {
@@ -82,11 +216,13 @@ export class ForecastCalculator {
   static buildForecastCard(
     lineage: LineageDefinition,
     target: ServerTargetOption,
-    pace: ForecastPace
+    pace: ForecastPace,
+    benchmark: 'ifbench' | 'ifbenchFast' = 'ifbench'
   ): ModelForecastCardViewModel {
-    const slopes = this.scenarioSlopes();
-    const activeSlope = pace === 'moderate' ? slopes.moderate : slopes.conservative;
-    const altSlope = pace === 'moderate' ? slopes.conservative : slopes.moderate;
+    const fit = this.fitLineageTrend(lineage, benchmark);
+    const activeRate = pace === 'moderate' ? fit.moderateRate : fit.conservativeRate;
+    const activePhi = pace === 'moderate' ? FORECAST_PHI_MODERATE : FORECAST_PHI_CONSERVATIVE;
+    const altRate = pace === 'moderate' ? fit.conservativeRate : fit.moderateRate;
 
     const first = lineage.points[0];
     const last = lineage.points[lineage.points.length - 1];
@@ -98,8 +234,14 @@ export class ForecastCalculator {
     for (let i = 0; i <= steps; i++) {
       const year = last.year + ((FORECAST_MAX_YEAR - last.year) * i) / steps;
       const dt = year - last.year;
-      consCurve.push({ year, score: this.inverseBoundedLogit(lastLogit + slopes.conservative * dt) });
-      modCurve.push({ year, score: this.inverseBoundedLogit(lastLogit + slopes.moderate * dt) });
+      consCurve.push({
+        year,
+        score: this.projectScore(last.score, dt, fit.conservativeRate, FORECAST_PHI_CONSERVATIVE),
+      });
+      modCurve.push({
+        year,
+        score: this.projectScore(last.score, dt, fit.moderateRate, FORECAST_PHI_MODERATE),
+      });
     }
 
     const activeCurve = pace === 'moderate' ? modCurve : consCurve;
@@ -108,6 +250,8 @@ export class ForecastCalculator {
     const endScoreConservative = consCurve[consCurve.length - 1].score;
     const endScoreModerate = modCurve[modCurve.length - 1].score;
     const endScore = activeCurve[activeCurve.length - 1].score;
+    const nextYearGain =
+      this.projectScore(last.score, 1.0, activeRate, activePhi) - last.score;
 
     const { left, right, top, bottom } = FORECAST_CHART_BOX;
     const sx = (yr: number) =>
@@ -129,10 +273,16 @@ export class ForecastCalculator {
     if (last.score >= target.score) {
       verdictHit = true;
       verdictText = 'Already matches target';
-    } else if (activeSlope > 1e-6 && target.score < FORECAST_CEILING_PCT) {
+    } else if (activeRate > 1e-6 && target.score < FORECAST_CEILING_PCT) {
       const targetLogit = this.boundedLogit(target.score);
-      const crossYear = last.year + (targetLogit - lastLogit) / activeSlope;
-      if (crossYear > last.year && crossYear <= FORECAST_MAX_YEAR) {
+      const crossYear = this.solveDampedCrossoverYear(
+        last.year,
+        lastLogit,
+        targetLogit,
+        activeRate,
+        activePhi
+      );
+      if (crossYear !== null) {
         verdictHit = true;
         const q = this.formatCrossoverQuarter(crossYear);
         verdictText = `Matches target · ${q.full}`;
@@ -204,8 +354,10 @@ export class ForecastCalculator {
     const targetY = sy(target.score);
     const crossoverNearEnd = crossoverDot !== null && crossoverDot.year > 2027.7;
     const endLabelAbove =
-      !crossoverNearEnd && (endScore >= target.score - 1 || target.score - endScore > 14);
-    const altSlopeLine = altSlope > 0 ? toPath(altCurve) : '';
+      !crossoverNearEnd &&
+      endDot.y >= 24 &&
+      (endScore >= target.score - 1 || target.score - endScore > 14);
+    const altSlopeLine = altRate > 0 ? toPath(altCurve) : '';
 
     const hasHistory = lineage.points.length >= 2;
     const nowLabelAbove =
@@ -224,6 +376,11 @@ export class ForecastCalculator {
       endScore,
       endScoreConservative,
       endScoreModerate,
+      learnedSlope: fit.postSlope,
+      slopeSE: fit.slopeSE,
+      fitR2: fit.fitR2,
+      nextYearGain,
+      pointsUsed: fit.pointsUsed,
       histPath: hasHistory ? toPath(lineage.points) : '',
       activeForecastPath: toPath(activeCurve),
       altForecastPath: altSlopeLine,
@@ -257,7 +414,8 @@ export class ForecastCalculator {
     card: ModelForecastCardViewModel,
     rawYear: number,
     pace: ForecastPace,
-    target: ServerTargetOption
+    target: ServerTargetOption,
+    benchmark: 'ifbench' | 'ifbenchFast' = 'ifbench'
   ): ForecastHoverPopover {
     const { left, right, top, bottom, width, height } = FORECAST_CHART_BOX;
     const sx = (yr: number) =>
@@ -267,6 +425,7 @@ export class ForecastCalculator {
     const year = Math.max(FORECAST_MIN_YEAR, Math.min(FORECAST_MAX_YEAR, rawYear));
     const pts = card.lineage.points;
     const last = pts[pts.length - 1];
+    const fit = this.fitLineageTrend(card.lineage, benchmark);
 
     const formatDelta = (score: number): { text: string; positive: boolean } => {
       const d = score - target.score;
@@ -333,9 +492,8 @@ export class ForecastCalculator {
     // Snap to target crossover dot when hovering near it
     if (card.crossoverDot && Math.abs(year - card.crossoverDot.year) <= 0.14) {
       const dt = card.crossoverDot.year - last.year;
-      const lastLogit = this.boundedLogit(last.score);
-      const cons = this.inverseBoundedLogit(lastLogit + POST_RLVR_SLOPE_CONSERVATIVE * dt);
-      const mod = this.inverseBoundedLogit(lastLogit + POST_RLVR_SLOPE_MODERATE * dt);
+      const cons = this.projectScore(last.score, dt, fit.conservativeRate, FORECAST_PHI_CONSERVATIVE);
+      const mod = this.projectScore(last.score, dt, fit.moderateRate, FORECAST_PHI_MODERATE);
       return buildPopover(
         'projected',
         card.crossoverDot.x,
@@ -347,17 +505,16 @@ export class ForecastCalculator {
       );
     }
 
-    // Smoothly scrub along the forward 2027-2029 bounded-logit curve
+    // Smoothly scrub along the learned forward bounded-logit curve
     const dt = year - last.year;
-    const lastLogit = this.boundedLogit(last.score);
-    const consScore = this.inverseBoundedLogit(lastLogit + POST_RLVR_SLOPE_CONSERVATIVE * dt);
-    const modScore = this.inverseBoundedLogit(lastLogit + POST_RLVR_SLOPE_MODERATE * dt);
+    const consScore = this.projectScore(last.score, dt, fit.conservativeRate, FORECAST_PHI_CONSERVATIVE);
+    const modScore = this.projectScore(last.score, dt, fit.moderateRate, FORECAST_PHI_MODERATE);
     const activeScore = pace === 'moderate' ? modScore : consScore;
     return buildPopover(
       'projected',
       sx(year),
       sy(activeScore),
-      pace === 'moderate' ? 'Moderate projection' : 'Conservative projection',
+      pace === 'moderate' ? 'Moderate trend' : 'Conservative damped',
       this.formatMonthYear(year),
       activeScore,
       `${consScore.toFixed(1)}% – ${modScore.toFixed(1)}% range`
