@@ -384,13 +384,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
   // ── Benchmark Matrix actions ────────────────────────────────────────────────
 
-  get hiddenBenchmarksSummary(): string {
-    return this.benchmarkToggles
-      .filter(t => !t.active)
-      .map(t => `${t.label} ${t.filledCount}/${t.totalCount}`)
-      .join(', ');
-  }
-
   toggleMatrixRow(key: MatrixRowKey): void {
     const activeSet = new Set(this.state.rows);
     if (activeSet.has(key)) {
