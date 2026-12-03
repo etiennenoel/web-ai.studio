@@ -818,18 +818,14 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       .map(m => activeLineageMap.get(m.id))
       .filter((l): l is LineageDefinition => Boolean(l && l.points.length >= 2));
 
-    const intermediateLabels = new Set<string>();
     const coveredAncestorLabels = new Set<string>();
     for (const lin of matchedLineages) {
       for (const pt of lin.points.slice(0, -1)) {
         coveredAncestorLabels.add(pt.label);
       }
-      for (const midPt of lin.points.slice(1, -1)) {
-        intermediateLabels.add(midPt.label);
-      }
     }
     const dedupedLineages = matchedLineages
-      .filter(lin => !intermediateLabels.has(lin.points[lin.points.length - 1].label))
+      .filter(lin => !coveredAncestorLabels.has(lin.points[lin.points.length - 1].label))
       .sort(
         (a, b) => b.points[b.points.length - 1].score - a.points[a.points.length - 1].score
       );
@@ -881,16 +877,26 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
     // Section 2: Forecast cards (for IFBench Thinking & IFBench Fast) OR Verified Score bars (for IFEval, MultiChallenge, Gemma IF)
     if ((bench === 'ifbench' || bench === 'ifbenchFast') && target) {
-      this.forecastCardSlots = selectedModels.map(model => {
+      const scoredSlots: ForecastCardSlot[] = [];
+      const emptySlots: ForecastCardSlot[] = [];
+      for (const model of selectedModels) {
         const lineage = this.resolveForecastLineageForModel(model.id, bench);
-        return {
-          id: model.id,
-          title: model.name,
-          card: lineage
-            ? ForecastCalculator.buildForecastCard(lineage, target, this.state.pace)
-            : null,
-        };
-      });
+        if (lineage) {
+          scoredSlots.push({
+            id: model.id,
+            title: model.name,
+            card: ForecastCalculator.buildForecastCard(lineage, target, this.state.pace),
+          });
+        } else {
+          emptySlots.push({
+            id: model.id,
+            title: model.name,
+            card: null,
+          });
+        }
+      }
+      scoredSlots.sort((a, b) => (b.card?.nowScore ?? 0) - (a.card?.nowScore ?? 0));
+      this.forecastCardSlots = [...scoredSlots, ...emptySlots];
       this.snapshotRows = [];
     } else {
       this.forecastCardSlots = [];

@@ -38,11 +38,13 @@ const MAX_SELECTED_MODELS = 64;
 export class InstructionFollowingUrlSerialiser {
   static buildDefaults(dataset: InstructionFollowingDataset): InstructionFollowingViewState {
     const defaultPreset =
-      dataset.presets.find(p => p.id === 'gemma-4') ?? dataset.presets[0];
-    const defaultCols = defaultPreset?.cols ?? dataset.models.slice(0, 5).map(m => m.id);
+      dataset.presets.find(p => p.id === 'gemma-mid-evolution') ??
+      dataset.presets.find(p => p.id === 'gemma-4') ??
+      dataset.presets[0];
+    const defaultCols = defaultPreset?.cols ?? dataset.models.slice(0, 4).map(m => m.id);
     const defaultRows: MatrixRowKey[] = defaultPreset?.rows?.length
       ? [...defaultPreset.rows]
-      : ['ifbench', 'ifeval'];
+      : ['ifbench', 'ifeval', 'gemmaModelCardIf'];
     const defaultProjectionTarget =
       dataset.serverTargets.ifbench.find(t => t.id === 'qwen3.8-max')?.id ??
       dataset.serverTargets.ifbench[0]?.id ??

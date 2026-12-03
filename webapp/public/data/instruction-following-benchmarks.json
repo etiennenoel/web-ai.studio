@@ -1,10 +1,26 @@
 {
   "metadata": {
     "updatedAt": "2026-12-02",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), and Scale Labs Text MultiChallenge."
   },
   "presets": [
+    {
+      "id": "gemma-mid-evolution",
+      "label": "Gemma 1.1 → 4 (Mid)",
+      "group": "family",
+      "cols": [
+        "gemma-1.1-7b",
+        "gemma-2-9b",
+        "gemma-3-12b",
+        "gemma-4-12b"
+      ],
+      "rows": [
+        "ifbench",
+        "ifeval",
+        "gemmaModelCardIf"
+      ]
+    },
     {
       "id": "gemma-4",
       "label": "Gemma 4",
@@ -1946,10 +1962,16 @@
       {
         "id": "gemma-4-12b",
         "title": "Gemma 4 12B",
-        "subtitle": "12B Dense · Gemma 2 9B → Gemma 3 12B → Gemma 4 12B",
-        "shortMeta": "from Gemma 2 9B",
-        "dumbbellSub": "Gemma 2 9B → 3 12B → 4 12B",
+        "subtitle": "12B Dense · Gemma 1.1 7B → 2 9B → 3 12B → 4 12B",
+        "shortMeta": "from Gemma 1.1 7B",
+        "dumbbellSub": "1.1 7B → 2 9B → 3 12B → 4 12B",
         "points": [
+          {
+            "year": 2024.27,
+            "score": 50.4,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          },
           {
             "year": 2024.48,
             "score": 88.4,
@@ -1973,10 +1995,16 @@
       {
         "id": "gemma-4-e4b",
         "title": "Gemma 4 E4B",
-        "subtitle": "8B (4.5B eff) · Gemma 2 2B → Gemma 3 4B → Gemma 4 E4B",
-        "shortMeta": "from Gemma 2 2B",
-        "dumbbellSub": "Gemma 2 2B → 3 4B → 4 E4B",
+        "subtitle": "8B (4.5B eff) · Gemma 1.1 2B → 2 2B → 3 4B → 4 E4B",
+        "shortMeta": "from Gemma 1.1 2B",
+        "dumbbellSub": "1.1 2B → 2 2B → 3 4B → 4 E4B",
         "points": [
+          {
+            "year": 2024.27,
+            "score": 30.7,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          },
           {
             "year": 2024.55,
             "score": 80.4,
@@ -2000,10 +2028,16 @@
       {
         "id": "gemma-4-e2b",
         "title": "Gemma 4 E2B",
-        "subtitle": "5.1B (2.3B eff) · Gemma 2 2B → Gemma 3 1B → Gemma 4 E2B",
-        "shortMeta": "from Gemma 2 2B",
-        "dumbbellSub": "Gemma 2 2B → 3 1B → 4 E2B",
+        "subtitle": "5.1B (2.3B eff) · Gemma 1.1 2B → 2 2B → 3 1B → 4 E2B",
+        "shortMeta": "from Gemma 1.1 2B",
+        "dumbbellSub": "1.1 2B → 2 2B → 3 1B → 4 E2B",
         "points": [
+          {
+            "year": 2024.27,
+            "score": 30.7,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          },
           {
             "year": 2024.55,
             "score": 80.4,
@@ -2027,10 +2061,16 @@
       {
         "id": "gemma-3-12b",
         "title": "Gemma 3 12B",
-        "subtitle": "12B Dense · Gemma 2 9B → Gemma 3 12B",
-        "shortMeta": "from Gemma 2 9B",
-        "dumbbellSub": "Gemma 2 9B → Gemma 3 12B",
+        "subtitle": "12B Dense · Gemma 1.1 7B → 2 9B → 3 12B",
+        "shortMeta": "from Gemma 1.1 7B",
+        "dumbbellSub": "1.1 7B → 2 9B → 3 12B",
         "points": [
+          {
+            "year": 2024.27,
+            "score": 50.4,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          },
           {
             "year": 2024.48,
             "score": 88.4,
@@ -2189,6 +2229,27 @@
             "score": 30.7,
             "label": "Gemma 1.1 2B",
             "date": "Apr 2024"
+          }
+        ]
+      },
+      {
+        "id": "gemma-2-9b",
+        "title": "Gemma 2 9B",
+        "subtitle": "9B Dense · Gemma 1.1 7B → Gemma 2 9B",
+        "shortMeta": "from Gemma 1.1 7B",
+        "dumbbellSub": "Gemma 1.1 7B → Gemma 2 9B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 50.4,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.48,
+            "score": 88.4,
+            "label": "Gemma 2 9B",
+            "date": "Jun 2024"
           }
         ]
       }
