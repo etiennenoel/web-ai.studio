@@ -188,9 +188,6 @@
                         <div class="flex items-start justify-between gap-2">
                           <div class="flex flex-wrap items-center gap-1.5">
                             <span class="text-[12.5px] font-semibold if-ink leading-snug">{{ row.meta.title }}</span>
-                            @if (row.meta.familyOnly; as fam) {
-                              <span class="if-pill-gap text-[9px] font-medium px-1.5 py-px rounded whitespace-nowrap">{{ fam.badge }}</span>
-                            }
                           </div>
                           <button type="button"
                                   class="if-row-hide if-icon-btn w-4 h-4 rounded text-[11px] font-medium inline-flex items-center justify-center leading-none shrink-0"
@@ -269,7 +266,7 @@
               Hidden benchmarks (<span class="font-mono text-[11px]">{{ hiddenBenchmarksSummary }}</span>) stay one click away above.
             }
             <strong class="if-ink">Harness transparency:</strong>
-            IFBench (Artificial Analysis + arXiv:2607.02770) and MultiChallenge (Scale Labs SEAL Text) are strictly single-harness comparisons; IFEval sub-metrics vary by lab; <strong class="if-ink">Gemma IF (Model Card)</strong> is compared within the Gemma family only. Blank cells (<span class="font-mono">—</span>) mean no verified score is published yet.
+            IFBench (Artificial Analysis + arXiv:2607.02770) and MultiChallenge (Scale Labs SEAL Text) are strictly single-harness comparisons; IFEval sub-metrics vary by lab. Blank cells (<span class="font-mono">—</span>) mean no verified score is published yet.
           </div>
         </section>
 

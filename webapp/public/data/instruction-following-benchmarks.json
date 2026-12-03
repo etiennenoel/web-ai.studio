@@ -1,7 +1,7 @@
 {
   "metadata": {
     "updatedAt": "2026-12-02",
-    "version": "1.7.0",
+    "version": "1.8.0",
     "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), and Scale Labs Text MultiChallenge."
   },
   "presets": [
@@ -17,8 +17,7 @@
       ],
       "rows": [
         "ifbench",
-        "ifeval",
-        "gemmaModelCardIf"
+        "ifeval"
       ]
     },
     {
@@ -173,8 +172,7 @@
         "ifeval": 98.9,
         "ifbench": 75.6,
         "ifbenchFast": 53.5,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
@@ -195,8 +193,7 @@
         "ifeval": 98.5,
         "ifbench": 72.4,
         "ifbenchFast": 45.4,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
@@ -217,8 +214,7 @@
         "ifeval": 97.2,
         "ifbench": 74.0,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
@@ -239,8 +235,7 @@
         "ifeval": 96.7,
         "ifbench": 44.2,
         "ifbenchFast": null,
-        "multichallenge": 43.2,
-        "gemmaModelCardIf": null
+        "multichallenge": 43.2
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
@@ -262,8 +257,7 @@
         "ifeval": 94.6,
         "ifbench": 38.0,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
@@ -284,8 +278,7 @@
         "ifeval": 90.4,
         "ifbench": 31.8,
         "ifbenchFast": 31.8,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "arXiv:2503.19786",
@@ -306,8 +299,7 @@
         "ifeval": 88.9,
         "ifbench": 36.7,
         "ifbenchFast": 36.7,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "arXiv:2503.19786",
@@ -328,8 +320,7 @@
         "ifeval": 90.2,
         "ifbench": 28.3,
         "ifbenchFast": 28.3,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "arXiv:2503.19786",
@@ -350,8 +341,7 @@
         "ifeval": 80.2,
         "ifbench": 19.9,
         "ifbenchFast": 19.9,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "arXiv:2503.19786",
@@ -372,8 +362,7 @@
         "ifeval": 51.2,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Google"
@@ -393,12 +382,10 @@
         "ifeval": 91.1,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": 37.7
+        "multichallenge": null
       },
       "sources": {
-        "ifeval": "arXiv:2503.19786 T18",
-        "gemmaModelCardIf": "arXiv:2408.00118 T15"
+        "ifeval": "arXiv:2503.19786 T18"
       }
     },
     {
@@ -415,12 +402,10 @@
         "ifeval": 88.4,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": 34.1
+        "multichallenge": null
       },
       "sources": {
-        "ifeval": "arXiv:2503.19786 T18",
-        "gemmaModelCardIf": "arXiv:2408.00118 T15"
+        "ifeval": "arXiv:2503.19786 T18"
       }
     },
     {
@@ -437,12 +422,10 @@
         "ifeval": 80.4,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": 26.5
+        "multichallenge": null
       },
       "sources": {
-        "ifeval": "arXiv:2503.19786 T18",
-        "gemmaModelCardIf": "arXiv:2408.00118 T15"
+        "ifeval": "arXiv:2503.19786 T18"
       }
     },
     {
@@ -459,11 +442,9 @@
         "ifeval": 50.4,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": 24.3
+        "multichallenge": null
       },
       "sources": {
-        "gemmaModelCardIf": "arXiv:2408.00118 T15",
         "ifeval": "HF OLLv2"
       }
     },
@@ -481,8 +462,7 @@
         "ifeval": 30.7,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "HF OLLv2"
@@ -502,8 +482,7 @@
         "ifeval": 38.7,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "HF OLLv2"
@@ -523,8 +502,7 @@
         "ifeval": 26.9,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "HF OLLv2"
@@ -544,8 +522,7 @@
         "ifeval": null,
         "ifbench": 79.5,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifbench": "AA / Qwen"
@@ -565,8 +542,7 @@
         "ifeval": 95.0,
         "ifbench": 75.6,
         "ifbenchFast": 46.9,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -587,8 +563,7 @@
         "ifeval": 91.9,
         "ifbench": 72.5,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -609,8 +584,7 @@
         "ifeval": 91.5,
         "ifbench": 66.7,
         "ifbenchFast": 37.8,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -631,8 +605,7 @@
         "ifeval": 89.8,
         "ifbench": 59.2,
         "ifbenchFast": 33.3,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -653,8 +626,7 @@
         "ifeval": 92.1,
         "ifbench": 36.3,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -675,8 +647,7 @@
         "ifeval": 91.0,
         "ifbench": 41.5,
         "ifbenchFast": 31.9,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -697,8 +668,7 @@
         "ifeval": 90.4,
         "ifbench": 40.5,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -719,8 +689,7 @@
         "ifeval": 89.8,
         "ifbench": 33.5,
         "ifbenchFast": 28.6,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -741,8 +710,7 @@
         "ifeval": 87.4,
         "ifbench": 32.5,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Qwen",
@@ -763,8 +731,7 @@
         "ifeval": 88.2,
         "ifbench": 65.1,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifbench": "AA",
@@ -785,8 +752,7 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": 56.0,
-        "gemmaModelCardIf": null
+        "multichallenge": 56.0
       },
       "sources": {
         "multichallenge": "Scale Labs"
@@ -806,8 +772,7 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": 38.7,
-        "gemmaModelCardIf": null
+        "multichallenge": 38.7
       },
       "sources": {
         "multichallenge": "Scale Labs"
@@ -827,8 +792,7 @@
         "ifeval": null,
         "ifbench": 32.0,
         "ifbenchFast": 32.0,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifbench": "AA"
@@ -848,8 +812,7 @@
         "ifeval": 79.4,
         "ifbench": 29.1,
         "ifbenchFast": 29.1,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Mistral (strict)",
@@ -870,8 +833,7 @@
         "ifeval": 80.4,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Meta (prompt-strict)"
@@ -891,8 +853,7 @@
         "ifeval": 77.4,
         "ifbench": 26.2,
         "ifbenchFast": 26.2,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Meta (prompt-strict)",
@@ -913,8 +874,7 @@
         "ifeval": 76.7,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Hugging Face"
@@ -934,8 +894,7 @@
         "ifeval": 70.1,
         "ifbench": 23.5,
         "ifbenchFast": 23.5,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Microsoft (strict)",
@@ -956,8 +915,7 @@
         "ifeval": 73.8,
         "ifbench": 21.1,
         "ifbenchFast": 21.1,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Microsoft (strict)",
@@ -978,8 +936,7 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": 85.9,
-        "gemmaModelCardIf": null
+        "multichallenge": 85.9
       },
       "sources": {
         "multichallenge": "Scale Labs"
@@ -999,8 +956,7 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": 80.6,
-        "gemmaModelCardIf": null
+        "multichallenge": 80.6
       },
       "sources": {
         "multichallenge": "Scale Labs"
@@ -1020,8 +976,7 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": 78.7,
-        "gemmaModelCardIf": null
+        "multichallenge": 78.7
       },
       "sources": {
         "multichallenge": "Scale Labs"
@@ -1041,8 +996,7 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {}
     },
@@ -1060,8 +1014,7 @@
         "ifeval": null,
         "ifbench": 78.0,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifbench": "AA"
@@ -1081,8 +1034,7 @@
         "ifeval": null,
         "ifbench": 77.1,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifbench": "AA"
@@ -1102,8 +1054,7 @@
         "ifeval": null,
         "ifbench": 70.4,
         "ifbenchFast": null,
-        "multichallenge": 65.7,
-        "gemmaModelCardIf": null
+        "multichallenge": 65.7
       },
       "sources": {
         "ifbench": "AA",
@@ -1124,8 +1075,7 @@
         "ifeval": 88.0,
         "ifbench": 48.7,
         "ifbenchFast": 41.7,
-        "multichallenge": 51.9,
-        "gemmaModelCardIf": null
+        "multichallenge": 51.9
       },
       "sources": {
         "ifeval": "Google",
@@ -1147,8 +1097,7 @@
         "ifeval": null,
         "ifbench": 63.5,
         "ifbenchFast": null,
-        "multichallenge": 80.4,
-        "gemmaModelCardIf": null
+        "multichallenge": 80.4
       },
       "sources": {
         "ifbench": "AA",
@@ -1169,8 +1118,7 @@
         "ifeval": null,
         "ifbench": 58.6,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifbench": "AA"
@@ -1190,8 +1138,7 @@
         "ifeval": null,
         "ifbench": 58.0,
         "ifbenchFast": 43.0,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifbench": "AA"
@@ -1211,8 +1158,7 @@
         "ifeval": null,
         "ifbench": 53.1,
         "ifbenchFast": 45.0,
-        "multichallenge": 56.0,
-        "gemmaModelCardIf": null
+        "multichallenge": 56.0
       },
       "sources": {
         "ifbench": "AA",
@@ -1233,8 +1179,7 @@
         "ifeval": null,
         "ifbench": 56.6,
         "ifbenchFast": 41.2,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifbench": "AA"
@@ -1254,8 +1199,7 @@
         "ifeval": null,
         "ifbench": null,
         "ifbenchFast": null,
-        "multichallenge": 67.7,
-        "gemmaModelCardIf": null
+        "multichallenge": 67.7
       },
       "sources": {
         "multichallenge": "Scale Labs"
@@ -1275,8 +1219,7 @@
         "ifeval": null,
         "ifbench": 54.3,
         "ifbenchFast": 42.0,
-        "multichallenge": 50.5,
-        "gemmaModelCardIf": null
+        "multichallenge": 50.5
       },
       "sources": {
         "ifbench": "AA",
@@ -1297,8 +1240,7 @@
         "ifeval": 93.2,
         "ifbench": 48.3,
         "ifbenchFast": 44.0,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifeval": "Anthropic",
@@ -1319,8 +1261,7 @@
         "ifeval": null,
         "ifbench": 82.8,
         "ifbenchFast": null,
-        "multichallenge": null,
-        "gemmaModelCardIf": null
+        "multichallenge": null
       },
       "sources": {
         "ifbench": "AA"
@@ -1900,8 +1841,7 @@
         "score": 41.2,
         "estimated": false
       }
-    ],
-    "gemmaModelCardIf": []
+    ]
   },
   "benchmarkLineages": {
     "ifeval": [
@@ -2503,71 +2443,6 @@
             "score": 45.0,
             "label": "Claude Opus 4.6",
             "date": "Feb 2026"
-          }
-        ]
-      }
-    ],
-    "gemmaModelCardIf": [
-      {
-        "id": "gemma-2-27b",
-        "title": "Gemma 2 27B",
-        "subtitle": "27B Dense · Gemma 1.1 7B → Gemma 2 27B (Table 15)",
-        "shortMeta": "from Gemma 1.1 7B",
-        "dumbbellSub": "Gemma 1.1 7B → Gemma 2 27B",
-        "points": [
-          {
-            "year": 2024.27,
-            "score": 24.3,
-            "label": "Gemma 1.1 7B",
-            "date": "Apr 2024"
-          },
-          {
-            "year": 2024.48,
-            "score": 37.7,
-            "label": "Gemma 2 27B",
-            "date": "Jun 2024"
-          }
-        ]
-      },
-      {
-        "id": "gemma-2-9b",
-        "title": "Gemma 2 9B",
-        "subtitle": "9B Dense · Gemma 1.1 7B → Gemma 2 9B (Table 15)",
-        "shortMeta": "from Gemma 1.1 7B",
-        "dumbbellSub": "Gemma 1.1 7B → Gemma 2 9B",
-        "points": [
-          {
-            "year": 2024.27,
-            "score": 24.3,
-            "label": "Gemma 1.1 7B",
-            "date": "Apr 2024"
-          },
-          {
-            "year": 2024.48,
-            "score": 34.1,
-            "label": "Gemma 2 9B",
-            "date": "Jun 2024"
-          }
-        ]
-      },
-      {
-        "id": "gemma-2-2b",
-        "title": "Gemma 2 2B",
-        "subtitle": "2B Dense · Gemma 1.1 7B → Gemma 2 2B (Table 15)",
-        "shortMeta": "from Gemma 1.1 7B",
-        "dumbbellSub": "Gemma 1.1 7B → Gemma 2 2B",
-        "points": [
-          {
-            "year": 2024.27,
-            "score": 24.3,
-            "label": "Gemma 1.1 7B",
-            "date": "Apr 2024"
-          },
-          {
-            "year": 2024.55,
-            "score": 26.5,
-            "label": "Gemma 2 2B",
-            "date": "Jul 2024"
           }
         ]
       }

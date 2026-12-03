@@ -13,14 +13,13 @@ import {
   ServerTargetOption,
 } from '../interfaces/instruction-following.interface';
 
-const DATASET_VERSION = '1.7.0';
+const DATASET_VERSION = '1.8.0';
 const DATASET_URL = `/data/instruction-following-benchmarks.json?v=${DATASET_VERSION}`;
 const ALLOWED_MATRIX_ROWS: ReadonlySet<MatrixRowKey> = new Set([
   'ifbench',
   'ifbenchFast',
   'ifeval',
   'multichallenge',
-  'gemmaModelCardIf',
 ]);
 
 @Injectable({
@@ -61,7 +60,6 @@ export class InstructionFollowingDatasetService {
       ifbenchFast: this.validateLineages(rawBenchLineages['ifbenchFast']),
       ifeval: this.validateLineages(rawBenchLineages['ifeval']),
       multichallenge: this.validateLineages(rawBenchLineages['multichallenge']),
-      gemmaModelCardIf: this.validateLineages(rawBenchLineages['gemmaModelCardIf']),
     };
     const lineageIds = new Set(lineages.map(l => l.id));
     const presets = this.validatePresets(obj['presets'], modelIds);
@@ -76,7 +74,6 @@ export class InstructionFollowingDatasetService {
       ifbenchFast: this.validateTargets(rawTargets['ifbenchFast']),
       ifeval: this.validateTargets(rawTargets['ifeval']),
       multichallenge: this.validateTargets(rawTargets['multichallenge']),
-      gemmaModelCardIf: this.validateTargets(rawTargets['gemmaModelCardIf']),
     };
 
     const meta = (obj['metadata'] ?? {}) as Record<string, unknown>;
@@ -137,7 +134,6 @@ export class InstructionFollowingDatasetService {
           ifbench: this.safeScore(scoresObj['ifbench']),
           ifbenchFast: this.safeScore(scoresObj['ifbenchFast']),
           multichallenge: this.safeScore(scoresObj['multichallenge']),
-          gemmaModelCardIf: this.safeScore(scoresObj['gemmaModelCardIf']),
         },
         estimatedScores: estIfbench !== null ? {ifbench: estIfbench} : undefined,
         sources: {
@@ -145,7 +141,6 @@ export class InstructionFollowingDatasetService {
           ifbench: this.safeString(srcObj['ifbench'], 32) || undefined,
           ifbenchFast: this.safeString(srcObj['ifbenchFast'], 32) || undefined,
           multichallenge: this.safeString(srcObj['multichallenge'], 32) || undefined,
-          gemmaModelCardIf: this.safeString(srcObj['gemmaModelCardIf'], 32) || undefined,
         },
       });
     }

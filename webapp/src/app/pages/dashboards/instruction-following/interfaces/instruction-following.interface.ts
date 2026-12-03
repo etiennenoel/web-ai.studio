@@ -2,8 +2,7 @@ export type BenchmarkKey =
   | 'ifbench'
   | 'ifbenchFast'
   | 'ifeval'
-  | 'multichallenge'
-  | 'gemmaModelCardIf';
+  | 'multichallenge';
 
 export type ProjectionBenchmarkKey = BenchmarkKey;
 
@@ -20,7 +19,6 @@ export interface ModelScores {
   ifbench: number | null;
   ifbenchFast: number | null;
   multichallenge: number | null;
-  gemmaModelCardIf: number | null;
 }
 
 export interface BenchmarkModel {
@@ -84,7 +82,6 @@ export interface InstructionFollowingDataset {
     ifbenchFast?: LineageDefinition[];
     ifeval: LineageDefinition[];
     multichallenge: LineageDefinition[];
-    gemmaModelCardIf?: LineageDefinition[];
   };
   defaultTrackedLineages: string[];
   serverTargets: Partial<Record<BenchmarkKey, ServerTargetOption[]>> & {
@@ -109,10 +106,6 @@ export interface MatrixRowMeta {
   shortSubtitle: string;
   description: string;
   source: string;
-  familyOnly?: {
-    prefix: string;
-    badge: string;
-  };
 }
 
 export interface MatrixBenchmarkToggleViewModel {

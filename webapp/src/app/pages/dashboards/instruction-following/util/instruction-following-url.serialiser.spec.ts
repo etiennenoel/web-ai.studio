@@ -24,7 +24,7 @@ describe('InstructionFollowingUrlSerialiser', () => {
         paramsDetail: '31B Dense',
         releasedLabel: 'Apr 2026',
         releasedYear: 2026.25,
-        scores: {ifeval: 98.9, ifbench: 75.6, ifbenchFast: 53.5, multichallenge: null, gemmaModelCardIf: null},
+        scores: {ifeval: 98.9, ifbench: 75.6, ifbenchFast: 53.5, multichallenge: null},
         sources: {},
       },
       {
@@ -37,7 +37,7 @@ describe('InstructionFollowingUrlSerialiser', () => {
         paramsDetail: 'Cloud',
         releasedLabel: 'Feb 2026',
         releasedYear: 2026.12,
-        scores: {ifeval: null, ifbench: 77.1, ifbenchFast: null, multichallenge: null, gemmaModelCardIf: null},
+        scores: {ifeval: null, ifbench: 77.1, ifbenchFast: null, multichallenge: null},
         sources: {},
       },
       {
@@ -50,7 +50,7 @@ describe('InstructionFollowingUrlSerialiser', () => {
         paramsDetail: 'Cloud',
         releasedLabel: 'Nov 2026',
         releasedYear: 2026.86,
-        scores: {ifeval: null, ifbench: 63.5, ifbenchFast: null, multichallenge: 80.4, gemmaModelCardIf: null},
+        scores: {ifeval: null, ifbench: 63.5, ifbenchFast: null, multichallenge: 80.4},
         sources: {},
       },
     ],

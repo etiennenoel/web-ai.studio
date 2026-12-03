@@ -68,15 +68,6 @@ const UNIFIED_BENCHMARKS: ReadonlyArray<MatrixRowMeta> = [
     description: 'Multi-turn chat memory, editing & steering (Text)',
     source: 'Scale Labs SEAL MultiChallenge ONLY',
   },
-  {
-    key: 'gemmaModelCardIf',
-    title: 'Gemma IF (Model Card)',
-    chipLabel: 'Gemma IF (Model Card)',
-    shortSubtitle: 'Gemma only · 2024',
-    description: 'Single-sided human-rater IF pass rate (within-family only)',
-    source: 'arXiv:2408.00118v1 Table 15',
-    familyOnly: {prefix: 'gemma-', badge: 'Gemma only'},
-  },
 ];
 
 interface SnapshotBarRow {
@@ -140,7 +131,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     ifbenchFast: new Map(),
     ifeval: new Map(),
     multichallenge: new Map(),
-    gemmaModelCardIf: new Map(),
   };
   private copyTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -172,9 +162,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
             ifeval: new Map((dataset.benchmarkLineages?.ifeval ?? []).map(l => [l.id, l])),
             multichallenge: new Map(
               (dataset.benchmarkLineages?.multichallenge ?? []).map(l => [l.id, l])
-            ),
-            gemmaModelCardIf: new Map(
-              (dataset.benchmarkLineages?.gemmaModelCardIf ?? []).map(l => [l.id, l])
             ),
           };
           this.defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
@@ -365,8 +352,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       m.scores.ifbench !== null ||
       m.scores.ifbenchFast !== null ||
       m.scores.ifeval !== null ||
-      m.scores.multichallenge !== null ||
-      m.scores.gemmaModelCardIf !== null
+      m.scores.multichallenge !== null
     );
   }
 
@@ -384,8 +370,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
           nextRows.add('multichallenge');
         } else if (model.scores.ifeval !== null) {
           nextRows.add('ifeval');
-        } else if (model.scores.gemmaModelCardIf !== null) {
-          nextRows.add('gemmaModelCardIf');
         } else if (model.scores.ifbenchFast !== null) {
           nextRows.add('ifbenchFast');
         }
@@ -539,9 +523,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     if (model.scores.ifeval !== null) {
       return `${model.scores.ifeval.toFixed(1)}% IFE`;
     }
-    if (model.scores.gemmaModelCardIf !== null) {
-      return `${model.scores.gemmaModelCardIf.toFixed(1)}% GMC`;
-    }
     if (model.scores.ifbenchFast !== null) {
       return `${model.scores.ifbenchFast.toFixed(1)}% Fast`;
     }
@@ -623,8 +604,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         return 'Verified IFEval Scores (25 Standard Formatting Rules)';
       case 'multichallenge':
         return 'Verified MultiChallenge Scores (Multi-Turn Chat)';
-      case 'gemmaModelCardIf':
-        return 'Verified Gemma IF Scores (Model Card · Within Gemma Family Only)';
       default:
         return '';
     }
@@ -636,8 +615,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         return 'Official Model Cards';
       case 'multichallenge':
         return 'Scale Labs ONLY';
-      case 'gemmaModelCardIf':
-        return 'arXiv:2408.00118v1 Table 15';
       default:
         return '';
     }
@@ -649,8 +626,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         return 'Why no IFEval 2029 forecast curve?';
       case 'multichallenge':
         return 'Why no MultiChallenge time-series forecast yet?';
-      case 'gemmaModelCardIf':
-        return 'Within-family Gemma Model Card benchmark:';
       default:
         return '';
     }
@@ -662,8 +637,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         return 'IFEval is already saturated (Gemma 4 reaches 94.6%–98.9%), and vendor sub-metrics vary by lab (Google reports its 0-shot Gemma protocol across Gemma 2, 3, and 4 in arXiv:2503.19786 & arXiv:2607.02770). Use IFBench for unsaturated 2029 projections.';
       case 'multichallenge':
         return 'Scale Labs published its first on-device SLM MultiChallenge scores in 2026 (Gemma 4 E4B: 43.2%, Nemotron Bolt E4B: 56.0%). Rather than fabricate a trend curve from a single local generation, we show verified generational gains and exact scores.';
-      case 'gemmaModelCardIf':
-        return 'From Google’s Gemma 2 Technical Report (arXiv:2408.00118v1, Table 15): single-sided human-rater pass rate on held-out single-turn IF prompts (Gemma 1.1 7B: 24.3% ±1.9%, Gemma 2 2B: 26.5% ±1.8%, 9B: 34.1% ±3.0%, 27B: 37.7% ±2.3%). Compared strictly within the Gemma family — not comparable against external models.';
       default:
         return '';
     }
@@ -766,23 +739,12 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         continue;
       }
 
-      // Family-only benchmarks only declare a winner within that family when >=2 family models are compared
-      const eligibleForWinner = meta.familyOnly
-        ? validVals.filter(r => r.model.id.startsWith(meta.familyOnly!.prefix))
-        : validVals;
-      const canHighlightWinner = meta.familyOnly
-        ? eligibleForWinner.length >= 2
-        : eligibleForWinner.length >= 1;
-      const maxVal = canHighlightWinner
-        ? Math.max(...eligibleForWinner.map(r => r.val))
-        : null;
+      const maxVal = validVals.length >= 1 ? Math.max(...validVals.map(r => r.val)) : null;
 
       visibleRows.push({
         meta,
         cells: rawValues.map(({model, val}) => {
-          const familyEligible = !meta.familyOnly || model.id.startsWith(meta.familyOnly.prefix);
-          const isWinner =
-            familyEligible && val !== null && maxVal !== null && val === maxVal;
+          const isWinner = val !== null && maxVal !== null && val === maxVal;
 
           return {
             modelId: model.id,
@@ -875,7 +837,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       ...noDataEntries,
     ]);
 
-    // Section 2: Forecast cards (for IFBench Thinking & IFBench Fast) OR Verified Score bars (for IFEval, MultiChallenge, Gemma IF)
+    // Section 2: Forecast cards (for IFBench Thinking & IFBench Fast) OR Verified Score bars (for IFEval & MultiChallenge)
     if ((bench === 'ifbench' || bench === 'ifbenchFast') && target) {
       const scoredSlots: ForecastCardSlot[] = [];
       const emptySlots: ForecastCardSlot[] = [];
@@ -1069,7 +1031,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
                   m.scores.ifbench ??
                   m.scores.multichallenge ??
                   m.scores.ifeval ??
-                  m.scores.gemmaModelCardIf,
+                  m.scores.ifbenchFast,
                 scoreLabel: this.modelQuickScoreLabel(m),
                 logoUrl: this.logoForModelId(m.id),
                 active: activeSet.has(m.id),

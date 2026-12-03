@@ -23,7 +23,6 @@ const ALLOWED_BENCHMARKS: ReadonlyArray<MatrixRowKey> = [
   'ifbenchFast',
   'ifeval',
   'multichallenge',
-  'gemmaModelCardIf',
 ];
 const ALLOWED_MATRIX_ROWS: ReadonlyArray<MatrixRowKey> = ALLOWED_BENCHMARKS;
 const ALLOWED_PROJECTION_BENCHMARKS: ReadonlyArray<ProjectionBenchmarkKey> = ALLOWED_BENCHMARKS;
@@ -44,7 +43,7 @@ export class InstructionFollowingUrlSerialiser {
     const defaultCols = defaultPreset?.cols ?? dataset.models.slice(0, 4).map(m => m.id);
     const defaultRows: MatrixRowKey[] = defaultPreset?.rows?.length
       ? [...defaultPreset.rows]
-      : ['ifbench', 'ifeval', 'gemmaModelCardIf'];
+      : ['ifbench', 'ifeval'];
     const defaultProjectionTarget =
       dataset.serverTargets.ifbench.find(t => t.id === 'qwen3.8-max')?.id ??
       dataset.serverTargets.ifbench[0]?.id ??
