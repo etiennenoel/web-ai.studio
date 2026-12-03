@@ -100,6 +100,8 @@ describe('ForecastCalculator', () => {
     expect(rows[0].gainFormatted).toBe('+43.8 pts');
     expect(rows[0].dateSpan).toBe('Mar 2025 → Apr 2026');
     expect(rows[0].intermediateDots.length).toBe(0);
+    expect(rows[0].segments.length).toBe(1);
+    expect(rows[0].segments[0].gainShort).toBe('+43.8 pts');
     expect(rows[0].midX).toBeGreaterThan(rows[0].x1);
     expect(rows[0].midX).toBeLessThan(rows[0].x2);
 
@@ -109,6 +111,14 @@ describe('ForecastCalculator', () => {
     expect(rows[1].dateSpan).toBe('Jun 2024 → Apr 2026');
     expect(rows[1].intermediateDots.length).toBe(1);
     expect(rows[1].intermediateDots[0].label).toBe('Gemma 3 27B');
+    // Multi-segment gains include negative step & stagger when close to avoid pill overlap
+    expect(rows[1].segments.length).toBe(2);
+    expect(rows[1].segments[0].gainShort).toBe('−0.7');
+    expect(rows[1].segments[0].isPositive).toBeFalse();
+    expect(rows[1].segments[1].gainShort).toBe('+8.5');
+    expect(rows[1].segments[1].isPositive).toBeTrue();
+    expect(rows[1].segments[0].above).toBeTrue();
+    expect(rows[1].segments[1].above).toBeFalse();
     // Start label clears the lower intermediate point (90.4% < 91.1%)
     expect(rows[1].startLabelX).toBeLessThan(rows[1].intermediateDots[0].x);
     expect(rows[1].endLabelX).toBeGreaterThan(rows[1].x2);

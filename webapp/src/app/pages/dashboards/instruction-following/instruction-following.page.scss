@@ -144,6 +144,8 @@
 .s-target-pill { fill: var(--if-target-bg); stroke: var(--if-target-border); }
 .s-target-ink { fill: var(--if-target-ink); }
 .s-win-pill { fill: var(--if-win-bg); stroke: var(--if-win-border); }
+.s-neg-pill { fill: var(--if-est-bg); stroke: var(--if-est-border); }
+.s-neg { fill: var(--if-est-ink); }
 .s-dot-old { fill: var(--if-surface); stroke: var(--if-ink-2); }
 .s-dot-mid { fill: var(--if-surface); stroke: var(--if-local); }
 .s-dot-now { fill: var(--if-local); stroke: var(--if-surface); }

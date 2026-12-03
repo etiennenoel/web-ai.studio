@@ -181,6 +181,26 @@ export interface DumbbellPointViewModel {
   date: string;
 }
 
+export interface DumbbellSegmentViewModel {
+  key: string;
+  fromLabel: string;
+  toLabel: string;
+  fromDate: string;
+  toDate: string;
+  fromScore: number;
+  toScore: number;
+  gain: number;
+  gainShort: string;
+  gainFull: string;
+  isPositive: boolean;
+  x1: number;
+  x2: number;
+  labelX: number;
+  pillWidth: number;
+  above: boolean;
+  tooltip: string;
+}
+
 export interface DumbbellRowViewModel {
   id: string;
   title: string;
@@ -207,6 +227,7 @@ export interface DumbbellRowViewModel {
   endLabelAnchor: 'start' | 'end';
   showArrowHead: boolean;
   intermediateDots: DumbbellPointViewModel[];
+  segments: DumbbellSegmentViewModel[];
   allPointsSummary: string;
   cy: number;
 }

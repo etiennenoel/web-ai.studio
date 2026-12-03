@@ -1,6 +1,7 @@
 import {
   DumbbellPointViewModel,
   DumbbellRowViewModel,
+  DumbbellSegmentViewModel,
   ForecastHoverPopover,
   ForecastPace,
   ForecastPointViewModel,
@@ -38,10 +39,10 @@ export const FORECAST_CHART_BOX = {
 
 export const DUMBBELL_CHART_BOX = {
   width: 1004,
-  left: 256,
+  left: 276,
   right: 944,
   top: 26,
-  rowHeight: 58,
+  rowHeight: 68,
   bottomPad: 26,
 };
 
@@ -375,7 +376,7 @@ export class ForecastCalculator {
     const centerTrackX = (left + right) / 2;
 
     return entries.map((entry, index) => {
-      const cy = top + index * rowHeight + 34;
+      const cy = top + index * rowHeight + 36;
 
       if (entry.kind === 'no-data') {
         return {
@@ -404,6 +405,7 @@ export class ForecastCalculator {
           endLabelAnchor: 'start',
           showArrowHead: false,
           intermediateDots: [],
+          segments: [],
           allPointsSummary: `${entry.title}: No data for this benchmark`,
           cy,
         };
@@ -437,17 +439,19 @@ export class ForecastCalculator {
           endLabelAnchor: 'start',
           showArrowHead: false,
           intermediateDots: [],
+          segments: [],
           allPointsSummary: `${entry.title} (${entry.date}): ${entry.score.toFixed(1)}%`,
           cy,
         };
       }
 
       const lineage = entry.lineage;
-      const first = lineage.points[0];
-      const last = lineage.points[lineage.points.length - 1];
+      const pts = lineage.points;
+      const first = pts[0];
+      const last = pts[pts.length - 1];
       const x1 = sx(first.score);
       const x2 = sx(last.score);
-      const intermediateDots: DumbbellPointViewModel[] = lineage.points.slice(1, -1).map(p => ({
+      const intermediateDots: DumbbellPointViewModel[] = pts.slice(1, -1).map(p => ({
         x: sx(p.score),
         score: p.score,
         label: p.label,
@@ -466,8 +470,82 @@ export class ForecastCalculator {
         startYr === endYr ? String(endYr) : `${startYr}–${String(endYr).slice(-2)}`;
       const isForward = x2 >= x1;
       const allPointsSummary =
-        lineage.points.map(p => `${p.label} (${p.date}: ${p.score.toFixed(1)}%)`).join(' → ') +
+        pts.map(p => `${p.label} (${p.date}: ${p.score.toFixed(1)}%)`).join(' → ') +
         ` · ${gainFormatted}`;
+
+      const segments: DumbbellSegmentViewModel[] = [];
+      const isMultiSegment = pts.length >= 3;
+      const topPlaced: Array<{x: number; halfW: number}> = [];
+      const bottomPlaced: Array<{x: number; halfW: number}> = [];
+      const minGap = 4;
+
+      const overlaps = (
+        placed: ReadonlyArray<{x: number; halfW: number}>,
+        candX: number,
+        halfW: number
+      ): boolean => placed.some(p => Math.abs(candX - p.x) < p.halfW + halfW + minGap);
+
+      for (let s = 0; s < pts.length - 1; s++) {
+        const from = pts[s];
+        const to = pts[s + 1];
+        const segGain = to.score - from.score;
+        const isPositive = segGain >= 0;
+        const gainFull = isPositive
+          ? `+${segGain.toFixed(1)} pts`
+          : `−${Math.abs(segGain).toFixed(1)} pts`;
+        const gainShort = isMultiSegment
+          ? isPositive
+            ? `+${segGain.toFixed(1)}`
+            : `−${Math.abs(segGain).toFixed(1)}`
+          : gainFull;
+        const pillWidth = isMultiSegment
+          ? Math.max(38, Math.round(gainShort.length * 6.8 + 12))
+          : 66;
+        const halfW = pillWidth / 2;
+        const sx1 = sx(from.score);
+        const sx2 = sx(to.score);
+        let labelX = Math.max(left + halfW, Math.min(right - halfW, (sx1 + sx2) / 2));
+        let above = true;
+
+        if (isMultiSegment) {
+          if (!overlaps(topPlaced, labelX, halfW)) {
+            above = true;
+            topPlaced.push({x: labelX, halfW});
+          } else if (!overlaps(bottomPlaced, labelX, halfW)) {
+            above = false;
+            bottomPlaced.push({x: labelX, halfW});
+          } else {
+            // Rare 3-segment tight cluster: nudge along bottom rail without clipping right edge
+            above = false;
+            const lastBottom = bottomPlaced[bottomPlaced.length - 1];
+            labelX = Math.min(
+              right - halfW,
+              Math.max(left + halfW, lastBottom.x + lastBottom.halfW + halfW + minGap)
+            );
+            bottomPlaced.push({x: labelX, halfW});
+          }
+        }
+
+        segments.push({
+          key: `${lineage.id}-seg-${s}`,
+          fromLabel: from.label,
+          toLabel: to.label,
+          fromDate: from.date,
+          toDate: to.date,
+          fromScore: from.score,
+          toScore: to.score,
+          gain: segGain,
+          gainShort,
+          gainFull,
+          isPositive,
+          x1: sx1,
+          x2: sx2,
+          labelX,
+          pillWidth,
+          above,
+          tooltip: `${from.label} (${from.score.toFixed(1)}%) → ${to.label} (${to.score.toFixed(1)}%): ${gainFull}`,
+        });
+      }
 
       return {
         id: lineage.id,
@@ -495,6 +573,7 @@ export class ForecastCalculator {
         endLabelAnchor: isForward ? 'start' : 'end',
         showArrowHead: Math.abs(x2 - x1) >= 12,
         intermediateDots,
+        segments,
         allPointsSummary,
         cy,
       };
