@@ -101,7 +101,8 @@ const MODEL_FAMILY_SPECS: ReadonlyArray<ModelFamilySpec> = [
     logoUrl: '/images/ai-logos/gemma-color.svg',
     sections: [
       {sectionId: 'gemma-4', label: 'Gemma 4', matchId: id => id.startsWith('gemma-4')},
-      {sectionId: 'gemma-3', label: 'Gemma 3', matchId: id => id.startsWith('gemma-3')},
+      {sectionId: 'gemma-3n', label: 'Gemma 3n', matchId: id => id.startsWith('gemma-3n')},
+      {sectionId: 'gemma-3', label: 'Gemma 3', matchId: id => id.startsWith('gemma-3-')},
       {sectionId: 'gemma-2', label: 'Gemma 2', matchId: id => id.startsWith('gemma-2')},
       {sectionId: 'gemma-1.1', label: 'Gemma 1.1', matchId: id => id.startsWith('gemma-1.1')},
       {sectionId: 'gemma-1', label: 'Gemma 1', matchId: id => id.startsWith('gemma-1-')},
@@ -1160,7 +1161,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         id: 'etienne-ifbench',
         title: 'Benchmark run by Etienne Noel',
         detail:
-          'Local 300-prompt IFBench (prompt-level loose) evaluation run by Etienne Noel to fill pre-Gemma 3 historical coverage.',
+          'Local BF16 300-prompt AllenAI IFBench (prompt-level loose, non-reasoning) evaluation run by Etienne Noel across Gemma 1.0–4 models (calibrated on Gemma 3 4B IT: 27.3% local vs 28.3% Artificial Analysis).',
         url: 'https://etiennenoel.com',
         urlLabel: 'etiennenoel.com',
         isAuthorRun: true,

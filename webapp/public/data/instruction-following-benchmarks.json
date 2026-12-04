@@ -1,8 +1,8 @@
 {
   "metadata": {
     "updatedAt": "2026-12-04",
-    "version": "1.14.1",
-    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2 (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), first-party 300-prompt Gemini Developer API IFBench Prompt-Loose evaluations (google-genai 3.7.0 Interactions API, max_output_tokens up to 65536, Dec 3–4, 2026) for Gemini 4 Carbon/Hydrogen/Neon and Gemini 3.8/3.6 Flash & 3.5 Flash-Lite (minimal/fast mode), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), Scale Labs SEAL Text MultiChallenge (Large + Small, including Gemma 4 E4B/E2B and Gemma 3 4B), and MultiChallenge public split for Gemma 1.0–3 1B, Gemma 3 12B, and Gemma 4 12B (whole-integer rounded)."
+    "version": "1.15.0",
+    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local BF16 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2, Gemma 3 270M, Gemma 3n E2B/E4B, and Gemma 4 E2B/E4B/12B non-reasoning fast mode (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), first-party 300-prompt Gemini Developer API IFBench Prompt-Loose evaluations (google-genai 3.7.0 Interactions API, max_output_tokens up to 65536, Dec 3–4, 2026) for Gemini 4 Carbon/Hydrogen/Neon and Gemini 3.8/3.6 Flash & 3.5 Flash-Lite (minimal/fast mode), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), Scale Labs SEAL Text MultiChallenge (Large + Small, including Gemma 4 E4B/E2B and Gemma 3 4B), and MultiChallenge public split for Gemma 1.0–3 1B, Gemma 3 12B, and Gemma 4 12B (whole-integer rounded)."
   },
   "presets": [
     {
@@ -53,6 +53,7 @@
       ],
       "rows": [
         "ifbench",
+        "ifbenchFast",
         "ifeval"
       ]
     },
@@ -64,10 +65,14 @@
         "gemma-3-27b",
         "gemma-3-12b",
         "gemma-3-4b",
-        "gemma-3-1b"
+        "gemma-3-1b",
+        "gemma-3-270m",
+        "gemma-3n-e4b",
+        "gemma-3n-e2b"
       ],
       "rows": [
         "ifbench",
+        "ifbenchFast",
         "ifeval"
       ]
     },
@@ -240,12 +245,13 @@
       "scores": {
         "ifeval": 97.2,
         "ifbench": 74.0,
-        "ifbenchFast": null,
+        "ifbenchFast": 42.7,
         "multichallenge": 54.0
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
         "ifbench": "arXiv:2607.02770",
+        "ifbenchFast": "Local IFBench (300)",
         "multichallenge": "Public Split (rounded)"
       }
     },
@@ -262,12 +268,13 @@
       "scores": {
         "ifeval": 96.7,
         "ifbench": 44.2,
-        "ifbenchFast": null,
+        "ifbenchFast": 39.3,
         "multichallenge": 43.2
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
         "ifbench": "AA (TR: 44.0)",
+        "ifbenchFast": "Local IFBench (300)",
         "multichallenge": "Scale Labs"
       }
     },
@@ -284,13 +291,56 @@
       "scores": {
         "ifeval": 94.6,
         "ifbench": 38.0,
-        "ifbenchFast": null,
+        "ifbenchFast": 33.3,
         "multichallenge": 36.0
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
         "ifbench": "AA / BenchLM",
+        "ifbenchFast": "Local IFBench (300)",
         "multichallenge": "Scale Labs"
+      }
+    },
+    {
+      "id": "gemma-3n-e4b",
+      "name": "Gemma 3n E4B",
+      "provider": "Google",
+      "family": "gemma-3",
+      "deployment": "local",
+      "paramsShort": "8B (4B)",
+      "paramsDetail": "8B · 4B eff · 2025",
+      "releasedLabel": "Jun 2025",
+      "releasedYear": 2025.48,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 28.3,
+        "ifbenchFast": 28.3,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "Local IFBench (300)",
+        "ifbenchFast": "Local IFBench (300)"
+      }
+    },
+    {
+      "id": "gemma-3n-e2b",
+      "name": "Gemma 3n E2B",
+      "provider": "Google",
+      "family": "gemma-3",
+      "deployment": "local",
+      "paramsShort": "5B (2B)",
+      "paramsDetail": "5B · 2B eff · 2025",
+      "releasedLabel": "Jun 2025",
+      "releasedYear": 2025.48,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 23.0,
+        "ifbenchFast": 23.0,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "Local IFBench (300)",
+        "ifbenchFast": "Local IFBench (300)"
       }
     },
     {
@@ -392,12 +442,14 @@
       "releasedYear": 2025.6,
       "scores": {
         "ifeval": 51.2,
-        "ifbench": null,
-        "ifbenchFast": null,
+        "ifbench": 16.0,
+        "ifbenchFast": 16.0,
         "multichallenge": 10.0
       },
       "sources": {
         "ifeval": "Google",
+        "ifbench": "Local IFBench (300)",
+        "ifbenchFast": "Local IFBench (300)",
         "multichallenge": "Public Split (rounded)"
       }
     },
@@ -2440,6 +2492,60 @@
       ]
     },
     {
+      "id": "gemma-3n-e4b",
+      "title": "Gemma 3n E4B",
+      "subtitle": "8B (4B eff) · Gemma 1.1 2B → 2 2B → 3n E4B",
+      "shortMeta": "from Gemma 1.1 2B",
+      "dumbbellSub": "1.1 2B → 2 2B → 3n E4B",
+      "points": [
+        {
+          "year": 2024.27,
+          "score": 20.0,
+          "label": "Gemma 1.1 2B",
+          "date": "Apr 2024"
+        },
+        {
+          "year": 2024.55,
+          "score": 24.3,
+          "label": "Gemma 2 2B",
+          "date": "Jul 2024"
+        },
+        {
+          "year": 2025.48,
+          "score": 28.3,
+          "label": "Gemma 3n E4B",
+          "date": "Jun 2025"
+        }
+      ]
+    },
+    {
+      "id": "gemma-3n-e2b",
+      "title": "Gemma 3n E2B",
+      "subtitle": "5B (2B eff) · Gemma 1.1 2B → 2 2B → 3n E2B",
+      "shortMeta": "from Gemma 1.1 2B",
+      "dumbbellSub": "1.1 2B → 2 2B → 3n E2B",
+      "points": [
+        {
+          "year": 2024.27,
+          "score": 20.0,
+          "label": "Gemma 1.1 2B",
+          "date": "Apr 2024"
+        },
+        {
+          "year": 2024.55,
+          "score": 24.3,
+          "label": "Gemma 2 2B",
+          "date": "Jul 2024"
+        },
+        {
+          "year": 2025.48,
+          "score": 23.0,
+          "label": "Gemma 3n E2B",
+          "date": "Jun 2025"
+        }
+      ]
+    },
+    {
       "id": "gemma-3-12b",
       "title": "Gemma 3 12B",
       "subtitle": "12B Dense · Gemma 1.1 7B → 2 9B → 3 12B",
@@ -3947,6 +4053,105 @@
         ]
       },
       {
+        "id": "gemma-4-12b",
+        "title": "Gemma 4 12B",
+        "subtitle": "12B Dense · Non-reasoning · Gemma 1.1 7B → 2 9B → 3 12B → 4 12B",
+        "shortMeta": "from Gemma 1.1 7B",
+        "dumbbellSub": "1.1 7B → 2 9B → 3 12B → 4 12B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 21.3,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.48,
+            "score": 27.0,
+            "label": "Gemma 2 9B",
+            "date": "Jun 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 36.7,
+            "label": "Gemma 3 12B",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2026.42,
+            "score": 42.7,
+            "label": "Gemma 4 12B",
+            "date": "Jun 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-4-e4b",
+        "title": "Gemma 4 E4B",
+        "subtitle": "8B (4.5B eff) · Non-reasoning · Gemma 1.1 2B → 2 2B → 3 4B → 4 E4B",
+        "shortMeta": "from Gemma 1.1 2B",
+        "dumbbellSub": "1.1 2B → 2 2B → 3 4B → 4 E4B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 20.0,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.55,
+            "score": 24.3,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 28.3,
+            "label": "Gemma 3 4B",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2026.25,
+            "score": 39.3,
+            "label": "Gemma 4 E4B",
+            "date": "Apr 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-4-e2b",
+        "title": "Gemma 4 E2B",
+        "subtitle": "5.1B (2.3B eff) · Non-reasoning · Gemma 1.1 2B → 2 2B → 3 1B → 4 E2B",
+        "shortMeta": "from Gemma 1.1 2B",
+        "dumbbellSub": "1.1 2B → 2 2B → 3 1B → 4 E2B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 20.0,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.55,
+            "score": 24.3,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 19.9,
+            "label": "Gemma 3 1B",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2026.25,
+            "score": 33.3,
+            "label": "Gemma 4 E2B",
+            "date": "Apr 2026"
+          }
+        ]
+      },
+      {
         "id": "qwen3.5-9b",
         "title": "Qwen3.5 9B",
         "subtitle": "9B Dense · Non-reasoning from Qwen3 8B",
@@ -3985,6 +4190,60 @@
             "score": 45.0,
             "label": "Claude Opus 4.6",
             "date": "Feb 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-3n-e4b",
+        "title": "Gemma 3n E4B",
+        "subtitle": "8B (4B eff) · Gemma 1.1 2B → 2 2B → 3n E4B",
+        "shortMeta": "from Gemma 1.1 2B",
+        "dumbbellSub": "1.1 2B → 2 2B → 3n E4B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 20.0,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.55,
+            "score": 24.3,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          },
+          {
+            "year": 2025.48,
+            "score": 28.3,
+            "label": "Gemma 3n E4B",
+            "date": "Jun 2025"
+          }
+        ]
+      },
+      {
+        "id": "gemma-3n-e2b",
+        "title": "Gemma 3n E2B",
+        "subtitle": "5B (2B eff) · Gemma 1.1 2B → 2 2B → 3n E2B",
+        "shortMeta": "from Gemma 1.1 2B",
+        "dumbbellSub": "1.1 2B → 2 2B → 3n E2B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 20.0,
+            "label": "Gemma 1.1 2B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.55,
+            "score": 24.3,
+            "label": "Gemma 2 2B",
+            "date": "Jul 2024"
+          },
+          {
+            "year": 2025.48,
+            "score": 23.0,
+            "label": "Gemma 3n E2B",
+            "date": "Jun 2025"
           }
         ]
       },
