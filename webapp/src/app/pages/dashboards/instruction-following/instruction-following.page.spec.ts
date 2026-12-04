@@ -14,7 +14,7 @@ describe('InstructionFollowingPage', () => {
   const mockDataset: InstructionFollowingDataset = {
     metadata: {
       updatedAt: '2026-12-04',
-      version: '1.14.1',
+      version: '1.15.0',
       notes: 'Test dataset',
     },
     presets: [
@@ -44,10 +44,97 @@ describe('InstructionFollowingPage', () => {
         paramsDetail: '12B Dense',
         releasedLabel: 'Jun 2026',
         releasedYear: 2026.42,
-        scores: {ifeval: 97.2, ifbench: 74.0, ifbenchFast: null, multichallenge: 54.0},
+        scores: {ifeval: 97.2, ifbench: 74.0, ifbenchFast: 42.7, multichallenge: 54.0},
         sources: {
           ifeval: 'arXiv:2607.02770',
           ifbench: 'arXiv:2607.02770',
+          ifbenchFast: 'Local IFBench (300)',
+          multichallenge: 'Public Split (rounded)',
+        },
+      },
+      {
+        id: 'gemma-4-e4b',
+        name: 'Gemma 4 E4B',
+        provider: 'Google',
+        family: 'gemma-4',
+        deployment: 'local',
+        paramsShort: '8B (4.5B)',
+        paramsDetail: '8B · 4.5B eff',
+        releasedLabel: 'Apr 2026',
+        releasedYear: 2026.25,
+        scores: {ifeval: 96.7, ifbench: 44.2, ifbenchFast: 39.3, multichallenge: 43.2},
+        sources: {
+          ifeval: 'arXiv:2607.02770',
+          ifbench: 'AA (TR: 44.0)',
+          ifbenchFast: 'Local IFBench (300)',
+          multichallenge: 'Scale Labs',
+        },
+      },
+      {
+        id: 'gemma-4-e2b',
+        name: 'Gemma 4 E2B',
+        provider: 'Google',
+        family: 'gemma-4',
+        deployment: 'local',
+        paramsShort: '5.1B (2.3B)',
+        paramsDetail: '5.1B · 2.3B eff',
+        releasedLabel: 'Apr 2026',
+        releasedYear: 2026.25,
+        scores: {ifeval: 94.6, ifbench: 38.0, ifbenchFast: 33.3, multichallenge: 36.0},
+        sources: {
+          ifeval: 'arXiv:2607.02770',
+          ifbench: 'AA / BenchLM',
+          ifbenchFast: 'Local IFBench (300)',
+          multichallenge: 'Scale Labs',
+        },
+      },
+      {
+        id: 'gemma-3n-e4b',
+        name: 'Gemma 3n E4B',
+        provider: 'Google',
+        family: 'gemma-3',
+        deployment: 'local',
+        paramsShort: '8B (4B)',
+        paramsDetail: '8B · 4B eff · 2025',
+        releasedLabel: 'Jun 2025',
+        releasedYear: 2025.48,
+        scores: {ifeval: null, ifbench: 28.3, ifbenchFast: 28.3, multichallenge: null},
+        sources: {
+          ifbench: 'Local IFBench (300)',
+          ifbenchFast: 'Local IFBench (300)',
+        },
+      },
+      {
+        id: 'gemma-3n-e2b',
+        name: 'Gemma 3n E2B',
+        provider: 'Google',
+        family: 'gemma-3',
+        deployment: 'local',
+        paramsShort: '5B (2B)',
+        paramsDetail: '5B · 2B eff · 2025',
+        releasedLabel: 'Jun 2025',
+        releasedYear: 2025.48,
+        scores: {ifeval: null, ifbench: 23.0, ifbenchFast: 23.0, multichallenge: null},
+        sources: {
+          ifbench: 'Local IFBench (300)',
+          ifbenchFast: 'Local IFBench (300)',
+        },
+      },
+      {
+        id: 'gemma-3-270m',
+        name: 'Gemma 3 270M',
+        provider: 'Google',
+        family: 'gemma-3',
+        deployment: 'local',
+        paramsShort: '270M Dense',
+        paramsDetail: '270M Dense · 2025',
+        releasedLabel: 'Aug 2025',
+        releasedYear: 2025.6,
+        scores: {ifeval: 51.2, ifbench: 16.0, ifbenchFast: 16.0, multichallenge: 10.0},
+        sources: {
+          ifeval: 'Google',
+          ifbench: 'Local IFBench (300)',
+          ifbenchFast: 'Local IFBench (300)',
           multichallenge: 'Public Split (rounded)',
         },
       },
@@ -311,5 +398,58 @@ describe('InstructionFollowingPage', () => {
       .find(g => g.familyId === 'gemini')
       ?.sections.find(s => s.sectionId === 'gemini-3.5');
     expect(targetGemini35?.options.map(o => o.id)).toContain('gemini-3.5-flash-lite');
+  });
+
+  it('groups Gemma 3n into its own section and resolves Local BF16 IFBench citations across Gemma 3 270M, 3n, and 4 Fast', () => {
+    const gemmaDropdown = component.globalFamilyDropdowns.find(g => g.familyId === 'gemma');
+    expect(gemmaDropdown).toBeDefined();
+    expect(gemmaDropdown!.sections.map(s => s.sectionId)).toEqual([
+      'gemma-4',
+      'gemma-3n',
+      'gemma-3',
+    ]);
+    expect(
+      gemmaDropdown!.sections.find(s => s.sectionId === 'gemma-3n')!.options.map(o => o.id)
+    ).toEqual(['gemma-3n-e4b', 'gemma-3n-e2b']);
+    expect(
+      gemmaDropdown!.sections.find(s => s.sectionId === 'gemma-3')!.options.map(o => o.id)
+    ).toEqual(['gemma-3-270m']);
+
+    component.applyQuickSelection('gemma-all');
+    component.enableForecastBenchmark('ifbenchFast');
+
+    const ifbenchRow = component.matrixRows.find(r => r.meta.key === 'ifbench');
+    const fastRow = component.matrixRows.find(r => r.meta.key === 'ifbenchFast');
+    expect(ifbenchRow).toBeDefined();
+    expect(fastRow).toBeDefined();
+
+    // Gemma 4 keeps thinking sources on ifbench while resolving Local BF16 author-run on ifbenchFast
+    const g4_12b_think = ifbenchRow!.cells.find(c => c.modelId === 'gemma-4-12b');
+    const g4_12b_fast = fastRow!.cells.find(c => c.modelId === 'gemma-4-12b');
+    const g4_e4b_fast = fastRow!.cells.find(c => c.modelId === 'gemma-4-e4b');
+    const g4_e2b_fast = fastRow!.cells.find(c => c.modelId === 'gemma-4-e2b');
+    expect(g4_12b_think?.citation?.id).toBe('arxiv-gemma4');
+    expect(g4_12b_fast?.formatted).toBe('42.7%');
+    expect(g4_12b_fast?.citation?.id).toBe('etienne-ifbench');
+    expect(g4_12b_fast?.citation?.isAuthorRun).toBeTrue();
+    expect(g4_12b_fast?.citation?.detail).toContain('Local BF16');
+    expect(g4_e4b_fast?.formatted).toBe('39.3%');
+    expect(g4_e4b_fast?.citation?.id).toBe('etienne-ifbench');
+    expect(g4_e2b_fast?.formatted).toBe('33.3%');
+    expect(g4_e2b_fast?.citation?.id).toBe('etienne-ifbench');
+
+    // Gemma 3n E4B/E2B and Gemma 3 270M resolve Local BF16 on both ifbench and ifbenchFast
+    for (const [id, expected] of [
+      ['gemma-3n-e4b', '28.3%'],
+      ['gemma-3n-e2b', '23.0%'],
+      ['gemma-3-270m', '16.0%'],
+    ] as const) {
+      const thinkCell = ifbenchRow!.cells.find(c => c.modelId === id);
+      const fastCell = fastRow!.cells.find(c => c.modelId === id);
+      expect(thinkCell?.formatted).toBe(expected);
+      expect(thinkCell?.citation?.id).toBe('etienne-ifbench');
+      expect(fastCell?.formatted).toBe(expected);
+      expect(fastCell?.citation?.id).toBe('etienne-ifbench');
+    }
   });
 });
