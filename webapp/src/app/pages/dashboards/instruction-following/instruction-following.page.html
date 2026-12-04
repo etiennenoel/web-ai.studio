@@ -596,22 +596,9 @@
           }
 
           <!-- UNIFIED MULTI-BENCHMARK 2029 FORECAST BY MODEL -->
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <div class="text-[13px] font-semibold if-ink">
-                {{ forecastSectionHeading }}
-              </div>
-
-              @if (selectedBenchmarks.length > 1) {
-                <div class="flex flex-wrap items-center gap-3 text-[11px] if-ink-2">
-                  @for (b of selectedBenchmarks; track b.key) {
-                    <span class="inline-flex items-center gap-1.5 font-medium">
-                      <span class="if-bench-dot w-2 h-2 rounded-full shrink-0" [attr.data-bench]="b.key" aria-hidden="true"></span>
-                      <span>{{ b.title }}@if (b.key === 'ifeval') {<span class="if-ink-3 font-normal ml-1">(verified only)</span>}</span>
-                    </span>
-                  }
-                </div>
-              }
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-2.5">
+            <div class="text-[13px] font-semibold if-ink">
+              {{ forecastSectionHeading }}
             </div>
 
             @if (selectedForecastBenchmarks.length > 0) {
