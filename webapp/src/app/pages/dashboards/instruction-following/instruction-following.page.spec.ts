@@ -1,0 +1,314 @@
+import {CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA, PLATFORM_ID} from '@angular/core';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {ActivatedRoute, Router} from '@angular/router';
+import {of} from 'rxjs';
+
+import {InstructionFollowingDataset} from './interfaces/instruction-following.interface';
+import {InstructionFollowingPage} from './instruction-following.page';
+import {InstructionFollowingDatasetService} from './services/instruction-following-dataset.service';
+
+describe('InstructionFollowingPage', () => {
+  let component: InstructionFollowingPage;
+  let fixture: ComponentFixture<InstructionFollowingPage>;
+
+  const mockDataset: InstructionFollowingDataset = {
+    metadata: {
+      updatedAt: '2026-12-03',
+      version: '1.14.0',
+      notes: 'Test dataset',
+    },
+    presets: [
+      {
+        id: 'gemma-4-vs-gemini',
+        label: 'Gemma 4 vs Gemini',
+        group: 'comparison',
+        cols: [
+          'gemma-4-12b',
+          'gemini-4-carbon',
+          'gemini-4-hydrogen',
+          'gemini-4-neon',
+          'gemini-3.8-flash',
+          'gemini-3.6-flash',
+        ],
+        rows: ['ifbench', 'multichallenge'],
+      },
+    ],
+    models: [
+      {
+        id: 'gemma-4-12b',
+        name: 'Gemma 4 12B',
+        provider: 'Google',
+        family: 'gemma-4',
+        deployment: 'local',
+        paramsShort: '12B Dense',
+        paramsDetail: '12B Dense',
+        releasedLabel: 'Jun 2026',
+        releasedYear: 2026.42,
+        scores: {ifeval: 97.2, ifbench: 74.0, ifbenchFast: null, multichallenge: 54.0},
+        sources: {
+          ifeval: 'arXiv:2607.02770',
+          ifbench: 'arXiv:2607.02770',
+          multichallenge: 'Public Split (rounded)',
+        },
+      },
+      {
+        id: 'gemini-4-carbon',
+        name: 'Gemini 4 Carbon',
+        provider: 'Google',
+        family: 'gemini',
+        deployment: 'server',
+        paramsShort: 'Cloud',
+        paramsDetail: 'Cloud · High',
+        releasedLabel: 'Nov 2026',
+        releasedYear: 2026.86,
+        scores: {ifeval: null, ifbench: 83.3, ifbenchFast: null, multichallenge: 85.9},
+        sources: {
+          ifbench: 'Gemini API IFBench (300)',
+          multichallenge: 'Scale Labs',
+        },
+      },
+      {
+        id: 'gemini-4-hydrogen',
+        name: 'Gemini 4 Hydrogen',
+        provider: 'Google',
+        family: 'gemini',
+        deployment: 'server',
+        paramsShort: 'Cloud',
+        paramsDetail: 'Cloud · Fast',
+        releasedLabel: 'Nov 2026',
+        releasedYear: 2026.86,
+        scores: {ifeval: null, ifbench: 81.3, ifbenchFast: null, multichallenge: 80.6},
+        sources: {
+          ifbench: 'Gemini API IFBench (300)',
+          multichallenge: 'Scale Labs',
+        },
+      },
+      {
+        id: 'gemini-4-neon',
+        name: 'Gemini 4 Neon',
+        provider: 'Google',
+        family: 'gemini',
+        deployment: 'server',
+        paramsShort: 'Cloud',
+        paramsDetail: 'Cloud · Balanced (Audio MC #1)',
+        releasedLabel: 'Nov 2026',
+        releasedYear: 2026.88,
+        scores: {ifeval: null, ifbench: 78.7, ifbenchFast: null, multichallenge: null},
+        sources: {
+          ifbench: 'Gemini API IFBench (300)',
+        },
+      },
+      {
+        id: 'gemini-3.8-flash',
+        name: 'Gemini 3.8 Flash',
+        provider: 'Google',
+        family: 'gemini',
+        deployment: 'server',
+        paramsShort: 'Cloud',
+        paramsDetail: 'Cloud · Medium (default)',
+        releasedLabel: 'Sep 2026',
+        releasedYear: 2026.67,
+        scores: {ifeval: null, ifbench: 82.3, ifbenchFast: null, multichallenge: null},
+        sources: {
+          ifbench: 'Gemini API IFBench (300)',
+        },
+      },
+      {
+        id: 'gemini-3.6-flash',
+        name: 'Gemini 3.6 Flash',
+        provider: 'Google',
+        family: 'gemini',
+        deployment: 'server',
+        paramsShort: 'Cloud',
+        paramsDetail: 'Cloud · Medium (default)',
+        releasedLabel: 'Jul 2026',
+        releasedYear: 2026.55,
+        scores: {ifeval: null, ifbench: 77.0, ifbenchFast: null, multichallenge: null},
+        sources: {
+          ifbench: 'Gemini API IFBench (300)',
+        },
+      },
+      {
+        id: 'gemini-3.5-flash',
+        name: 'Gemini 3.5 Flash',
+        provider: 'Google',
+        family: 'gemini',
+        deployment: 'server',
+        paramsShort: 'Cloud',
+        paramsDetail: 'Cloud · High / Minimal',
+        releasedLabel: 'May 2026',
+        releasedYear: 2026.38,
+        scores: {ifeval: null, ifbench: 76.3, ifbenchFast: 47.3, multichallenge: null},
+        sources: {
+          ifbench: 'AA',
+          ifbenchFast: 'AA',
+        },
+      },
+      {
+        id: 'gemini-3.5-flash-lite',
+        name: 'Gemini 3.5 Flash-Lite',
+        provider: 'Google',
+        family: 'gemini',
+        deployment: 'server',
+        paramsShort: 'Cloud',
+        paramsDetail: 'Cloud · Minimal (default)',
+        releasedLabel: 'Jul 2026',
+        releasedYear: 2026.55,
+        scores: {ifeval: null, ifbench: null, ifbenchFast: 47.3, multichallenge: null},
+        sources: {
+          ifbenchFast: 'Gemini API IFBench (300)',
+        },
+      },
+    ],
+    lineages: [
+      {
+        id: 'gemma-4-12b',
+        title: 'Gemma 4 12B',
+        subtitle: '12B Dense',
+        shortMeta: 'from Gemma 3 12B',
+        dumbbellSub: '3 12B → 4 12B',
+        points: [
+          {year: 2025.2, score: 36.7, label: 'Gemma 3 12B', date: 'Mar 2025'},
+          {year: 2026.42, score: 74.0, label: 'Gemma 4 12B', date: 'Jun 2026'},
+        ],
+      },
+    ],
+    benchmarkLineages: {
+      ifbenchFast: [],
+      ifeval: [],
+      multichallenge: [],
+    },
+    defaultTrackedLineages: ['gemma-4-12b'],
+    serverTargets: {
+      ifbench: [
+        {id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', score: 83.3, estimated: false},
+        {id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', score: 82.3, estimated: false},
+        {id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', score: 81.3, estimated: false},
+        {id: 'gemini-4-neon', name: 'Gemini 4 Neon', score: 78.7, estimated: false},
+        {id: 'gemini-3.6-flash', name: 'Gemini 3.6 Flash', score: 77.0, estimated: false},
+        {id: 'gemini-3.5-flash', name: 'Gemini 3.5 Flash', score: 76.3, estimated: false},
+      ],
+      ifbenchFast: [
+        {id: 'gemini-3.5-flash', name: 'Gemini 3.5 Flash (Fast)', score: 47.3, estimated: false},
+        {
+          id: 'gemini-3.5-flash-lite',
+          name: 'Gemini 3.5 Flash-Lite (Fast)',
+          score: 47.3,
+          estimated: false,
+        },
+      ],
+      ifeval: [],
+      multichallenge: [
+        {id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', score: 85.9, estimated: false},
+        {id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', score: 80.6, estimated: false},
+      ],
+    },
+  };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [InstructionFollowingPage],
+      providers: [
+        {
+          provide: InstructionFollowingDatasetService,
+          useValue: {load: () => of(mockDataset)},
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: {snapshot: {queryParams: {}}},
+        },
+        {
+          provide: Router,
+          useValue: {navigate: jasmine.createSpy('navigate').and.resolveTo(true)},
+        },
+        {provide: PLATFORM_ID, useValue: 'browser'},
+      ],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(InstructionFollowingPage);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('groups Gemini 4 and Gemini 3.x Flash models into Gemini sections across model and Target Server pickers', () => {
+    const geminiDropdown = component.globalFamilyDropdowns.find(g => g.familyId === 'gemini');
+    expect(geminiDropdown).toBeDefined();
+    expect(geminiDropdown!.sections.map(s => s.sectionId)).toEqual([
+      'gemini-4',
+      'gemini-3.8',
+      'gemini-3.6',
+      'gemini-3.5',
+    ]);
+    expect(
+      geminiDropdown!.sections.find(s => s.sectionId === 'gemini-4')!.options.map(o => o.id)
+    ).toEqual(['gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon']);
+    expect(
+      geminiDropdown!.sections.find(s => s.sectionId === 'gemini-3.8')!.options.map(o => o.id)
+    ).toEqual(['gemini-3.8-flash']);
+    expect(
+      geminiDropdown!.sections.find(s => s.sectionId === 'gemini-3.6')!.options.map(o => o.id)
+    ).toEqual(['gemini-3.6-flash']);
+    expect(
+      geminiDropdown!.sections.find(s => s.sectionId === 'gemini-3.5')!.options.map(o => o.id)
+    ).toEqual(['gemini-3.5-flash', 'gemini-3.5-flash-lite']);
+
+    // Verify Target Server picker puts all Gemini targets under Gemini without leaking to Other
+    const targetGemini = component.forecastTargetFamilyGroups.find(g => g.familyId === 'gemini');
+    const targetOther = component.forecastTargetFamilyGroups.find(g => g.familyId === 'other');
+    expect(targetGemini).toBeDefined();
+    expect(targetOther).toBeUndefined();
+    expect(targetGemini!.sections.map(s => s.sectionId)).toEqual([
+      'gemini-4',
+      'gemini-3.8',
+      'gemini-3.6',
+      'gemini-3.5',
+    ]);
+    expect(
+      targetGemini!.sections.find(s => s.sectionId === 'gemini-4')!.options.map(o => o.id)
+    ).toEqual(['gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon']);
+  });
+
+  it('resolves distinct first-party Gemini API IFBench citations including Carbon safety-refusal and Flash-Lite minimal notes', () => {
+    const ifbenchRow = component.matrixRows.find(r => r.meta.key === 'ifbench');
+    expect(ifbenchRow).toBeDefined();
+
+    const carbonCell = ifbenchRow!.cells.find(c => c.modelId === 'gemini-4-carbon');
+    const hydrogenCell = ifbenchRow!.cells.find(c => c.modelId === 'gemini-4-hydrogen');
+    const neonCell = ifbenchRow!.cells.find(c => c.modelId === 'gemini-4-neon');
+    const flash38Cell = ifbenchRow!.cells.find(c => c.modelId === 'gemini-3.8-flash');
+    const flash36Cell = ifbenchRow!.cells.find(c => c.modelId === 'gemini-3.6-flash');
+
+    expect(carbonCell?.formatted).toBe('83.3%');
+    expect(carbonCell?.isWinner).toBeTrue();
+    expect(carbonCell?.citation?.id).toBe('etienne-gemini-ifbench-carbon');
+    expect(carbonCell?.citation?.isAuthorRun).toBeTrue();
+    expect(carbonCell?.citation?.detail).toContain('safety filter refusal');
+    expect(carbonCell?.citation?.detail).toContain('google-genai 3.7.0');
+    expect(carbonCell?.citation?.detail).toContain('Dec 3, 2026');
+
+    expect(hydrogenCell?.citation?.id).toBe('etienne-gemini-ifbench');
+    expect(neonCell?.citation?.id).toBe('etienne-gemini-ifbench');
+    expect(flash38Cell?.citation?.id).toBe('etienne-gemini-ifbench');
+    expect(flash36Cell?.citation?.id).toBe('etienne-gemini-ifbench');
+    expect(hydrogenCell?.citation?.index).toBe(flash38Cell?.citation?.index);
+    expect(carbonCell?.citation?.index).not.toBe(hydrogenCell?.citation?.index);
+
+    // Selecting gemini-3.5-flash-lite enables ifbenchFast and resolves the minimal/0-thought citation
+    component.toggleModel('gemini-3.5-flash-lite');
+    expect(component.state.rows).toContain('ifbenchFast');
+
+    const fastRow = component.matrixRows.find(r => r.meta.key === 'ifbenchFast');
+    const flashLiteCell = fastRow?.cells.find(c => c.modelId === 'gemini-3.5-flash-lite');
+    expect(flashLiteCell?.formatted).toBe('47.3%');
+    expect(flashLiteCell?.citation?.id).toBe('etienne-gemini-ifbench-fast');
+    expect(flashLiteCell?.citation?.detail).toContain('thinking_level="minimal"');
+    expect(flashLiteCell?.citation?.detail).toContain('0 thought tokens');
+
+    // Target Server picker now includes gemini-3.5-flash-lite under Gemini 3.5
+    const targetGemini35 = component.forecastTargetFamilyGroups
+      .find(g => g.familyId === 'gemini')
+      ?.sections.find(s => s.sectionId === 'gemini-3.5');
+    expect(targetGemini35?.options.map(o => o.id)).toContain('gemini-3.5-flash-lite');
+  });
+});

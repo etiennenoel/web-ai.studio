@@ -1,8 +1,8 @@
 {
   "metadata": {
     "updatedAt": "2026-12-03",
-    "version": "1.13.1",
-    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2 (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), Scale Labs SEAL Text MultiChallenge (Large + Small, including Gemma 4 E4B/E2B and Gemma 3 4B), and MultiChallenge public split for Gemma 1.0–3 1B, Gemma 3 12B, and Gemma 4 12B (whole-integer rounded)."
+    "version": "1.14.0",
+    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2 (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), first-party 300-prompt Gemini Developer API IFBench Prompt-Loose evaluations (google-genai 3.7.0 Interactions API, Dec 3, 2026) for Gemini 4 Carbon/Hydrogen/Neon and Gemini 3.8/3.6 Flash & 3.5 Flash-Lite (minimal/fast mode), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), Scale Labs SEAL Text MultiChallenge (Large + Small, including Gemma 4 E4B/E2B and Gemma 3 4B), and MultiChallenge public split for Gemma 1.0–3 1B, Gemma 3 12B, and Gemma 4 12B (whole-integer rounded)."
   },
   "presets": [
     {
@@ -111,9 +111,11 @@
       "cols": [
         "gemini-4-carbon",
         "gemini-4-hydrogen",
+        "gemini-4-neon",
         "gemini-4-argon"
       ],
       "rows": [
+        "ifbench",
         "multichallenge"
       ]
     },
@@ -122,12 +124,17 @@
       "label": "Gemini 3",
       "group": "family",
       "cols": [
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
         "gemini-3-flash",
         "gemini-3.1-pro",
         "gemini-3-pro"
       ],
       "rows": [
-        "ifbench"
+        "ifbench",
+        "ifbenchFast"
       ]
     },
     {
@@ -978,11 +985,12 @@
       "releasedYear": 2026.86,
       "scores": {
         "ifeval": null,
-        "ifbench": null,
+        "ifbench": 83.3,
         "ifbenchFast": null,
         "multichallenge": 85.9
       },
       "sources": {
+        "ifbench": "Gemini API IFBench (300)",
         "multichallenge": "Scale Labs"
       }
     },
@@ -998,11 +1006,12 @@
       "releasedYear": 2026.86,
       "scores": {
         "ifeval": null,
-        "ifbench": null,
+        "ifbench": 81.3,
         "ifbenchFast": null,
         "multichallenge": 80.6
       },
       "sources": {
+        "ifbench": "Gemini API IFBench (300)",
         "multichallenge": "Scale Labs"
       }
     },
@@ -1038,11 +1047,53 @@
       "releasedYear": 2026.88,
       "scores": {
         "ifeval": null,
-        "ifbench": null,
+        "ifbench": 78.7,
         "ifbenchFast": null,
         "multichallenge": null
       },
-      "sources": {}
+      "sources": {
+        "ifbench": "Gemini API IFBench (300)"
+      }
+    },
+    {
+      "id": "gemini-3.8-flash",
+      "name": "Gemini 3.8 Flash",
+      "provider": "Google",
+      "family": "gemini",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Medium (default)",
+      "releasedLabel": "Sep 2026",
+      "releasedYear": 2026.67,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 82.3,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "Gemini API IFBench (300)"
+      }
+    },
+    {
+      "id": "gemini-3.6-flash",
+      "name": "Gemini 3.6 Flash",
+      "provider": "Google",
+      "family": "gemini",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Medium (default)",
+      "releasedLabel": "Jul 2026",
+      "releasedYear": 2026.55,
+      "scores": {
+        "ifeval": null,
+        "ifbench": 77.0,
+        "ifbenchFast": null,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbench": "Gemini API IFBench (300)"
+      }
     },
     {
       "id": "gemini-3-flash",
@@ -1476,6 +1527,26 @@
       "sources": {
         "ifbench": "AA",
         "ifbenchFast": "AA"
+      }
+    },
+    {
+      "id": "gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash-Lite",
+      "provider": "Google",
+      "family": "gemini",
+      "deployment": "server",
+      "paramsShort": "Cloud",
+      "paramsDetail": "Cloud · Minimal (default)",
+      "releasedLabel": "Jul 2026",
+      "releasedYear": 2026.55,
+      "scores": {
+        "ifeval": null,
+        "ifbench": null,
+        "ifbenchFast": 47.3,
+        "multichallenge": null
+      },
+      "sources": {
+        "ifbenchFast": "Gemini API IFBench (300)"
       }
     },
     {
@@ -2015,6 +2086,147 @@
       ]
     },
     {
+      "id": "gemini-4-carbon",
+      "title": "Gemini 4 Carbon",
+      "subtitle": "Cloud High · Gemini 2.5 Pro → 3 Pro → 4 Carbon",
+      "shortMeta": "from Gemini 2.5 Pro",
+      "dumbbellSub": "Gemini 2.5 Pro → 3 Pro → 4 Carbon",
+      "points": [
+        {
+          "year": 2025.22,
+          "score": 48.7,
+          "label": "Gemini 2.5 Pro",
+          "date": "Mar 2025"
+        },
+        {
+          "year": 2025.88,
+          "score": 70.4,
+          "label": "Gemini 3 Pro",
+          "date": "Nov 2025"
+        },
+        {
+          "year": 2026.86,
+          "score": 83.3,
+          "label": "Gemini 4 Carbon",
+          "date": "Nov 2026"
+        }
+      ]
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "title": "Gemini 4 Hydrogen",
+      "subtitle": "Cloud Fast · Gemini 2.5 Pro → 3 Pro → 4 Hydrogen",
+      "shortMeta": "from Gemini 2.5 Pro",
+      "dumbbellSub": "Gemini 2.5 Pro → 3 Pro → 4 Hydrogen",
+      "points": [
+        {
+          "year": 2025.22,
+          "score": 48.7,
+          "label": "Gemini 2.5 Pro",
+          "date": "Mar 2025"
+        },
+        {
+          "year": 2025.88,
+          "score": 70.4,
+          "label": "Gemini 3 Pro",
+          "date": "Nov 2025"
+        },
+        {
+          "year": 2026.86,
+          "score": 81.3,
+          "label": "Gemini 4 Hydrogen",
+          "date": "Nov 2026"
+        }
+      ]
+    },
+    {
+      "id": "gemini-4-neon",
+      "title": "Gemini 4 Neon",
+      "subtitle": "Cloud Balanced · Gemini 2.5 Pro → 3 Pro → 4 Neon",
+      "shortMeta": "from Gemini 2.5 Pro",
+      "dumbbellSub": "Gemini 2.5 Pro → 3 Pro → 4 Neon",
+      "points": [
+        {
+          "year": 2025.22,
+          "score": 48.7,
+          "label": "Gemini 2.5 Pro",
+          "date": "Mar 2025"
+        },
+        {
+          "year": 2025.88,
+          "score": 70.4,
+          "label": "Gemini 3 Pro",
+          "date": "Nov 2025"
+        },
+        {
+          "year": 2026.88,
+          "score": 78.7,
+          "label": "Gemini 4 Neon",
+          "date": "Nov 2026"
+        }
+      ]
+    },
+    {
+      "id": "gemini-3.8-flash",
+      "title": "Gemini 3.8 Flash",
+      "subtitle": "Cloud Fast · Gemini 2.5 Pro → 3 Flash → 3.6 → 3.8 Flash",
+      "shortMeta": "from Gemini 2.5 Pro",
+      "dumbbellSub": "2.5 Pro → 3 Flash → 3.6 → 3.8 Flash",
+      "points": [
+        {
+          "year": 2025.22,
+          "score": 48.7,
+          "label": "Gemini 2.5 Pro",
+          "date": "Mar 2025"
+        },
+        {
+          "year": 2025.96,
+          "score": 78.0,
+          "label": "Gemini 3 Flash",
+          "date": "Dec 2025"
+        },
+        {
+          "year": 2026.55,
+          "score": 77.0,
+          "label": "Gemini 3.6 Flash",
+          "date": "Jul 2026"
+        },
+        {
+          "year": 2026.67,
+          "score": 82.3,
+          "label": "Gemini 3.8 Flash",
+          "date": "Sep 2026"
+        }
+      ]
+    },
+    {
+      "id": "gemini-3.6-flash",
+      "title": "Gemini 3.6 Flash",
+      "subtitle": "Cloud Fast · Gemini 2.5 Pro → 3 Flash → 3.6 Flash",
+      "shortMeta": "from Gemini 2.5 Pro",
+      "dumbbellSub": "2.5 Pro → 3 Flash → 3.6 Flash",
+      "points": [
+        {
+          "year": 2025.22,
+          "score": 48.7,
+          "label": "Gemini 2.5 Pro",
+          "date": "Mar 2025"
+        },
+        {
+          "year": 2025.96,
+          "score": 78.0,
+          "label": "Gemini 3 Flash",
+          "date": "Dec 2025"
+        },
+        {
+          "year": 2026.55,
+          "score": 77.0,
+          "label": "Gemini 3.6 Flash",
+          "date": "Jul 2026"
+        }
+      ]
+    },
+    {
       "id": "gemini-3.1-pro",
       "title": "Gemini 3.1 Pro",
       "subtitle": "Cloud · Lineage from Gemini 2.5 Pro → 3 Pro",
@@ -2455,6 +2667,12 @@
   "serverTargets": {
     "ifbench": [
       {
+        "id": "gemini-4-carbon",
+        "name": "Gemini 4 Carbon",
+        "score": 83.3,
+        "estimated": false
+      },
+      {
         "id": "grok-4.3",
         "name": "Grok 4.3",
         "score": 83.3,
@@ -2479,9 +2697,21 @@
         "estimated": false
       },
       {
+        "id": "gemini-3.8-flash",
+        "name": "Gemini 3.8 Flash",
+        "score": 82.3,
+        "estimated": false
+      },
+      {
         "id": "nemotron-3-ultra",
         "name": "Nemotron 3 Ultra",
         "score": 81.4,
+        "estimated": false
+      },
+      {
+        "id": "gemini-4-hydrogen",
+        "name": "Gemini 4 Hydrogen",
+        "score": 81.3,
         "estimated": false
       },
       {
@@ -2500,6 +2730,12 @@
         "id": "deepseek-v4-flash",
         "name": "DeepSeek V4 Flash",
         "score": 79.2,
+        "estimated": false
+      },
+      {
+        "id": "gemini-4-neon",
+        "name": "Gemini 4 Neon",
+        "score": 78.7,
         "estimated": false
       },
       {
@@ -2524,6 +2760,12 @@
         "id": "gemini-3.1-pro",
         "name": "Gemini 3.1 Pro",
         "score": 77.1,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3.6-flash",
+        "name": "Gemini 3.6 Flash",
+        "score": 77.0,
         "estimated": false
       },
       {
@@ -2657,6 +2899,12 @@
       {
         "id": "gemini-3.5-flash",
         "name": "Gemini 3.5 Flash (Fast)",
+        "score": 47.3,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3.5-flash-lite",
+        "name": "Gemini 3.5 Flash-Lite (Fast)",
         "score": 47.3,
         "estimated": false
       },

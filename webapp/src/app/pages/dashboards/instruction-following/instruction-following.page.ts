@@ -48,7 +48,7 @@ const UNIFIED_BENCHMARKS: ReadonlyArray<MatrixRowMeta> = [
     chipLabel: 'IFBench (Thinking)',
     shortSubtitle: '58 unseen rules · 2024→2029',
     description: '58 unseen out-of-domain rules · prompt-level loose',
-    source: 'Artificial Analysis + arXiv:2607.02770 + Local IFBench (300)',
+    source: 'Artificial Analysis + arXiv:2607.02770 + Local & Gemini API IFBench (300)',
   },
   {
     key: 'ifbenchFast',
@@ -56,7 +56,7 @@ const UNIFIED_BENCHMARKS: ReadonlyArray<MatrixRowMeta> = [
     chipLabel: 'IFBench (Fast)',
     shortSubtitle: 'Non-reasoning · 2024→2029',
     description: '58 unseen out-of-domain rules · no reasoning',
-    source: 'Artificial Analysis + Local IFBench (300)',
+    source: 'Artificial Analysis + Local & Gemini API IFBench (300)',
   },
   {
     key: 'ifeval',
@@ -113,6 +113,8 @@ const MODEL_FAMILY_SPECS: ReadonlyArray<ModelFamilySpec> = [
     logoUrl: '/images/ai-logos/gemini-color.svg',
     sections: [
       {sectionId: 'gemini-4', label: 'Gemini 4', matchId: id => id.startsWith('gemini-4')},
+      {sectionId: 'gemini-3.8', label: 'Gemini 3.8', matchId: id => id.startsWith('gemini-3.8')},
+      {sectionId: 'gemini-3.6', label: 'Gemini 3.6', matchId: id => id.startsWith('gemini-3.6')},
       {sectionId: 'gemini-3.5', label: 'Gemini 3.5', matchId: id => id.startsWith('gemini-3.5')},
       {
         sectionId: 'gemini-3',
@@ -1120,6 +1122,39 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       ''
     ).trim();
 
+    if (raw === 'Gemini API IFBench (300)') {
+      if (bench === 'ifbenchFast') {
+        return {
+          id: 'etienne-gemini-ifbench-fast',
+          title: 'Benchmark run by Etienne Noel',
+          detail:
+            'First-party AllenAI IFBench (300 prompts, prompt-level loose, official ifbench strict & loose verifiers) via Google Gemini Developer API (google-genai 3.7.0 Interactions API, store=False, default thinking_level="minimal" / 0 thought tokens, max_output_tokens=16384–32768, final output_text only). Run Dec 3, 2026.',
+          url: 'https://etiennenoel.com',
+          urlLabel: 'etiennenoel.com',
+          isAuthorRun: true,
+        };
+      }
+      if (model.id === 'gemini-4-carbon') {
+        return {
+          id: 'etienne-gemini-ifbench-carbon',
+          title: 'Benchmark run by Etienne Noel',
+          detail:
+            'First-party AllenAI IFBench (300 prompts, prompt-level loose, official ifbench strict & loose verifiers) via Google Gemini Developer API (google-genai 3.7.0 Interactions API, store=False, default thinking_level="medium", max_output_tokens=16384–32768, final output_text only with thought steps excluded). 1/300 prompts triggered an inherent safety filter refusal (code: "safety") and was scored as failed (0). Run Dec 3, 2026.',
+          url: 'https://etiennenoel.com',
+          urlLabel: 'etiennenoel.com',
+          isAuthorRun: true,
+        };
+      }
+      return {
+        id: 'etienne-gemini-ifbench',
+        title: 'Benchmark run by Etienne Noel',
+        detail:
+          'First-party AllenAI IFBench (300 prompts, prompt-level loose, official ifbench strict & loose verifiers) via Google Gemini Developer API (google-genai 3.7.0 Interactions API, store=False, default thinking_level, max_output_tokens=16384–32768, final output_text only with thought steps excluded). Run Dec 3, 2026.',
+        url: 'https://etiennenoel.com',
+        urlLabel: 'etiennenoel.com',
+        isAuthorRun: true,
+      };
+    }
     if (raw === 'Local IFBench (300)') {
       return {
         id: 'etienne-ifbench',
