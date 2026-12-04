@@ -558,6 +558,20 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     return this.matrixModels.filter(m => m.deployment === 'local').length;
   }
 
+  get isAllPlotted(): boolean {
+    return this.matrixModels.length > 0 && this.plottedModelCount === this.matrixModels.length;
+  }
+
+  get isOnlyLocalPlotted(): boolean {
+    const localCount = this.localMatrixModelCount;
+    if (localCount === 0 || this.plottedModelCount !== localCount) {
+      return false;
+    }
+    return this.matrixModels
+      .filter(m => m.deployment === 'local')
+      .every(m => this.plottedSet.has(m.id));
+  }
+
   togglePlotModel(modelId: string): void {
     if (!this.state.cols.includes(modelId)) {
       return;

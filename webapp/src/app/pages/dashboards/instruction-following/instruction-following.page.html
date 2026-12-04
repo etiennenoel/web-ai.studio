@@ -109,7 +109,7 @@
           </div>
 
           <div #matrixCard class="if-card rounded-xl relative w-fit max-w-full">
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto rounded-xl">
               <table class="if-table">
                 <thead>
                   <tr cdkDropList
@@ -253,49 +253,61 @@
                 </tbody>
 
                 <tfoot>
-                  <tr class="if-meta-row" style="border-top: 1px solid var(--if-border)">
-                    <th scope="row" class="if-sticky px-3 py-2 text-left align-middle">
-                      <div class="flex items-center gap-1.5 font-mono text-[9.5px] font-semibold tracking-wider if-ink-3">
-                        <span>SHOW IN CHARTS</span>
-                        <span class="tabular-nums opacity-80">{{ plottedModelCount }}/{{ matrixModels.length }}</span>
+                  <tr class="if-plot-row">
+                    <th scope="row" class="if-sticky px-3 py-2.5 text-left align-middle font-normal">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="inline-flex items-center gap-1.5 text-[12px] font-semibold if-ink leading-snug">
+                          <i class="bi bi-arrow-down-circle-fill text-[12px] if-local shrink-0" aria-hidden="true"></i>
+                          <span>Show below</span>
+                        </span>
+                        <span class="font-mono text-[10px] font-semibold px-1.5 py-px rounded tabular-nums"
+                              [class.if-pill-local]="plottedModelCount > 0"
+                              [class.if-seg]="plottedModelCount === 0"
+                              [class.if-ink-3]="plottedModelCount === 0">
+                          {{ plottedModelCount }}/{{ matrixModels.length }}
+                        </span>
                       </div>
-                      <div class="flex items-center gap-1.5 text-[10px] font-medium mt-0.5">
+                      <div class="text-[10.5px] if-ink-2 mt-0.5 leading-snug">
+                        Progress &amp; 2029 forecast charts
+                      </div>
+                      <div class="if-seg inline-flex items-center p-0.5 rounded-md mt-1.5 gap-0.5"
+                           role="group"
+                           aria-label="Quick select models to show in charts below">
                         <button type="button"
-                                class="bg-transparent border-0 p-0 cursor-pointer"
-                                [class.if-local]="plottedModelCount === matrixModels.length"
-                                [class.if-ink-3]="plottedModelCount !== matrixModels.length"
+                                class="if-tab px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors"
+                                [class.active]="isAllPlotted"
+                                [class.is-local]="isAllPlotted"
                                 (click)="setPlottedPreset('all')">All</button>
                         @if (localMatrixModelCount > 0 && localMatrixModelCount < matrixModels.length) {
-                          <span class="if-ink-3" aria-hidden="true">·</span>
                           <button type="button"
-                                  class="bg-transparent border-0 p-0 cursor-pointer if-ink-2 hover:if-local"
+                                  class="if-tab px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors"
+                                  [class.active]="isOnlyLocalPlotted"
+                                  [class.is-local]="isOnlyLocalPlotted"
                                   (click)="setPlottedPreset('local')">Local</button>
                         }
-                        @if (plottedModelCount > 0) {
-                          <span class="if-ink-3" aria-hidden="true">·</span>
-                          <button type="button"
-                                  class="bg-transparent border-0 p-0 cursor-pointer if-ink-3 hover:if-ink"
-                                  (click)="setPlottedPreset('none')">None</button>
-                        }
+                        <button type="button"
+                                class="if-tab px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors"
+                                [class.active]="plottedModelCount === 0"
+                                (click)="setPlottedPreset('none')">None</button>
                       </div>
                     </th>
 
                     @for (model of matrixModels; track model.id) {
-                      <td class="px-1.5 py-2 text-center align-middle whitespace-nowrap">
+                      <td class="px-1.5 py-2.5 text-center align-middle whitespace-nowrap">
                         <button type="button"
                                 role="switch"
                                 [attr.aria-checked]="isModelPlotted(model.id)"
-                                [attr.aria-label]="(isModelPlotted(model.id) ? 'Hide ' : 'Show ') + model.name + ' in Progress and Forecast charts'"
-                                class="if-srv-chip inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-medium transition-colors"
-                                [class.active-family]="isModelPlotted(model.id)"
+                                [attr.aria-label]="(isModelPlotted(model.id) ? 'Hide ' : 'Show ') + model.name + ' in Progress and Forecast charts below'"
+                                [title]="model.name + (isModelPlotted(model.id) ? ' — shown in charts below (click to hide)' : ' — hidden from charts below (click to show)')"
+                                class="if-switch inline-flex items-center align-middle"
+                                [class.on]="isModelPlotted(model.id)"
                                 (click)="togglePlotModel(model.id)">
-                          <span class="text-[10px] leading-none" aria-hidden="true">{{ isModelPlotted(model.id) ? '✓' : '+' }}</span>
-                          <span>Plot</span>
+                          <span aria-hidden="true"></span>
                         </button>
                       </td>
                     }
 
-                    <td class="if-add-col !bg-transparent"></td>
+                    <td class="if-add-col"></td>
                   </tr>
                 </tfoot>
               </table>
@@ -386,7 +398,7 @@
             <h2 class="text-[17px] font-semibold tracking-tight if-ink m-0">Progress &amp; Projections</h2>
             @if (plottedModelCount > 0 && plottedModelCount < matrixModels.length) {
               <span class="text-[11px] if-ink-3">
-                Showing {{ plottedModelCount }} of {{ matrixModels.length }} table models · Toggle columns in <strong class="if-ink-2 font-medium">Show in charts</strong> above
+                Showing {{ plottedModelCount }} of {{ matrixModels.length }} table models · Toggle switches in <strong class="if-ink-2 font-medium">Show below</strong> above
               </span>
             }
           </div>
@@ -395,7 +407,7 @@
             <div class="if-card rounded-xl px-6 py-8 text-center">
               <p class="text-[13.5px] font-semibold if-ink m-0">No models selected for Progress &amp; Forecast charts</p>
               <p class="text-[12px] if-ink-2 mt-1 mb-3.5">
-                Toggle any model column in the <strong class="if-ink font-medium">Show in charts</strong> row at the bottom of the matrix above.
+                Turn on any model switch in the <strong class="if-ink font-medium">Show below</strong> row at the bottom of the matrix above.
               </p>
               <div class="flex flex-wrap items-center justify-center gap-1.5">
                 @if (localMatrixModelCount > 0) {

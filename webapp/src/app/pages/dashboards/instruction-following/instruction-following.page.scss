@@ -100,6 +100,16 @@
   th, td { background: var(--if-bg-subtle); border-bottom: 1px solid var(--if-border-soft); color: var(--if-ink-2); }
   th { color: var(--if-ink-3); }
 }
+.if-plot-row { th, td { background: var(--if-bg-subtle); border-top: 1.5px solid var(--if-border); } }
+.if-switch {
+  width: 34px; height: 19px; padding: 2px; border: none; border-radius: 999px; cursor: pointer;
+  background: light-dark(#cbd5e1, #334155); transition: background-color 150ms ease;
+  &:hover:not(.on) { background: light-dark(#94a3b8, #475569); }
+  &.on { background: light-dark(#2563eb, #3b82f6); }
+  &:focus-visible { outline: 2px solid var(--if-local); outline-offset: 2px; }
+  span { width: 15px; height: 15px; border-radius: 999px; background: light-dark(#fff, #94a3b8); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22); transition: transform 150ms ease, background-color 150ms ease; display: block; }
+  &.on span { transform: translateX(15px); background: #fff; }
+}
 .if-bench-row { border-bottom: 1px solid var(--if-border-soft); &:last-child { border-bottom: none; } }
 .if-cite-sup {
   border: none; background: transparent; padding: 0 2px; cursor: pointer;
