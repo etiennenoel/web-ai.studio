@@ -85,6 +85,41 @@ describe('InstructionFollowingUrlSerialiser', () => {
     expect(InstructionFollowingUrlSerialiser.toParams(defaults, defaults)).toEqual({});
   });
 
+  it('honors explicit preset plottedCols (including server models) while preserving cols order and clean bare URLs', () => {
+    const customPresetDataset: InstructionFollowingDataset = {
+      ...dataset,
+      presets: [
+        {
+          id: 'gemma-4-vs-gemini',
+          label: 'Gemma 4 vs Gemini',
+          group: 'comparison',
+          cols: ['gemma-4-31b', 'gemini-3.1-pro', 'claude-fable-5.2'],
+          plottedCols: ['claude-fable-5.2', 'gemma-4-31b', 'unknown-id'],
+          rows: ['ifbench', 'ifbenchFast', 'multichallenge'],
+        },
+      ],
+    };
+
+    const defaults = InstructionFollowingUrlSerialiser.buildDefaults(customPresetDataset);
+    expect(defaults.cols).toEqual(['gemma-4-31b', 'gemini-3.1-pro', 'claude-fable-5.2']);
+    expect(defaults.plottedCols).toEqual(['gemma-4-31b', 'claude-fable-5.2']);
+    expect(defaults.rows).toEqual(['ifbench', 'ifbenchFast', 'multichallenge']);
+    expect(InstructionFollowingUrlSerialiser.toParams(defaults, defaults)).toEqual({});
+
+    // Passing the exact same explicit query params restores the exact default state
+    const restored = InstructionFollowingUrlSerialiser.fromParams(
+      {
+        cols: 'gemma-4-31b,gemini-3.1-pro,claude-fable-5.2',
+        plot: 'gemma-4-31b,claude-fable-5.2',
+        rows: 'ifbench,ifbenchFast,multichallenge',
+      },
+      customPresetDataset,
+      defaults
+    );
+    expect(restored).toEqual(defaults);
+    expect(InstructionFollowingUrlSerialiser.toParams(restored, defaults)).toEqual({});
+  });
+
   it('serialises and parses shared model selection, plotted chart subset, unified rows, and forecast pace cleanly', () => {
     const defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
     const custom = {
