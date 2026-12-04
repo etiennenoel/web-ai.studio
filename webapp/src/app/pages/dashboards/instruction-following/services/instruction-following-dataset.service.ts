@@ -13,7 +13,7 @@ import {
   ServerTargetOption,
 } from '../interfaces/instruction-following.interface';
 
-const DATASET_VERSION = '1.16.0';
+const DATASET_VERSION = '1.16.1';
 const DATASET_URL = `/data/instruction-following-benchmarks.json?v=${DATASET_VERSION}`;
 const ALLOWED_MATRIX_ROWS: ReadonlySet<MatrixRowKey> = new Set([
   'ifbench',
@@ -208,6 +208,12 @@ export class InstructionFollowingDatasetService {
       const cols = p['cols'].filter(
         (c): c is string => typeof c === 'string' && allowedModelIds.has(c)
       );
+      const colSet = new Set(cols);
+      const rawPlottedCols = Array.isArray(p['plottedCols'])
+        ? p['plottedCols'].filter((c): c is string => typeof c === 'string' && colSet.has(c))
+        : [];
+      const plottedCols =
+        rawPlottedCols.length > 0 ? cols.filter(c => rawPlottedCols.includes(c)) : undefined;
       const rawRows = Array.isArray(p['rows'])
         ? p['rows'].filter(
             (r): r is MatrixRowKey => typeof r === 'string' && ALLOWED_MATRIX_ROWS.has(r as MatrixRowKey)
@@ -219,7 +225,7 @@ export class InstructionFollowingDatasetService {
           ? 'family'
           : 'comparison';
       if (cols.length > 0) {
-        out.push({id, label, group, cols, rows});
+        out.push({id, label, group, cols, ...(plottedCols ? {plottedCols} : {}), rows});
       }
     }
     return out;

@@ -1,7 +1,7 @@
 {
   "metadata": {
     "updatedAt": "2026-12-04",
-    "version": "1.16.0",
+    "version": "1.16.1",
     "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local BF16 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2, Gemma 3 270M, Gemma 3n E2B/E4B, and Gemma 4 E2B/E4B/12B non-reasoning fast mode (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), first-party 300-prompt Gemini Developer API IFBench Prompt-Loose evaluations (google-genai Interactions API, max_output_tokens=65536, seed=42, Dec 3–4, 2026) across 11 runs for Gemini 4 Carbon/Hydrogen/Neon and Gemini 3.8/3.6 Flash & 3.5 Flash-Lite (default thinking plus low/minimal reasoning modes: 0 thought toks for minimal vs 42/837/1,530/2,020 avg thought toks/prompt for low), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), Scale Labs SEAL Text MultiChallenge (Large + Small, including Gemma 4 E4B/E2B and Gemma 3 4B), and MultiChallenge public split for Gemma 1.0–3 1B, Gemma 3 12B, and Gemma 4 12B (whole-integer rounded)."
   },
   "presets": [
@@ -13,15 +13,23 @@
         "gemma-4-12b",
         "gemma-4-e4b",
         "gemma-4-e2b",
-        "gemini-4-hydrogen",
-        "gemini-4-argon",
         "gemini-4-carbon",
+        "gemini-4-neon",
+        "gemini-4-hydrogen",
+        "gemini-3.8-flash",
         "gemini-3.5-flash",
-        "gemini-3-flash",
         "gemini-3.1-pro"
+      ],
+      "plottedCols": [
+        "gemma-4-12b",
+        "gemma-4-e4b",
+        "gemma-4-e2b",
+        "gemini-4-neon",
+        "gemini-3.8-flash"
       ],
       "rows": [
         "ifbench",
+        "ifbenchFast",
         "multichallenge"
       ]
     },

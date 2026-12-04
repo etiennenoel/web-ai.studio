@@ -43,12 +43,19 @@ export class InstructionFollowingUrlSerialiser {
       dataset.presets.find(p => p.id === 'gemma-4') ??
       dataset.presets[0];
     const defaultCols = defaultPreset?.cols ?? dataset.models.slice(0, 4).map(m => m.id);
+    const defaultColSet = new Set(defaultCols);
+    const presetPlottedCols = (defaultPreset?.plottedCols ?? []).filter(id => defaultColSet.has(id));
     const modelById = new Map(dataset.models.map(m => [m.id, m]));
     const localDefaultCols = defaultCols.filter(id => modelById.get(id)?.deployment === 'local');
-    const defaultPlottedCols = localDefaultCols.length > 0 ? localDefaultCols : [...defaultCols];
+    const defaultPlottedCols =
+      presetPlottedCols.length > 0
+        ? defaultCols.filter(id => presetPlottedCols.includes(id))
+        : localDefaultCols.length > 0
+          ? localDefaultCols
+          : [...defaultCols];
     const defaultRows: MatrixRowKey[] = defaultPreset?.rows?.length
       ? [...defaultPreset.rows]
-      : ['ifbench', 'multichallenge'];
+      : ['ifbench', 'ifbenchFast', 'multichallenge'];
     const defaultProjectionTarget =
       dataset.serverTargets.ifbench.find(t => t.id === 'gemini-3.5-flash')?.id ??
       dataset.serverTargets.ifbench.find(t => t.id === 'qwen3.8-max')?.id ??

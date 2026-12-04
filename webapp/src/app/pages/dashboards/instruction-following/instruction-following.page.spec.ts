@@ -505,4 +505,30 @@ describe('InstructionFollowingPage', () => {
       expect(fastCell?.citation?.id).toBe('etienne-ifbench');
     }
   });
+
+  it('renders the active benchmark color legend directly above the forecast graphs', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const legend = el.querySelector('[data-testid="forecast-benchmark-legend"]');
+    expect(legend).not.toBeNull();
+
+    const dots = Array.from(legend!.querySelectorAll('.if-bench-dot')).map(node =>
+      node.getAttribute('data-bench')
+    );
+    expect(dots).toEqual(['ifbench', 'multichallenge']);
+    expect(legend!.textContent).toContain('IFBench (Thinking)');
+    expect(legend!.textContent).toContain('MultiChallenge');
+
+    // Enabling IFBench (Fast) and IFEval immediately updates the forecast color legend
+    component.toggleMatrixRow('ifbenchFast');
+    component.toggleMatrixRow('ifeval');
+    fixture.detectChanges();
+
+    const updatedDots = Array.from(
+      el.querySelectorAll('[data-testid="forecast-benchmark-legend"] .if-bench-dot')
+    ).map(node => node.getAttribute('data-bench'));
+    expect(updatedDots).toEqual(['ifbench', 'ifbenchFast', 'ifeval', 'multichallenge']);
+    expect(
+      el.querySelector('[data-testid="forecast-benchmark-legend"]')?.textContent
+    ).toContain('(verified only)');
+  });
 });

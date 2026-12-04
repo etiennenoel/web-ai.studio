@@ -95,6 +95,7 @@ export interface MatrixPreset {
   label: string;
   group: PresetGroup;
   cols: string[];
+  plottedCols?: string[];
   rows: MatrixRowKey[];
 }
 

@@ -717,7 +717,7 @@
 
           <!-- Unified Single Target Server Bar (mirrors top Models bar brands & generation sections) -->
           @if (selectedForecastBenchmarks.length > 0 && forecastTargetFamilyGroups.length > 0) {
-            <div class="if-subtle rounded-xl px-3.5 py-2 mb-3.5 flex items-center gap-1.5 flex-wrap">
+            <div class="if-subtle rounded-xl px-3.5 py-2 mb-2.5 flex items-center gap-1.5 flex-wrap">
               <span class="text-[11px] font-medium if-ink-2 mr-0.5">Target server:</span>
 
               @for (group of forecastTargetFamilyGroups; track group.familyId) {
@@ -836,6 +836,23 @@
           }
 
           @if (multiForecastCards.length > 0) {
+            @if (selectedBenchmarks.length > 0) {
+              <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 mb-2.5 text-[11.5px] if-ink-2"
+                   data-testid="forecast-benchmark-legend"
+                   aria-label="Forecast benchmark colors">
+                <span class="text-[11px] font-medium if-ink-3">Benchmarks:</span>
+                @for (b of selectedBenchmarks; track b.key) {
+                  <span class="inline-flex items-center gap-1.5 font-medium" [attr.data-bench]="b.key">
+                    <span class="if-bench-dot w-2.5 h-2.5 rounded-full shrink-0" [attr.data-bench]="b.key" aria-hidden="true"></span>
+                    <span class="if-ink">{{ b.title }}</span>
+                    @if (b.key === 'ifeval') {
+                      <span class="text-[10.5px] if-ink-3 font-normal">(verified only)</span>
+                    }
+                  </span>
+                }
+              </div>
+            }
+
             <div class="grid grid-cols-1 gap-3"
                  [style.max-width.px]="multiForecastCards.length === 1 ? 680 : null"
                  [class.lg:grid-cols-2]="multiForecastCards.length >= 2"

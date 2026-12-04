@@ -253,7 +253,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   state: InstructionFollowingViewState = {
     cols: [],
     plottedCols: [],
-    rows: ['ifbench', 'multichallenge'],
+    rows: ['ifbench', 'ifbenchFast', 'multichallenge'],
     projectionBenchmark: 'ifbench',
     projectionTargetId: 'gemini-3.5-flash',
     pace: 'optimistic',
