@@ -105,6 +105,15 @@
   th { color: var(--if-ink-3); }
 }
 .if-bench-row { border-bottom: 1px solid var(--if-border-soft); &:last-child { border-bottom: none; } }
+.if-cite-sup {
+  font-size: 9px; font-weight: 600; line-height: 1; margin-left: 2px; transform: translateY(-4px);
+  color: var(--if-ink-3); text-decoration: none;
+  &:hover, &.is-active { color: var(--if-local); text-decoration: underline; }
+}
+.if-cite-item {
+  color: var(--if-ink-2); text-decoration: none;
+  &:hover, &.is-active { background: var(--if-local-soft); color: var(--if-ink); }
+}
 .if-add-col { border-left: 1px dashed var(--if-border); }
 .if-add-btn {
   border: 1.5px dashed var(--if-border-strong); background: var(--if-bg-subtle); color: var(--if-ink); cursor: pointer;

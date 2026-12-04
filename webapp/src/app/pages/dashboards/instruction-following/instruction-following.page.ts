@@ -18,6 +18,7 @@ import {
   MatrixRowKey,
   MatrixRowMeta,
   MatrixRowViewModel,
+  MatrixSourceCitation,
   ModelForecastCardViewModel,
   MultiDumbbellLayoutViewModel,
   ProjectionDropdownOption,
@@ -67,7 +68,7 @@ const UNIFIED_BENCHMARKS: ReadonlyArray<MatrixRowMeta> = [
     chipLabel: 'MultiChallenge',
     shortSubtitle: 'Multi-turn · 2024→2026',
     description: 'Multi-turn chat memory, editing & steering (Text)',
-    source: 'Scale Labs SEAL + Public Split (Gemma 1.0–3 1B, rounded)',
+    source: 'Scale Labs SEAL + Public Split (Gemma 1.0–3 1B, 3 12B, 4 12B)',
   },
 ];
 
@@ -124,6 +125,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   hoveredDumbbellLaneKey: string | null = null;
   hoveredDumbbellPopover: DumbbellHoverPopover | null = null;
   hoveredForecastPopover: ForecastHoverPopover | null = null;
+  hoveredCitationIndex: number | null = null;
 
   readonly benchmarks = UNIFIED_BENCHMARKS;
   readonly forecastBox = FORECAST_CHART_BOX;
@@ -136,6 +138,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   forecastTargetFamilyGroups: TargetFamilyGroupViewModel[] = [];
   matrixModels: BenchmarkModel[] = [];
   matrixRows: MatrixRowViewModel[] = [];
+  matrixCitations: MatrixSourceCitation[] = [];
   benchmarkToggles: MatrixBenchmarkToggleViewModel[] = [];
   multiDumbbellLayout: MultiDumbbellLayoutViewModel = ForecastCalculator.buildMultiDumbbellLayout(
     [],
@@ -740,7 +743,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       sourceBadge: 'Scale SEAL + Public Split',
       noteLead: 'MultiChallenge methodology & harness note:',
       noteBody:
-        'Cloud models, Gemma 4 E4B (43.2%), Gemma 4 E2B (36.0%), Gemma 3 4B (22.8%), and Nemotron Bolt E4B (56.0%) use Scale Labs SEAL. Earlier Gemma 1.0–3 1B models use the MultiChallenge public split rounded to whole integers.',
+        'Cloud models, Gemma 4 E4B (43.2%), Gemma 4 E2B (36.0%), Gemma 3 4B (22.8%), and Nemotron Bolt E4B (56.0%) use Scale Labs SEAL. Gemma 1.0–3 1B, Gemma 3 12B, and Gemma 4 12B use the MultiChallenge public split rounded to whole integers (benchmark run by Etienne Noel).',
     };
   }
 
@@ -849,6 +852,20 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     const totalCount = this.matrixModels.length;
     const toggles: MatrixBenchmarkToggleViewModel[] = [];
     const visibleRows: MatrixRowViewModel[] = [];
+    const citationMap = new Map<string, MatrixSourceCitation>();
+
+    const getCitation = (bench: BenchmarkKey, model: BenchmarkModel): MatrixSourceCitation => {
+      const spec = this.resolveCitationSpec(bench, model);
+      let existing = citationMap.get(spec.id);
+      if (!existing) {
+        existing = {
+          ...spec,
+          index: citationMap.size + 1,
+        };
+        citationMap.set(spec.id, existing);
+      }
+      return existing;
+    };
 
     for (const meta of UNIFIED_BENCHMARKS) {
       const rawValues = this.matrixModels.map(m => {
@@ -885,6 +902,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
             value: val,
             formatted: val !== null ? `${val.toFixed(1)}%` : '—',
             isWinner,
+            citation: val !== null ? getCitation(meta.key, model) : null,
           };
         }),
       });
@@ -892,6 +910,138 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
     this.benchmarkToggles = toggles;
     this.matrixRows = visibleRows;
+    this.matrixCitations = [...citationMap.values()];
+  }
+
+  private resolveCitationSpec(
+    bench: BenchmarkKey,
+    model: BenchmarkModel
+  ): {id: string; label: string; url: string; isAuthorRun?: boolean} {
+    const raw = (
+      model.sources[bench] ??
+      (bench === 'ifbenchFast' ? model.sources.ifbench : undefined) ??
+      ''
+    ).trim();
+
+    if (raw === 'Local IFBench (300)') {
+      return {
+        id: 'etienne-ifbench',
+        label: 'Benchmark run by Etienne Noel — Local 300-prompt IFBench (etiennenoel.com)',
+        url: 'https://etiennenoel.com',
+        isAuthorRun: true,
+      };
+    }
+    if (raw === 'Public Split (rounded)') {
+      return {
+        id: 'etienne-multichallenge',
+        label: 'Benchmark run by Etienne Noel — MultiChallenge Public Split, rounded (etiennenoel.com)',
+        url: 'https://etiennenoel.com',
+        isAuthorRun: true,
+      };
+    }
+    if (raw === 'Scale Labs') {
+      return {
+        id: 'scale-multichallenge',
+        label: 'Scale Labs SEAL — Text MultiChallenge Leaderboard',
+        url: 'https://scale.com/leaderboard/multichallenge',
+      };
+    }
+    if (raw.startsWith('arXiv:2607.02770')) {
+      return {
+        id: 'arxiv-gemma4',
+        label: 'Gemma 4 Technical Report (arXiv:2607.02770)',
+        url: 'https://arxiv.org/abs/2607.02770',
+      };
+    }
+    if (raw.startsWith('arXiv:2503.19786')) {
+      return {
+        id: 'arxiv-gemma3',
+        label: 'Gemma 3 Technical Report (arXiv:2503.19786)',
+        url: 'https://arxiv.org/abs/2503.19786',
+      };
+    }
+    if (raw === 'AA / HF' && bench === 'ifbench') {
+      return {
+        id: 'hf-qwen35-4b',
+        label: 'Qwen3.5-4B Model Card (Hugging Face)',
+        url: 'https://huggingface.co/Qwen/Qwen3.5-4B',
+      };
+    }
+    if (raw.startsWith('AA') || bench === 'ifbench' || bench === 'ifbenchFast') {
+      return {
+        id: 'aa-ifbench',
+        label: 'Artificial Analysis — IFBench Leaderboard',
+        url: 'https://artificialanalysis.ai/evaluations/ifbench',
+      };
+    }
+    if (raw === 'HF OLLv2') {
+      return {
+        id: 'hf-ollv2',
+        label: 'Hugging Face Open LLM Leaderboard v2',
+        url: 'https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard',
+      };
+    }
+    if (raw === 'Google') {
+      if (model.id.startsWith('gemma-3')) {
+        return {
+          id: 'google-gemma3-card',
+          label: 'Google — Gemma 3 Model Card',
+          url: 'https://ai.google.dev/gemma/docs/core/model_card_3',
+        };
+      }
+      return {
+        id: 'google-gemini25',
+        label: 'Google DeepMind — Gemini 2.5 Pro',
+        url: 'https://deepmind.google/models/gemini/pro/',
+      };
+    }
+    if (raw === 'Qwen' || raw === 'Qwen3.5 card') {
+      return {
+        id: 'qwen-cards',
+        label: 'Alibaba Qwen Official Model Cards (Hugging Face)',
+        url: 'https://huggingface.co/Qwen',
+      };
+    }
+    if (raw === 'Anthropic') {
+      return {
+        id: 'anthropic-claude37',
+        label: 'Anthropic — Claude 3.7 Sonnet System Card',
+        url: 'https://www.anthropic.com/claude-3-7-sonnet-system-card',
+      };
+    }
+    if (raw.startsWith('Meta')) {
+      return {
+        id: 'meta-llama3',
+        label: 'Meta — Llama 3.1 / 3.2 Model Cards',
+        url: 'https://huggingface.co/meta-llama',
+      };
+    }
+    if (raw.startsWith('Microsoft')) {
+      return {
+        id: 'microsoft-phi4',
+        label: 'Microsoft — Phi-4 Technical Report (arXiv:2412.08905)',
+        url: 'https://arxiv.org/abs/2412.08905',
+      };
+    }
+    if (raw.startsWith('Mistral')) {
+      return {
+        id: 'mistral-ministral3',
+        label: 'Mistral AI — Ministral 3 Model Cards',
+        url: 'https://huggingface.co/mistralai',
+      };
+    }
+    if (raw === 'Hugging Face') {
+      return {
+        id: 'hf-smollm3',
+        label: 'Hugging Face — SmolLM3-3B Model Card',
+        url: 'https://huggingface.co/HuggingFaceTB/SmolLM3-3B',
+      };
+    }
+    return {
+      id: `source-${bench}-${raw || 'default'}`,
+      label: raw || 'Official benchmark source',
+      url: 'https://artificialanalysis.ai/evaluations/ifbench',
+    };
   }
 
   private computeCoveredAncestors(

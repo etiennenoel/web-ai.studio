@@ -129,6 +129,14 @@ export interface MatrixBenchmarkToggleViewModel {
   active: boolean;
 }
 
+export interface MatrixSourceCitation {
+  id: string;
+  index: number;
+  label: string;
+  url: string;
+  isAuthorRun?: boolean;
+}
+
 export interface MatrixRowViewModel {
   meta: MatrixRowMeta;
   cells: Array<{
@@ -136,6 +144,7 @@ export interface MatrixRowViewModel {
     value: number | null;
     formatted: string;
     isWinner: boolean;
+    citation: MatrixSourceCitation | null;
   }>;
 }
 

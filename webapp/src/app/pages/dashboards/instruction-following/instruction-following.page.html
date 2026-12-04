@@ -220,13 +220,28 @@
                         <td class="px-2 py-2.5 text-center align-middle whitespace-nowrap">
                           @if (cell.value === null) {
                             <span class="if-ink-3 opacity-50 text-[12px]">—</span>
-                          } @else if (cell.isWinner) {
-                            <span class="if-pill-win inline-block px-2 py-0.5 rounded-md text-[12.5px] font-bold tabular-nums">
-                              {{ cell.formatted }}
-                            </span>
                           } @else {
-                            <span class="text-[12.5px] font-normal tabular-nums if-ink">
-                              {{ cell.formatted }}
+                            <span class="inline-flex items-baseline justify-center">
+                              @if (cell.isWinner) {
+                                <span class="if-pill-win inline-block px-2 py-0.5 rounded-md text-[12.5px] font-bold tabular-nums">
+                                  {{ cell.formatted }}
+                                </span>
+                              } @else {
+                                <span class="text-[12.5px] font-normal tabular-nums if-ink">
+                                  {{ cell.formatted }}
+                                </span>
+                              }
+                              @if (cell.citation; as cite) {
+                                <a class="if-cite-sup tabular-nums"
+                                   [class.is-active]="hoveredCitationIndex === cite.index"
+                                   [href]="cite.url"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   [title]="'[' + cite.index + '] ' + cite.label"
+                                   [attr.aria-label]="'Source ' + cite.index + ': ' + cite.label"
+                                   (mouseenter)="hoveredCitationIndex = cite.index"
+                                   (mouseleave)="hoveredCitationIndex = null">{{ cite.index }}</a>
+                              }
                             </span>
                           }
                         </td>
@@ -275,6 +290,26 @@
               </div>
             }
           </div>
+
+          <!-- Per-cell Numbered Sources Ledger -->
+          @if (matrixCitations.length > 0) {
+            <div class="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[11px] if-ink-2">
+              <span class="font-mono text-[9.5px] font-semibold tracking-wider if-ink-3 uppercase">Sources:</span>
+              @for (cite of matrixCitations; track cite.id) {
+                <a class="if-cite-item inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors"
+                   [class.is-active]="hoveredCitationIndex === cite.index"
+                   [href]="cite.url"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   (mouseenter)="hoveredCitationIndex = cite.index"
+                   (mouseleave)="hoveredCitationIndex = null">
+                  <span class="font-mono text-[10px] font-semibold if-local tabular-nums">[{{ cite.index }}]</span>
+                  <span>{{ cite.label }}</span>
+                  <i class="bi bi-box-arrow-up-right text-[9px] opacity-60" aria-hidden="true"></i>
+                </a>
+              }
+            </div>
+          }
         </section>
 
         <!-- ══════════════════════════════════════════════════════════════════ -->
