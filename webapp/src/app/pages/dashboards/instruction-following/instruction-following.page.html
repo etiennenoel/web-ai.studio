@@ -89,10 +89,15 @@
                 <button type="button"
                         class="if-row-chip inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-colors"
                         [class.active]="toggle.active"
+                        [attr.data-bench]="toggle.key"
                         [attr.aria-pressed]="toggle.active"
                         [disabled]="toggle.active && state.rows.length <= 1"
                         [title]="toggle.active && state.rows.length <= 1 ? 'At least one benchmark row must remain visible' : (toggle.active ? 'Hide ' + toggle.label : 'Show ' + toggle.label)"
                         (click)="toggleMatrixRow(toggle.key)">
+                  <span class="if-bench-dot w-1.5 h-1.5 rounded-full shrink-0"
+                        [attr.data-bench]="toggle.key"
+                        [style.opacity]="toggle.active ? 1 : 0.45"
+                        aria-hidden="true"></span>
                   <span class="text-[10.5px] leading-none" aria-hidden="true">{{ toggle.active ? '✓' : '+' }}</span>
                   <span>{{ toggle.label }}</span>
                   <span class="if-row-cov font-mono text-[10px] font-normal px-1.5 py-px rounded tabular-nums">
@@ -103,8 +108,8 @@
             </div>
           </div>
 
-          <div class="if-card rounded-xl relative w-fit max-w-full">
-            <div class="overflow-x-auto">
+          <div #matrixCard class="if-card rounded-xl relative w-fit max-w-full">
+            <div class="overflow-x-auto rounded-xl">
               <table class="if-table">
                 <thead>
                   <tr cdkDropList
@@ -143,6 +148,14 @@
                                     [attr.aria-label]="'Remove ' + model.name"
                                     title="Remove column">×</button>
                           </div>
+                        </div>
+
+                        <div class="flex items-center justify-center h-4 mb-1">
+                          @if (logoForModelId(model.id); as logo) {
+                            <img [src]="logo" alt="" class="w-4 h-4 object-contain" aria-hidden="true" />
+                          } @else {
+                            <i class="bi bi-cpu text-[13px] if-ink-3" aria-hidden="true"></i>
+                          }
                         </div>
 
                         <div class="text-[12px] font-semibold leading-snug tracking-tight if-ink">
@@ -186,7 +199,10 @@
                     <tr class="if-bench-row">
                       <th scope="row" class="if-sticky px-3 py-2.5 text-left align-middle font-normal">
                         <div class="flex items-start justify-between gap-2">
-                          <div class="flex flex-wrap items-center gap-1.5">
+                          <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="if-bench-dot w-2 h-2 rounded-full shrink-0"
+                                  [attr.data-bench]="row.meta.key"
+                                  aria-hidden="true"></span>
                             <span class="text-[12.5px] font-semibold if-ink leading-snug">{{ row.meta.title }}</span>
                           </div>
                           <button type="button"
@@ -204,13 +220,28 @@
                         <td class="px-2 py-2.5 text-center align-middle whitespace-nowrap">
                           @if (cell.value === null) {
                             <span class="if-ink-3 opacity-50 text-[12px]">—</span>
-                          } @else if (cell.isWinner) {
-                            <span class="if-pill-win inline-block px-2 py-0.5 rounded-md text-[12.5px] font-bold tabular-nums">
-                              {{ cell.formatted }}
-                            </span>
                           } @else {
-                            <span class="text-[12.5px] font-normal tabular-nums if-ink">
-                              {{ cell.formatted }}
+                            <span class="inline-flex items-baseline justify-center">
+                              @if (cell.isWinner) {
+                                <span class="if-pill-win inline-block px-2 py-0.5 rounded-md text-[12.5px] font-bold tabular-nums">
+                                  {{ cell.formatted }}
+                                </span>
+                              } @else {
+                                <span class="text-[12.5px] font-normal tabular-nums if-ink">
+                                  {{ cell.formatted }}
+                                </span>
+                              }
+                              @if (cell.citation; as cite) {
+                                <button #citeBtn
+                                        type="button"
+                                        class="if-cite-sup tabular-nums"
+                                        [class.is-active]="activeCitationPopover?.cellKey === (row.meta.key + '::' + cell.modelId)"
+                                        [attr.aria-expanded]="activeCitationPopover?.cellKey === (row.meta.key + '::' + cell.modelId)"
+                                        [attr.aria-label]="'View source ' + cite.index + ' for ' + cell.modelName + ' ' + row.meta.title"
+                                        (mouseenter)="openCitationPopover(row.meta, cell, citeBtn, matrixCard, false)"
+                                        (mouseleave)="scheduleCitationClose()"
+                                        (click)="openCitationPopover(row.meta, cell, citeBtn, matrixCard, true, $event)">{{ cite.index }}</button>
+                              }
                             </span>
                           }
                         </td>
@@ -220,6 +251,65 @@
                     </tr>
                   }
                 </tbody>
+
+                <tfoot>
+                  <tr class="if-plot-row">
+                    <th scope="row" class="if-sticky px-3 py-2.5 text-left align-middle font-normal">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="inline-flex items-center gap-1.5 text-[12px] font-semibold if-ink leading-snug">
+                          <i class="bi bi-arrow-down-circle-fill text-[12px] if-local shrink-0" aria-hidden="true"></i>
+                          <span>Show below</span>
+                        </span>
+                        <span class="font-mono text-[10px] font-semibold px-1.5 py-px rounded tabular-nums"
+                              [class.if-pill-local]="plottedModelCount > 0"
+                              [class.if-seg]="plottedModelCount === 0"
+                              [class.if-ink-3]="plottedModelCount === 0">
+                          {{ plottedModelCount }}/{{ matrixModels.length }}
+                        </span>
+                      </div>
+                      <div class="text-[10.5px] if-ink-2 mt-0.5 leading-snug">
+                        Progress &amp; 2029 forecast charts
+                      </div>
+                      <div class="if-seg inline-flex items-center p-0.5 rounded-md mt-1.5 gap-0.5"
+                           role="group"
+                           aria-label="Quick select models to show in charts below">
+                        <button type="button"
+                                class="if-tab px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors"
+                                [class.active]="isAllPlotted"
+                                [class.is-local]="isAllPlotted"
+                                (click)="setPlottedPreset('all')">All</button>
+                        @if (localMatrixModelCount > 0 && localMatrixModelCount < matrixModels.length) {
+                          <button type="button"
+                                  class="if-tab px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors"
+                                  [class.active]="isOnlyLocalPlotted"
+                                  [class.is-local]="isOnlyLocalPlotted"
+                                  (click)="setPlottedPreset('local')">Local</button>
+                        }
+                        <button type="button"
+                                class="if-tab px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors"
+                                [class.active]="plottedModelCount === 0"
+                                (click)="setPlottedPreset('none')">None</button>
+                      </div>
+                    </th>
+
+                    @for (model of matrixModels; track model.id) {
+                      <td class="px-1.5 py-2.5 text-center align-middle whitespace-nowrap">
+                        <button type="button"
+                                role="switch"
+                                [attr.aria-checked]="isModelPlotted(model.id)"
+                                [attr.aria-label]="(isModelPlotted(model.id) ? 'Hide ' : 'Show ') + model.name + ' in Progress and Forecast charts below'"
+                                [title]="model.name + (isModelPlotted(model.id) ? ' — shown in charts below (click to hide)' : ' — hidden from charts below (click to show)')"
+                                class="if-switch inline-flex items-center align-middle"
+                                [class.on]="isModelPlotted(model.id)"
+                                (click)="togglePlotModel(model.id)">
+                          <span aria-hidden="true"></span>
+                        </button>
+                      </td>
+                    }
+
+                    <td class="if-add-col"></td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
 
@@ -258,181 +348,316 @@
                 </div>
               </div>
             }
+
+            <!-- Interactive Per-Cell Source Citation Popover -->
+            @if (activeCitationPopover; as pop) {
+              <div class="if-popover absolute z-30 rounded-xl px-3.5 py-2.5 w-[290px] max-w-[calc(100vw-2rem)] text-left"
+                   role="dialog"
+                   [attr.aria-label]="'Source details for ' + pop.modelName"
+                   [style.left.px]="pop.leftPx"
+                   [style.top.px]="pop.topPx"
+                   [style.transform]="pop.alignRight ? 'translateX(calc(-100% + 14px))' : 'translateX(-14px)'"
+                   (mouseenter)="cancelCitationCloseTimer()"
+                   (mouseleave)="scheduleCitationClose()"
+                   (click)="$event.stopPropagation()">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <div class="inline-flex items-center gap-1.5 min-w-0">
+                    <span class="if-pill-local font-mono text-[9.5px] font-semibold px-1.5 py-px rounded tabular-nums shrink-0">[{{ pop.citation.index }}]</span>
+                    <span class="text-[11px] font-medium if-ink-2 truncate">{{ pop.modelName }} · {{ pop.scoreFormatted }}</span>
+                  </div>
+                  <button type="button"
+                          class="if-icon-btn w-4 h-4 rounded text-[12px] inline-flex items-center justify-center leading-none shrink-0"
+                          aria-label="Close source popover"
+                          (click)="closeCitationPopover($event)">×</button>
+                </div>
+
+                <div class="text-[12.5px] font-semibold if-ink leading-snug">
+                  {{ pop.citation.title }}
+                </div>
+                <p class="text-[11px] if-ink-2 mt-1 mb-2 leading-relaxed">
+                  {{ pop.citation.detail }}
+                </p>
+
+                <a class="if-cite-link inline-flex items-center gap-1.5 text-[11px] font-medium"
+                   [href]="pop.citation.url"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                  <span>{{ pop.citation.urlLabel }}</span>
+                  <i class="bi bi-box-arrow-up-right text-[10px]" aria-hidden="true"></i>
+                </a>
+              </div>
+            }
           </div>
         </section>
 
         <!-- ══════════════════════════════════════════════════════════════════ -->
-        <!-- SECTION 2: PROGRESS & PROJECTIONS (SAME UNIFIED BENCHMARK LIST)   -->
+        <!-- SECTION 2: PROGRESS & PROJECTIONS (DRIVEN BY TOP BENCHMARKS BAR)  -->
         <!-- ══════════════════════════════════════════════════════════════════ -->
         <section class="mt-7 pt-6 border-t" style="border-color: var(--if-border)" aria-label="Progress and projections">
-          <div class="mb-4">
-            <h2 class="text-[17px] font-semibold tracking-tight if-ink m-0 mb-2.5">Progress &amp; Projections</h2>
-
-            <div class="inline-flex flex-wrap gap-1.5" role="group" aria-label="Select projection benchmark">
-              @for (b of benchmarks; track b.key) {
-                <button type="button"
-                        class="if-bcard inline-flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors"
-                        [class.active]="state.projectionBenchmark === b.key"
-                        (click)="setProjectionBenchmark(b.key)">
-                  <span class="if-bcard-dot w-1.5 h-1.5 rounded-full" aria-hidden="true"></span>
-                  <div class="text-left">
-                    <div class="text-[12px] font-semibold leading-tight">{{ b.title }}</div>
-                    <div class="text-[10px] opacity-80 mt-0.5">{{ b.shortSubtitle }}</div>
-                  </div>
-                </button>
-              }
-            </div>
+          <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 class="text-[17px] font-semibold tracking-tight if-ink m-0">Progress &amp; Projections</h2>
+            @if (plottedModelCount > 0 && plottedModelCount < matrixModels.length) {
+              <span class="text-[11px] if-ink-3">
+                Showing {{ plottedModelCount }} of {{ matrixModels.length }} table models · Toggle switches in <strong class="if-ink-2 font-medium">Show below</strong> above
+              </span>
+            }
           </div>
 
-          <!-- MEASURED PROGRESS OVER TIME (UNIFIED ACROSS ALL 5 BENCHMARKS) -->
-          @if (dumbbellRows.length > 0) {
-            <div class="mb-2">
-              <div class="text-[13px] font-semibold if-ink">
-                Measured Progress Over Time ({{ projectionBenchmarkLabel }})
+          @if (plottedModelCount === 0) {
+            <div class="if-card rounded-xl px-6 py-8 text-center">
+              <p class="text-[13.5px] font-semibold if-ink m-0">No models selected for Progress &amp; Forecast charts</p>
+              <p class="text-[12px] if-ink-2 mt-1 mb-3.5">
+                Turn on any model switch in the <strong class="if-ink font-medium">Show below</strong> row at the bottom of the matrix above.
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
+                @if (localMatrixModelCount > 0) {
+                  <button type="button"
+                          class="if-srv-chip active-family inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium"
+                          (click)="setPlottedPreset('local')">
+                    Show local models ({{ localMatrixModelCount }})
+                  </button>
+                }
+                <button type="button"
+                        class="if-srv-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium"
+                        (click)="setPlottedPreset('all')">
+                  Show all columns ({{ matrixModels.length }})
+                </button>
               </div>
+            </div>
+          } @else {
+
+          <!-- MEASURED PROGRESS OVER TIME (UNIFIED MULTI-BENCHMARK TABLE) -->
+          @if (multiDumbbellLayout.groups.length > 0) {
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="text-[13px] font-semibold if-ink">
+                {{ measuredProgressHeading }}
+              </div>
+
+              @if (selectedBenchmarks.length > 1) {
+                <div class="flex flex-wrap items-center gap-3 text-[11px] if-ink-2">
+                  @for (b of selectedBenchmarks; track b.key) {
+                    <span class="inline-flex items-center gap-1.5 font-medium">
+                      <span class="if-bench-dot w-2 h-2 rounded-full shrink-0" [attr.data-bench]="b.key" aria-hidden="true"></span>
+                      <span>{{ b.title }}</span>
+                    </span>
+                  }
+                </div>
+              }
             </div>
 
             <div #dumbbellCard class="if-card relative rounded-xl px-4 pt-3 pb-2.5 mb-6">
               <div class="overflow-x-auto">
                 <svg #dumbbellSvg
-                     [attr.viewBox]="'0 0 ' + dumbbellBox.width + ' ' + dumbbellHeight"
+                     [attr.viewBox]="'0 0 ' + multiDumbbellLayout.width + ' ' + multiDumbbellLayout.height"
                      class="w-full max-w-[1120px] min-w-[740px] block cursor-crosshair"
                      role="img"
-                     [attr.aria-label]="'Measured improvements over time on ' + projectionBenchmarkLabel"
+                     [attr.aria-label]="measuredProgressHeading"
                      (mousemove)="onDumbbellMouseMove($event, dumbbellSvg, dumbbellCard)"
                      (mouseleave)="onDumbbellMouseLeave()">
                   <defs>
-                    <marker id="if-arr-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                      <path d="M 1 2 L 8 5 L 1 8 z" class="s-local" />
+                    <marker id="if-arr-ifbench" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse" data-bench="ifbench">
+                      <path d="M 1 2 L 8 5 L 1 8 z" class="s-b" />
+                    </marker>
+                    <marker id="if-arr-ifbenchFast" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse" data-bench="ifbenchFast">
+                      <path d="M 1 2 L 8 5 L 1 8 z" class="s-b" />
+                    </marker>
+                    <marker id="if-arr-ifeval" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse" data-bench="ifeval">
+                      <path d="M 1 2 L 8 5 L 1 8 z" class="s-b" />
+                    </marker>
+                    <marker id="if-arr-multichallenge" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse" data-bench="multichallenge">
+                      <path d="M 1 2 L 8 5 L 1 8 z" class="s-b" />
                     </marker>
                   </defs>
 
-                  <text x="4" y="16" font-size="10" font-weight="700" class="s-ink-3 font-mono">MODEL</text>
+                  <text x="6" y="16" font-size="10" font-weight="700" class="s-ink-3 font-mono">MODEL</text>
+                  @if (multiDumbbellLayout.showBenchmarkCol) {
+                    <text [attr.x]="multiDumbbellLayout.colBenchX" y="16" font-size="10" font-weight="700" class="s-ink-3 font-mono">BENCHMARK &amp; LINEAGE</text>
+                  }
+                  <text [attr.x]="multiDumbbellLayout.colGainX" y="16" text-anchor="end" font-size="10" font-weight="700" class="s-ink-3 font-mono">GAIN</text>
 
                   @for (pct of pctTicks; track pct) {
-                    <line [attr.x1]="dumbbellX(pct)" [attr.y1]="dumbbellBox.top - 4"
-                          [attr.x2]="dumbbellX(pct)" [attr.y2]="dumbbellBox.top + dumbbellRows.length * dumbbellBox.rowHeight - 2"
+                    <line [attr.x1]="dumbbellX(pct)" [attr.y1]="multiDumbbellLayout.top - 4"
+                          [attr.x2]="dumbbellX(pct)" [attr.y2]="multiDumbbellLayout.gridBottom"
                           class="s-grid" stroke-width="1" />
-                    <text [attr.x]="dumbbellX(pct)" [attr.y]="dumbbellBox.top + dumbbellRows.length * dumbbellBox.rowHeight + 15"
+                    <text [attr.x]="dumbbellX(pct)" [attr.y]="multiDumbbellLayout.gridBottom + 15"
                           text-anchor="middle" font-size="10" class="s-ink-3 tabular-nums">{{ pct }}%</text>
                   }
 
-                  @for (row of dumbbellRows; track row.id; let i = $index) {
+                  @for (grp of multiDumbbellLayout.groups; track grp.modelId; let gi = $index) {
                     <g>
-                      @if (hoveredDumbbellId === row.id) {
-                        <rect x="0" [attr.y]="dumbbellBox.top + i * dumbbellBox.rowHeight" [attr.width]="dumbbellBox.width"
-                              [attr.height]="dumbbellBox.rowHeight - 2" rx="8" class="s-track" opacity="0.55" />
+                      @if (gi > 0) {
+                        <line x1="0" [attr.y1]="grp.y0 - (multiDumbbellLayout.showBenchmarkCol ? 4 : 2)"
+                              [attr.x2]="multiDumbbellLayout.width" [attr.y2]="grp.y0 - (multiDumbbellLayout.showBenchmarkCol ? 4 : 2)"
+                              class="s-stroke-bdr" stroke-width="1" />
                       }
 
-                      @if (i > 0) {
-                        <line x1="0" [attr.y1]="dumbbellBox.top + i * dumbbellBox.rowHeight - 1"
-                              [attr.x2]="dumbbellBox.width" [attr.y2]="dumbbellBox.top + i * dumbbellBox.rowHeight - 1"
-                              class="s-grid" stroke-width="1" />
+                      @if (multiDumbbellLayout.showBenchmarkCol && grp.lanes.length > 1) {
+                        <rect x="0" [attr.y]="grp.y0 + 4" width="2.5" [attr.height]="grp.y1 - grp.y0 - 8"
+                              rx="1.25" class="s-peer" />
                       }
 
-                      @if (logoForModelId(row.id); as logo) {
-                        <image [attr.href]="logo" x="4" [attr.y]="row.cy - 15" width="14" height="14" />
+                      @if (logoForModelId(grp.modelId); as logo) {
+                        <image [attr.href]="logo" [attr.x]="multiDumbbellLayout.showBenchmarkCol ? 8 : 4"
+                               [attr.y]="grp.midY - 14" width="14" height="14" />
                       }
-                      <text x="23" [attr.y]="row.cy - 4" font-size="12.5" font-weight="600"
-                            [attr.class]="row.kind === 'no-data' ? 's-ink-2' : 's-ink'">{{ row.title }}</text>
-                      @if (row.segments.length > 1) {
-                        <text [attr.x]="dumbbellBox.left - 14" [attr.y]="row.cy - 4" text-anchor="end"
-                              font-size="10.5" font-weight="700"
-                              [attr.class]="row.gain >= 0 ? 's-win tabular-nums' : 's-neg tabular-nums'">{{ row.gainFormatted }}</text>
-                        @if (row.shortSpan) {
-                          <text [attr.x]="dumbbellBox.left - 14" [attr.y]="row.cy + 11" text-anchor="end"
-                                font-size="9.5" class="s-ink-3 font-mono tabular-nums">{{ row.shortSpan }}</text>
-                        }
-                      } @else if (row.shortSpan) {
-                        <text [attr.x]="dumbbellBox.left - 14" [attr.y]="row.cy - 4.5" text-anchor="end"
-                              font-size="9.5" class="s-ink-3 font-mono tabular-nums">{{ row.shortSpan }}</text>
-                      }
-                      @if (row.sub) {
-                        <text x="23" [attr.y]="row.cy + 11" font-size="10" class="s-ink-3">{{ row.sub }}</text>
+                      <text [attr.x]="multiDumbbellLayout.showBenchmarkCol ? 27 : 23" [attr.y]="grp.midY - 3"
+                            font-size="12.5" font-weight="600"
+                            [attr.class]="grp.hasData ? 's-ink' : 's-ink-2'">{{ grp.title }}</text>
+                      @if (multiDumbbellLayout.showBenchmarkCol) {
+                        <text x="27" [attr.y]="grp.midY + 11" font-size="10" class="s-ink-3">{{ grp.meta }}</text>
+                      } @else if (grp.lanes[0]?.sub) {
+                        <text x="23" [attr.y]="grp.midY + 11" font-size="10" class="s-ink-3">{{ grp.lanes[0].sub }}</text>
                       }
 
-                      <!-- Base 0–100% Track -->
-                      <line [attr.x1]="dumbbellBox.left" [attr.y1]="row.cy"
-                            [attr.x2]="dumbbellBox.right" [attr.y2]="row.cy"
-                            class="s-stroke-track" stroke-width="6" stroke-linecap="round"
-                            [attr.opacity]="row.kind === 'no-data' ? 0.55 : 1" />
+                      @for (lane of grp.lanes; track lane.key; let li = $index) {
+                        <g [attr.data-bench]="lane.benchmark ?? 'ifbench'">
+                          @if (hoveredDumbbellLaneKey === lane.key) {
+                            <rect [attr.x]="multiDumbbellLayout.showBenchmarkCol ? multiDumbbellLayout.colBenchX - 8 : 0"
+                                  [attr.y]="lane.y0 + 1"
+                                  [attr.width]="multiDumbbellLayout.showBenchmarkCol ? multiDumbbellLayout.width - multiDumbbellLayout.colBenchX + 8 : multiDumbbellLayout.width"
+                                  [attr.height]="lane.y1 - lane.y0 - 2"
+                                  rx="8" class="s-track" opacity="0.55" />
+                          }
 
-                      @if (row.kind === 'no-data') {
-                        <rect [attr.x]="row.midX - 88" [attr.y]="row.cy - 11" width="176" height="22" rx="11"
-                              class="s-fc-bg" stroke-width="1" style="stroke: var(--if-border)" />
-                        <text [attr.x]="row.midX" [attr.y]="row.cy + 3.5" text-anchor="middle"
-                              font-size="10.5" font-weight="500" class="s-ink-3">No data for this benchmark</text>
-                      } @else if (row.kind === 'single') {
-                        <circle [attr.cx]="row.x2" [attr.cy]="row.cy" r="5" stroke-width="1.8" class="s-dot-now" />
-                        <text [attr.x]="row.endLabelX" [attr.y]="row.cy + 4"
-                              text-anchor="start"
-                              font-size="11.5" font-weight="700" class="s-local s-halo tabular-nums">{{ row.newScore | number:'1.1-1' }}%</text>
-                      } @else {
-                        <!-- Progress Arrow -->
-                        @if (row.showArrowHead) {
-                          <line [attr.x1]="row.x2 >= row.x1 ? row.x1 + 5 : row.x1 - 5" [attr.y1]="row.cy"
-                                [attr.x2]="row.x2 >= row.x1 ? row.x2 - 8 : row.x2 + 8" [attr.y2]="row.cy"
-                                class="s-stroke-local" stroke-width="3" stroke-linecap="round" marker-end="url(#if-arr-blue)" />
-                        } @else {
-                          <line [attr.x1]="row.x1" [attr.y1]="row.cy"
-                                [attr.x2]="row.x2" [attr.y2]="row.cy"
-                                class="s-stroke-local" stroke-width="3" stroke-linecap="round" />
-                        }
+                          @if (li > 0) {
+                            <line [attr.x1]="multiDumbbellLayout.colBenchX" [attr.y1]="lane.y0"
+                                  [attr.x2]="multiDumbbellLayout.trackRight" [attr.y2]="lane.y0"
+                                  class="s-grid" stroke-width="1" stroke-dasharray="3 3" />
+                          }
 
-                        <!-- Per-Segment Gain Pills -->
-                        @for (seg of row.segments; track seg.key) {
-                          <g>
-                            <rect [attr.x]="seg.labelX - seg.pillWidth / 2"
-                                  [attr.y]="seg.above ? row.cy - 27 : row.cy + 10"
-                                  [attr.width]="seg.pillWidth"
-                                  [attr.height]="row.segments.length > 1 ? 17 : 18"
-                                  [attr.rx]="row.segments.length > 1 ? 8.5 : 9"
-                                  [attr.class]="seg.isPositive ? 's-win-pill' : 's-neg-pill'"
-                                  stroke-width="1" />
-                            <text [attr.x]="seg.labelX"
-                                  [attr.y]="seg.above ? (row.segments.length > 1 ? row.cy - 15 : row.cy - 14.5) : row.cy + 22"
-                                  text-anchor="middle"
-                                  [attr.font-size]="row.segments.length > 1 ? 10 : 10.5"
-                                  font-weight="700"
-                                  [attr.class]="seg.isPositive ? 's-win tabular-nums' : 's-neg tabular-nums'">{{ seg.gainShort }}</text>
-                          </g>
-                        }
+                          @if (multiDumbbellLayout.showBenchmarkCol && lane.benchmark) {
+                            @if (lane.kind === 'no-data') {
+                              <circle [attr.cx]="multiDumbbellLayout.colBenchX + 5" [attr.cy]="lane.cy" r="3" class="s-peer" />
+                              <text [attr.x]="multiDumbbellLayout.colBenchX + 14" [attr.y]="lane.cy + 3.5"
+                                    font-size="10.5" font-weight="500" class="s-ink-3">{{ lane.benchmarkLabel }}</text>
+                            } @else {
+                              <circle [attr.cx]="multiDumbbellLayout.colBenchX + 5" [attr.cy]="lane.cy - 6" r="3.5" class="s-b" />
+                              <text [attr.x]="multiDumbbellLayout.colBenchX + 14" [attr.y]="lane.cy - 2.5"
+                                    font-size="11" font-weight="600" class="s-b">{{ lane.benchmarkLabel }}</text>
+                              @if (lane.sub) {
+                                <text [attr.x]="multiDumbbellLayout.colBenchX + 14" [attr.y]="lane.cy + 11"
+                                      font-size="9.5" class="s-ink-3">{{ lane.sub }}</text>
+                              }
+                            }
+                          }
 
-                        <!-- Intermediate Generation Milestones -->
-                        @for (dot of row.intermediateDots; track dot.label) {
-                          <circle [attr.cx]="dot.x" [attr.cy]="row.cy" r="3.6" stroke-width="2" class="s-dot-mid" />
-                        }
+                          @if (lane.kind === 'lineage' && (lane.segments.length > 1 || multiDumbbellLayout.showBenchmarkCol)) {
+                            <text [attr.x]="multiDumbbellLayout.colGainX" [attr.y]="lane.cy - 3" text-anchor="end"
+                                  font-size="10.5" font-weight="700"
+                                  [attr.class]="lane.gain >= 0 ? 's-win tabular-nums' : 's-neg tabular-nums'">{{ lane.gainFormatted }}</text>
+                            @if (lane.shortSpan) {
+                              <text [attr.x]="multiDumbbellLayout.colGainX" [attr.y]="lane.cy + 11" text-anchor="end"
+                                    font-size="9.5" class="s-ink-3 font-mono tabular-nums">{{ lane.shortSpan }}</text>
+                            }
+                          } @else if (lane.shortSpan) {
+                            <text [attr.x]="multiDumbbellLayout.colGainX" [attr.y]="lane.cy - 3.5" text-anchor="end"
+                                  font-size="9.5" class="s-ink-3 font-mono tabular-nums">{{ lane.shortSpan }}</text>
+                          }
 
-                        <!-- Earliest Dot & Score -->
-                        <circle [attr.cx]="row.x1" [attr.cy]="row.cy" r="4.5" stroke-width="2.2" class="s-dot-old" />
-                        <text [attr.x]="row.startLabelX" [attr.y]="row.cy + 4"
-                              [attr.text-anchor]="row.startLabelAnchor"
-                              font-size="11" font-weight="600" class="s-ink-2 s-halo tabular-nums">{{ row.oldScore | number:'1.1-1' }}%</text>
+                          <!-- Base 0–100% Track -->
+                          <line [attr.x1]="multiDumbbellLayout.trackLeft" [attr.y1]="lane.cy"
+                                [attr.x2]="multiDumbbellLayout.trackRight" [attr.y2]="lane.cy"
+                                class="s-stroke-track" [attr.stroke-width]="lane.kind === 'no-data' && multiDumbbellLayout.showBenchmarkCol ? 4 : 5.5" stroke-linecap="round"
+                                [attr.opacity]="lane.kind === 'no-data' ? 0.55 : 1" />
 
-                        <!-- Latest Dot & Score -->
-                        <circle [attr.cx]="row.x2" [attr.cy]="row.cy" r="5" stroke-width="1.8" class="s-dot-now" />
-                        <text [attr.x]="row.endLabelX" [attr.y]="row.cy + 4"
-                              [attr.text-anchor]="row.endLabelAnchor"
-                              font-size="11.5" font-weight="700" class="s-local s-halo tabular-nums">{{ row.newScore | number:'1.1-1' }}%</text>
+                          @if (lane.kind === 'no-data') {
+                            <rect [attr.x]="lane.midX - (lane.emptyPillWidth ?? 176) / 2"
+                                  [attr.y]="lane.cy - (multiDumbbellLayout.showBenchmarkCol ? 9 : 11)"
+                                  [attr.width]="lane.emptyPillWidth ?? 176"
+                                  [attr.height]="multiDumbbellLayout.showBenchmarkCol ? 18 : 22"
+                                  [attr.rx]="multiDumbbellLayout.showBenchmarkCol ? 9 : 11"
+                                  class="s-fc-bg" stroke-width="1" style="stroke: var(--if-border)" />
+                            <text [attr.x]="lane.midX" [attr.y]="lane.cy + 3.2" text-anchor="middle"
+                                  [attr.font-size]="multiDumbbellLayout.showBenchmarkCol ? 9.5 : 10.5"
+                                  font-weight="500" class="s-ink-3">
+                              {{ lane.emptyPillText ?? 'No data for this benchmark' }}
+                            </text>
+                          } @else if (lane.kind === 'single') {
+                            <circle [attr.cx]="lane.x2" [attr.cy]="lane.cy" r="5" stroke-width="1.8" class="s-dot-now-b" />
+                            <text [attr.x]="lane.endLabelX" [attr.y]="lane.cy + 4"
+                                  text-anchor="start"
+                                  font-size="11.5" font-weight="700"
+                                  class="s-b s-halo tabular-nums">{{ lane.newScore | number:'1.1-1' }}%</text>
+                          } @else {
+                            <!-- Progress Arrow -->
+                            @if (lane.showArrowHead) {
+                              <line [attr.x1]="lane.x2 >= lane.x1 ? lane.x1 + 5 : lane.x1 - 5" [attr.y1]="lane.cy"
+                                    [attr.x2]="lane.x2 >= lane.x1 ? lane.x2 - 8 : lane.x2 + 8" [attr.y2]="lane.cy"
+                                    class="s-stroke-b"
+                                    stroke-width="2.8" stroke-linecap="round"
+                                    [attr.marker-end]="'url(#if-arr-' + (lane.benchmark ?? 'ifbench') + ')'" />
+                            } @else {
+                              <line [attr.x1]="lane.x1" [attr.y1]="lane.cy"
+                                    [attr.x2]="lane.x2" [attr.y2]="lane.cy"
+                                    class="s-stroke-b"
+                                    stroke-width="2.8" stroke-linecap="round" />
+                            }
+
+                            <!-- Per-Segment Gain Pills -->
+                            @for (seg of lane.segments; track seg.key) {
+                              <g>
+                                <rect [attr.x]="seg.labelX - seg.pillWidth / 2"
+                                      [attr.y]="seg.above ? lane.cy - 24 : lane.cy + 8"
+                                      [attr.width]="seg.pillWidth"
+                                      [attr.height]="lane.segments.length > 1 ? 16 : 17"
+                                      [attr.rx]="lane.segments.length > 1 ? 8 : 8.5"
+                                      [attr.class]="seg.isPositive ? 's-win-pill' : 's-neg-pill'"
+                                      stroke-width="1" />
+                                <text [attr.x]="seg.labelX"
+                                      [attr.y]="seg.above ? (lane.segments.length > 1 ? lane.cy - 12.5 : lane.cy - 12) : lane.cy + 19.5"
+                                      text-anchor="middle"
+                                      [attr.font-size]="lane.segments.length > 1 ? 9.5 : 10"
+                                      font-weight="700"
+                                      [attr.class]="seg.isPositive ? 's-win tabular-nums' : 's-neg tabular-nums'">{{ seg.gainShort }}</text>
+                              </g>
+                            }
+
+                            <!-- Intermediate Generation Milestones -->
+                            @for (dot of lane.intermediateDots; track dot.label) {
+                              <circle [attr.cx]="dot.x" [attr.cy]="lane.cy" r="3.5" stroke-width="2" class="s-dot-mid-b" />
+                            }
+
+                            <!-- Earliest Dot & Score -->
+                            <circle [attr.cx]="lane.x1" [attr.cy]="lane.cy" r="4.3" stroke-width="2.1" class="s-dot-old" />
+                            <text [attr.x]="lane.startLabelX" [attr.y]="lane.cy + 4"
+                                  [attr.text-anchor]="lane.startLabelAnchor"
+                                  font-size="11" font-weight="600" class="s-ink-2 s-halo tabular-nums">{{ lane.oldScore | number:'1.1-1' }}%</text>
+
+                            <!-- Latest Dot & Score -->
+                            <circle [attr.cx]="lane.x2" [attr.cy]="lane.cy" r="4.8" stroke-width="1.8" class="s-dot-now-b" />
+                            <text [attr.x]="lane.endLabelX" [attr.y]="lane.cy + 4"
+                                  [attr.text-anchor]="lane.endLabelAnchor"
+                                  font-size="11" font-weight="700"
+                                  class="s-b s-halo tabular-nums">{{ lane.newScore | number:'1.1-1' }}%</text>
+                          }
+                        </g>
                       }
                     </g>
                   }
 
                   @if (hoveredDumbbellPopover; as pop) {
-                    <line [attr.x1]="pop.x" [attr.y1]="pop.rowTop"
-                          [attr.x2]="pop.x" [attr.y2]="pop.rowBottom"
-                          class="s-axis" stroke-width="1" stroke-dasharray="2.5 2.5" />
-                    <circle [attr.cx]="pop.x" [attr.cy]="pop.y" r="8.5" class="s-local" opacity="0.18" />
-                    <circle [attr.cx]="pop.x" [attr.cy]="pop.y" r="4.5" stroke-width="2" class="s-dot-now" />
+                    <g [attr.data-bench]="pop.benchmark ?? 'ifbench'">
+                      <line [attr.x1]="pop.x" [attr.y1]="pop.rowTop"
+                            [attr.x2]="pop.x" [attr.y2]="pop.rowBottom"
+                            class="s-axis" stroke-width="1" stroke-dasharray="2.5 2.5" />
+                      <circle [attr.cx]="pop.x" [attr.cy]="pop.y" r="8.5" class="s-b" opacity="0.18" />
+                      <circle [attr.cx]="pop.x" [attr.cy]="pop.y" r="4.5" stroke-width="2" class="s-dot-now-b" />
+                    </g>
                   }
                 </svg>
               </div>
 
               @if (hoveredDumbbellPopover; as pop) {
-                <div class="if-popover absolute z-20 pointer-events-none rounded-lg px-2.5 py-2 min-w-[204px] max-w-[260px] w-max text-[11px]"
+                <div class="if-popover absolute z-20 pointer-events-none rounded-lg px-2.5 py-2 min-w-[214px] max-w-[270px] w-max text-[11px]"
                      [style.left.px]="pop.leftPx"
                      [style.top.px]="pop.topPx"
                      [style.transform]="pop.alignRight ? 'translate(calc(-100% - 14px), -50%)' : 'translate(14px, -50%)'">
+                  @if (selectedBenchmarks.length > 1 && pop.benchmarkLabel) {
+                    <div class="flex items-center gap-1.5 mb-1">
+                      <span class="if-bench-dot w-1.5 h-1.5 rounded-full shrink-0" [attr.data-bench]="pop.benchmark" aria-hidden="true"></span>
+                      <span class="font-mono text-[9.5px] font-semibold if-ink-2">{{ pop.benchmarkLabel }}</span>
+                    </div>
+                  }
                   <div class="flex items-center justify-between gap-2 mb-0.5">
                     <span class="font-semibold if-ink truncate">{{ pop.title }}</span>
                     <span class="font-mono text-[9.5px] if-ink-3 shrink-0">{{ pop.dateLabel }}</span>
@@ -457,11 +682,13 @@
             </div>
           }
 
-          <!-- BENCHMARK-SPECIFIC DETAIL VIEW -->
-          @if (isForecastBenchmark) {
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div class="text-[13px] font-semibold if-ink">2029 Forecast by Model ({{ projectionBenchmarkLabel }})</div>
+          <!-- UNIFIED MULTI-BENCHMARK 2029 FORECAST BY MODEL -->
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-2.5">
+            <div class="text-[13px] font-semibold if-ink">
+              {{ forecastSectionHeading }}
+            </div>
 
+            @if (selectedForecastBenchmarks.length > 0) {
               <div class="flex items-center gap-2">
                 <span class="text-[11px] font-medium if-ink-3">Forecast pace:</span>
                 <div class="if-seg inline-flex p-0.5 rounded-lg gap-0.5">
@@ -485,276 +712,39 @@
                   </button>
                 </div>
               </div>
-            </div>
+            }
+          </div>
 
-            <!-- Target Server Picker (Right Below 2029 Forecast by Model) -->
-            <ng-container *ngTemplateOutlet="targetServerBar" />
-
-            <div class="grid grid-cols-1 gap-3"
-                 [style.max-width.px]="forecastCardSlots.length === 1 ? 680 : null"
-                 [class.lg:grid-cols-2]="forecastCardSlots.length >= 2"
-                 [class.2xl:grid-cols-3]="forecastCardSlots.length >= 3">
-              @for (slot of forecastCardSlots; track slot.id) {
-                <div class="if-card rounded-xl px-4 pt-3 pb-2.5 flex flex-col">
-                  <div class="flex items-center justify-between gap-2 mb-1.5">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      @if (logoForModelId(slot.id); as logo) {
-                        <img [src]="logo" alt="" class="w-3.5 h-3.5 shrink-0 object-contain" aria-hidden="true" />
-                      }
-                      <span class="text-[13.5px] font-semibold tracking-tight if-ink truncate">{{ slot.title }}</span>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                      @if (slot.card; as card) {
-                        <span class="font-mono text-[10.5px] if-ink-3 tabular-nums"
-                              [title]="'Empirical-Bayes damped logit fit (' + card.pointsUsed + ' pts, slope ' + (card.learnedSlope | number:'1.2-2') + '/yr)'">
-                          ~+{{ card.nextYearGain | number:'1.1-1' }} pts/yr@if (card.fitR2 !== null) { · R² {{ card.fitR2 | number:'1.2-2' }}}
-                        </span>
-                      }
-                      <button type="button"
-                              class="if-icon-btn w-5 h-5 rounded text-[12px] font-medium inline-flex items-center justify-center leading-none shrink-0"
-                              (click)="removeModel(slot.id)"
-                              [attr.aria-label]="'Remove ' + slot.title"
-                              title="Remove model">×</button>
-                    </div>
-                  </div>
-
-                  @if (slot.card; as card) {
-                    <div class="relative">
-                      <svg [attr.viewBox]="'0 0 ' + forecastBox.width + ' ' + forecastBox.height"
-                           class="w-full block cursor-crosshair"
-                           role="img"
-                           [attr.aria-label]="card.lineage.title + ' forecast through 2029'"
-                           (mousemove)="onForecastChartMouseMove($event, card)"
-                           (mouseleave)="onForecastChartMouseLeave(card.lineage.id)">
-
-                        <rect [attr.x]="card.forecastZoneX" [attr.y]="forecastBox.top"
-                              [attr.width]="forecastBox.right - card.forecastZoneX"
-                              [attr.height]="forecastBox.bottom - forecastBox.top"
-                              class="s-fc-bg" />
-                        <line [attr.x1]="card.forecastZoneX" [attr.y1]="forecastBox.top"
-                              [attr.x2]="card.forecastZoneX" [attr.y2]="forecastBox.bottom"
-                              class="s-stroke-bdr" stroke-width="1" stroke-dasharray="2 2" />
-                        <text [attr.x]="forecastBox.right - 6" [attr.y]="forecastBox.bottom - 6"
-                              text-anchor="end" font-size="9" font-weight="700" class="s-ink-3 font-mono">PROJECTED</text>
-
-                        @for (pct of pctTicks; track pct) {
-                          <line [attr.x1]="forecastBox.left" [attr.y1]="forecastPctY(pct)"
-                                [attr.x2]="forecastBox.right" [attr.y2]="forecastPctY(pct)"
-                                [attr.class]="pct === 0 ? 's-axis' : 's-grid'" stroke-width="1" />
-                          <text [attr.x]="forecastBox.left - 6" [attr.y]="forecastPctY(pct) + 3.5"
-                                text-anchor="end" font-size="9.5" class="s-ink-3 tabular-nums">{{ pct }}%</text>
-                        }
-
-                        @for (yr of yearTicks; track yr) {
-                          <text [attr.x]="forecastYearX(yr)" [attr.y]="forecastBox.bottom + 17"
-                                text-anchor="middle" font-size="10"
-                                [attr.font-weight]="(yr === 2024 || yr === 2029) ? 700 : 500"
-                                class="s-ink-2 tabular-nums">{{ yr }}</text>
-                        }
-
-                        <polygon [attr.points]="card.conePolygonPoints" class="s-cone" opacity="0.24" />
-                        @for (altPath of card.altForecastPaths; track $index) {
-                          <path [attr.d]="altPath" class="s-stroke-cone" stroke-width="1" stroke-dasharray="2 3" opacity="0.75" />
-                        }
-
-                        <line [attr.x1]="forecastBox.left" [attr.y1]="card.targetY"
-                              [attr.x2]="forecastBox.right" [attr.y2]="card.targetY"
-                              class="s-target-line" stroke-width="1.6" stroke-dasharray="4 3.5" />
-                        <text [attr.x]="forecastBox.left + 5" [attr.y]="card.targetY - 6"
-                              font-size="10" font-weight="700" class="s-target-ink">{{ card.targetLabel }}</text>
-
-                        @if (card.hasHistory) {
-                          <path [attr.d]="card.histPath" class="s-stroke-local" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-                        }
-                        <path [attr.d]="card.activeForecastPath" class="s-stroke-local" stroke-width="2.4" stroke-dasharray="5 4" stroke-linecap="round" />
-
-                        @for (dot of card.midDots; track dot.label) {
-                          <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="3.2" stroke-width="1.8" class="s-dot-mid" />
-                        }
-
-                        @if (card.hasHistory) {
-                          <circle [attr.cx]="card.startDot.x" [attr.cy]="card.startDot.y" r="4.2" stroke-width="2.2" class="s-dot-old" />
-                          <text [attr.x]="card.startDot.x + 8" [attr.y]="card.startDot.y + 15"
-                                font-size="10.5" font-weight="600" class="s-ink-2 s-halo">
-                            {{ card.startDot.label }} ({{ card.startDot.score | number:'1.1-1' }}%)
-                          </text>
-                        }
-
-                        <circle [attr.cx]="card.nowDot.x" [attr.cy]="card.nowDot.y" r="4.8" stroke-width="1.8" class="s-dot-now" />
-                        <text [attr.x]="card.nowLabelAbove ? card.nowDot.x : card.nowDot.x + 8"
-                              [attr.y]="card.nowLabelAbove ? card.nowDot.y - 16 : card.nowDot.y + 16" text-anchor="start"
-                              font-size="11" font-weight="800" class="s-local s-halo-sub">
-                          {{ card.nowDot.label }} ({{ card.nowDot.score | number:'1.1-1' }}%)
-                        </text>
-
-                        @if (card.crossoverDot; as cross) {
-                          <circle [attr.cx]="cross.x" [attr.cy]="cross.y" r="5.2" stroke-width="2" class="s-dot-cross" />
-                          <rect [attr.x]="cross.x > forecastBox.right - 28 ? forecastBox.right - 56 : cross.x - 28"
-                                [attr.y]="cross.y - 24 < 2 ? 2 : cross.y - 24" width="56" height="16" rx="8" class="s-win" />
-                          <text [attr.x]="cross.x > forecastBox.right - 28 ? forecastBox.right - 28 : cross.x"
-                                [attr.y]="(cross.y - 24 < 2 ? 2 : cross.y - 24) + 11" text-anchor="middle"
-                                font-size="9" font-weight="700" fill="#ffffff">{{ cross.badgeText }}</text>
-                        }
-
-                        <circle [attr.cx]="card.endDot.x" [attr.cy]="card.endDot.y" r="4.2" stroke-width="2.2" class="s-dot-mid" />
-                        <text [attr.x]="card.endDot.x - 2" [attr.y]="card.endLabelAbove ? card.endDot.y - 9 : card.endDot.y + 16"
-                              text-anchor="end" font-size="11" font-weight="800" class="s-ink s-halo-sub tabular-nums">
-                          {{ card.endScore | number:'1.1-1' }}%
-                        </text>
-
-                        @if (hoveredForecastPopover; as pop) {
-                          @if (pop.cardId === card.lineage.id) {
-                            <line [attr.x1]="pop.x" [attr.y1]="forecastBox.top"
-                                  [attr.x2]="pop.x" [attr.y2]="forecastBox.bottom"
-                                  class="s-axis" stroke-width="1" stroke-dasharray="2.5 2.5" />
-                            <circle [attr.cx]="pop.x" [attr.cy]="pop.y" r="7.5" class="s-local" opacity="0.18" />
-                            <circle [attr.cx]="pop.x" [attr.cy]="pop.y" r="4.2" stroke-width="2" class="s-dot-now" />
-                          }
-                        }
-                      </svg>
-
-                      @if (hoveredForecastPopover; as pop) {
-                        @if (pop.cardId === card.lineage.id) {
-                          <div class="if-popover absolute z-20 pointer-events-none rounded-lg px-2.5 py-2 w-[184px] text-[11px]"
-                               [style.left.%]="pop.leftPct"
-                               [style.top.%]="pop.topPct > 52 ? pop.topPct - 6 : pop.topPct + 6"
-                               [style.transform]="(pop.alignRight ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)') + (pop.topPct > 52 ? ' translateY(-100%)' : '')">
-                            <div class="flex items-center justify-between gap-2 mb-0.5">
-                              <span class="font-semibold if-ink truncate">{{ pop.title }}</span>
-                              <span class="font-mono text-[9.5px] if-ink-3 shrink-0">{{ pop.dateLabel }}</span>
-                            </div>
-                            <div class="flex items-baseline justify-between gap-2">
-                              <span class="text-[14px] font-bold tabular-nums"
-                                    [class.if-local]="pop.kind === 'verified'"
-                                    [class.if-ink]="pop.kind === 'projected'">
-                                {{ pop.score | number:'1.1-1' }}%
-                              </span>
-                              <span class="font-mono text-[10px] font-medium tabular-nums"
-                                    [class.if-win]="pop.deltaPositive"
-                                    [class.if-ink-3]="!pop.deltaPositive">
-                                {{ pop.deltaFormatted }}
-                              </span>
-                            </div>
-                            @if (pop.rangeText) {
-                              <div class="text-[9.5px] if-ink-3 mt-0.5 tabular-nums">{{ pop.rangeText }}</div>
-                            } @else {
-                              <div class="text-[9.5px] if-ink-3 mt-0.5">Verified · vs {{ pop.targetName }}</div>
-                            }
-                          </div>
-                        }
-                      }
-                    </div>
-                  } @else {
-                    <div class="if-subtle rounded-lg flex-1 min-h-[168px] flex items-center justify-center px-4 py-6 text-center my-1">
-                      <span class="text-[12px] font-medium if-ink-3">No data for this benchmark</span>
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-
-            <div class="if-subtle rounded-xl px-3.5 py-2 mt-3.5 text-[11px] leading-relaxed if-ink-2">
-              <strong class="if-ink font-semibold">Forecast methodology:</strong> Learns each lineage's annual odds-growth rate from its verified history via an <strong class="if-ink font-semibold">Empirical-Bayes logistic S-curve</strong> (95% ceiling — exponential early, exponential error-halving near saturation). <strong class="if-ink font-semibold">Conservative</strong> (φ = 0.72, −0.75σ) models diminishing returns; <strong class="if-ink font-semibold">Moderate</strong> (φ = 0.88) follows the learned S-curve; <strong class="if-ink font-semibold">Optimistic</strong> (φ = 1.00, +0.75σ) models undamped catch-up to ceiling. Ancestors plotted in a descendant's curve are folded into that lineage.
-            </div>
-          } @else {
-            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
-              <div class="text-[13px] font-semibold if-ink">{{ snapshotSectionTitle }}</div>
-              <span class="if-seg font-mono text-[10px] font-medium px-2 py-0.5 rounded-md if-ink-2">{{ snapshotSourceBadge }}</span>
-            </div>
-
-            <!-- Target Server Picker (Coherent Brand-Grouped Dropdown Bar) -->
-            <ng-container *ngTemplateOutlet="targetServerBar" />
-
-            <div class="if-card rounded-xl p-4">
-              <div class="space-y-1.5">
-                @for (item of snapshotRows; track item.model.id) {
-                  <div class="if-mc-row grid grid-cols-[1fr_auto_22px] sm:grid-cols-[minmax(170px,220px)_1fr_58px_60px_22px] items-center gap-3 px-3 py-2 rounded-lg"
-                       [class.is-local]="item.score !== null && item.model.deployment === 'local'"
-                       [class.is-target]="item.isTarget">
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-1.5">
-                        @if (logoForModelId(item.model.id); as logo) {
-                          <img [src]="logo" alt="" class="w-3.5 h-3.5 shrink-0 object-contain" aria-hidden="true" />
-                        }
-                        <span class="text-[12.5px] font-medium"
-                              [class.if-local]="item.score !== null && item.model.deployment === 'local'"
-                              [class.if-ink]="item.score !== null && item.model.deployment !== 'local'"
-                              [class.if-ink-2]="item.score === null">
-                          {{ item.model.name }}
-                        </span>
-                        @if (item.isTarget) {
-                          <span class="if-srv-chip active text-[8.5px] font-semibold px-1.5 py-px rounded">TARGET</span>
-                        }
-                      </div>
-                      <div class="text-[10.5px] if-ink-3">{{ item.model.provider }} · {{ item.model.paramsShort }} · {{ item.model.releasedLabel }}</div>
-                    </div>
-
-                    @if (item.score !== null) {
-                      <div class="hidden sm:block h-2 rounded-full overflow-hidden if-seg">
-                        <div class="if-mc-bar h-full rounded-full"
-                             [class.is-local]="item.model.deployment === 'local'"
-                             [class.is-target]="item.isTarget"
-                             [style.width.%]="item.score"></div>
-                      </div>
-
-                      <div class="text-right font-medium text-[12.5px] tabular-nums"
-                           [class.if-local]="item.model.deployment === 'local'"
-                           [class.if-ink]="item.model.deployment !== 'local'">
-                        {{ item.score | number:'1.1-1' }}%
-                      </div>
-
-                      <div class="hidden sm:block text-right font-medium text-[11.5px] tabular-nums"
-                           [class.if-win]="!item.isTarget && (item.delta ?? 0) > 0"
-                           [class.if-ink-3]="item.isTarget || (item.delta ?? 0) <= 0">
-                        {{ item.deltaFormatted }}
-                      </div>
-                    } @else {
-                      <div class="sm:col-span-3 text-right sm:text-left text-[11.5px] if-ink-3">
-                        No data for this benchmark
-                      </div>
-                    }
-
-                    <button type="button"
-                            class="if-icon-btn w-5 h-5 rounded text-[12px] font-medium inline-flex items-center justify-center leading-none"
-                            (click)="removeModel(item.model.id)"
-                            [attr.aria-label]="'Remove ' + item.model.name"
-                            title="Remove model">×</button>
-                  </div>
-                }
-              </div>
-            </div>
-
-            <div class="if-subtle rounded-xl px-3.5 py-2 mt-3.5 text-[11px] leading-relaxed if-ink-2">
-              <strong class="if-ink font-semibold">{{ snapshotNoteLead }}</strong> {{ snapshotNoteBody }}
-            </div>
-          }
-        </section>
-
-        <!-- Reusable Coherent Brand-Grouped Target Server Bar -->
-        <ng-template #targetServerBar>
-          @if (targetFamilyGroups.length > 0) {
+          <!-- Unified Single Target Server Bar (mirrors top Models bar brands & generation sections) -->
+          @if (selectedForecastBenchmarks.length > 0 && forecastTargetFamilyGroups.length > 0) {
             <div class="if-subtle rounded-xl px-3.5 py-2 mb-3.5 flex items-center gap-1.5 flex-wrap">
               <span class="text-[11px] font-medium if-ink-2 mr-0.5">Target server:</span>
 
-              @for (group of targetFamilyGroups; track group.familyId) {
+              @for (group of forecastTargetFamilyGroups; track group.familyId) {
                 <div class="relative">
                   <button type="button"
                           class="if-srv-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-medium whitespace-nowrap transition-colors"
                           [class.active]="group.activeTarget !== null"
-                          [attr.aria-expanded]="group.options.length > 1 ? openTargetDropdownId === group.familyId : null"
+                          [attr.aria-expanded]="group.options.length > 1 ? isTargetDropdownOpen(group.familyId) : null"
                           [attr.aria-haspopup]="group.options.length > 1 ? 'listbox' : null"
                           (click)="toggleTargetDropdown(group, $event)">
-                    @if (group.activeTarget) {
-                      <span class="if-chip-dot w-1.5 h-1.5 rounded-full shrink-0" aria-hidden="true"></span>
-                    }
-                    @if (group.logoUrl) {
-                      <img [src]="group.logoUrl" alt="" class="w-3.5 h-3.5 shrink-0 object-contain" aria-hidden="true" />
+                    @if (group.logoUrl ?? (group.options.length === 1 ? group.options[0].logoUrl : undefined); as gLogo) {
+                      <img [src]="gLogo" alt="" class="w-3.5 h-3.5 shrink-0 object-contain" aria-hidden="true" />
                     } @else {
                       <i class="bi bi-cloud text-[11px] opacity-75 shrink-0" aria-hidden="true"></i>
                     }
                     @if (group.activeTarget; as active) {
                       <span>{{ active.name }}</span>
-                      <span class="font-mono text-[10.5px] opacity-85 tabular-nums">{{ active.score | number:'1.1-1' }}%</span>
+                      <span class="inline-flex items-center gap-1.5 font-mono text-[10.5px] opacity-90 tabular-nums">
+                        @for (bs of active.benchmarkScores; track bs.benchmark) {
+                          <span class="inline-flex items-center gap-1" [title]="shortBenchmarkLabel(bs.benchmark) + ': ' + (bs.score | number:'1.1-1') + '%'">
+                            @if (selectedForecastBenchmarks.length > 1) {
+                              <span class="if-bench-dot w-1.5 h-1.5 rounded-full shrink-0" [attr.data-bench]="bs.benchmark" aria-hidden="true"></span>
+                            }
+                            <span>{{ bs.score | number:'1.1-1' }}%</span>
+                          </span>
+                        }
+                      </span>
                     } @else if (group.options.length === 1) {
                       <span>{{ group.options[0].name }}</span>
                       <span class="font-mono text-[10px] if-ink-3 tabular-nums">{{ group.options[0].score | number:'1.1-1' }}%</span>
@@ -767,49 +757,75 @@
                     }
                   </button>
 
-                  @if (group.options.length > 1 && openTargetDropdownId === group.familyId) {
-                    <div class="if-popover absolute left-0 top-[calc(100%+6px)] z-30 w-[280px] max-w-[calc(100vw-2rem)] rounded-xl p-2"
+                  @if (group.options.length > 1 && isTargetDropdownOpen(group.familyId)) {
+                    <div class="if-popover absolute left-0 top-[calc(100%+6px)] z-30 max-w-[calc(100vw-2rem)] rounded-xl p-2"
+                         [class.w-[308px]]="selectedForecastBenchmarks.length === 1"
+                         [class.w-[344px]]="selectedForecastBenchmarks.length > 1"
                          role="dialog"
                          [attr.aria-label]="group.label + ' target servers'"
                          (click)="$event.stopPropagation()">
-                      <div class="flex items-center justify-between px-2 pb-1.5 mb-1 border-b" style="border-color: var(--if-border-soft)">
+                      <div class="flex items-center justify-between gap-2 px-2 pb-1.5 mb-1 border-b" style="border-color: var(--if-border-soft)">
                         <span class="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-semibold tracking-wider if-ink-3">
                           @if (group.logoUrl) {
                             <img [src]="group.logoUrl" alt="" class="w-3 h-3 shrink-0 object-contain" aria-hidden="true" />
                           }
                           <span>{{ group.label.toUpperCase() }}</span>
                         </span>
-                        <span class="font-mono text-[9.5px] if-ink-3">{{ projectionBenchmarkLabel }}</span>
+                        <span class="inline-flex items-center gap-2 font-mono text-[9.5px] if-ink-3">
+                          @for (b of selectedForecastBenchmarks; track b) {
+                            <span class="inline-flex items-center gap-1">
+                              <span class="if-bench-dot w-1.5 h-1.5 rounded-full shrink-0" [attr.data-bench]="b" aria-hidden="true"></span>
+                              <span>{{ shortBenchmarkLabel(b) }}</span>
+                            </span>
+                          }
+                        </span>
                       </div>
 
-                      <div class="max-h-[300px] overflow-y-auto flex flex-col gap-0.5" role="listbox">
-                        @for (opt of group.options; track opt.id) {
-                          <button type="button"
-                                  role="option"
-                                  [attr.aria-selected]="activeProjectionTarget?.id === opt.id"
-                                  class="if-pop-opt w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg transition-colors text-left"
-                                  [class.if-pill-local]="activeProjectionTarget?.id === opt.id"
-                                  (click)="setProjectionTarget(opt.id)">
-                            <div class="flex items-center gap-2 min-w-0">
-                              <span class="w-2 h-2 rounded-full shrink-0"
-                                    [style.background]="activeProjectionTarget?.id === opt.id ? 'var(--if-local)' : 'var(--if-border-strong)'"
-                                    aria-hidden="true"></span>
-                              @if (opt.logoUrl) {
-                                <img [src]="opt.logoUrl" alt="" class="w-3.5 h-3.5 shrink-0 object-contain" aria-hidden="true" />
-                              }
-                              <div class="min-w-0">
-                                <div class="text-[12px] font-medium if-ink truncate">{{ opt.name }}</div>
-                                @if (opt.releasedLabel) {
-                                  <div class="text-[10px] if-ink-3 truncate">{{ opt.releasedLabel }}</div>
-                                }
-                              </div>
+                      <div class="max-h-[340px] overflow-y-auto flex flex-col" role="listbox">
+                        @for (sec of group.sections; track sec.sectionId; let firstSec = $first) {
+                          <div [class.mt-1.5]="!firstSec" [class.pt-1.5]="!firstSec" [class.border-t]="!firstSec" style="border-color: var(--if-border-soft)">
+                            <div class="px-2 py-1">
+                              <span class="font-mono text-[9.5px] font-semibold tracking-wider if-ink-3">{{ sec.label }}</span>
                             </div>
-                            <span class="font-mono text-[11px] font-semibold tabular-nums shrink-0"
-                                  [class.if-local]="activeProjectionTarget?.id === opt.id"
-                                  [class.if-ink-2]="activeProjectionTarget?.id !== opt.id">
-                              {{ opt.score | number:'1.1-1' }}%
-                            </span>
-                          </button>
+
+                            <div class="flex flex-col gap-0.5">
+                              @for (opt of sec.options; track opt.id) {
+                                <button type="button"
+                                        role="option"
+                                        [attr.aria-selected]="state.projectionTargetId === opt.id"
+                                        class="if-pop-opt w-full flex items-center justify-between gap-2 px-2 py-1 rounded-lg transition-colors text-left"
+                                        [class.if-pill-local]="state.projectionTargetId === opt.id"
+                                        (click)="setTargetServer(opt.id)">
+                                  <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-2 h-2 rounded-full shrink-0"
+                                          [style.background]="state.projectionTargetId === opt.id ? 'var(--if-local)' : 'var(--if-border-strong)'"
+                                          aria-hidden="true"></span>
+                                    @if (opt.logoUrl) {
+                                      <img [src]="opt.logoUrl" alt="" class="w-3.5 h-3.5 shrink-0 object-contain" aria-hidden="true" />
+                                    }
+                                    <div class="min-w-0">
+                                      <div class="text-[12px] font-medium if-ink truncate">{{ opt.name }}</div>
+                                      @if (opt.releasedLabel) {
+                                        <div class="text-[10px] if-ink-3 truncate">{{ opt.releasedLabel }}</div>
+                                      }
+                                    </div>
+                                  </div>
+                                  <div class="flex items-center gap-2 font-mono text-[11px] font-semibold tabular-nums shrink-0"
+                                       [class.if-local]="state.projectionTargetId === opt.id"
+                                       [class.if-ink-2]="state.projectionTargetId !== opt.id">
+                                    @for (bs of opt.benchmarkScores; track bs.benchmark) {
+                                      <span class="inline-flex items-center gap-1" [title]="shortBenchmarkLabel(bs.benchmark) + ': ' + (bs.score | number:'1.1-1') + '%'">
+                                        @if (selectedForecastBenchmarks.length > 1) {
+                                          <span class="if-bench-dot w-1.5 h-1.5 rounded-full shrink-0" [attr.data-bench]="bs.benchmark" aria-hidden="true"></span>
+                                        }
+                                        <span>{{ bs.score | number:'1.1-1' }}%</span>
+                                      </span>
+                                    }
+                                  </div>
+                                </button>
+                              }
+                            </div>
+                          </div>
                         }
                       </div>
                     </div>
@@ -818,7 +834,323 @@
               }
             </div>
           }
-        </ng-template>
+
+          @if (multiForecastCards.length > 0) {
+            <div class="grid grid-cols-1 gap-3"
+                 [style.max-width.px]="multiForecastCards.length === 1 ? 680 : null"
+                 [class.lg:grid-cols-2]="multiForecastCards.length >= 2"
+                 [class.2xl:grid-cols-3]="multiForecastCards.length >= 3">
+              @for (card of multiForecastCards; track card.modelId) {
+                <div class="if-card rounded-xl px-4 pt-3 pb-2.5 flex flex-col">
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      @if (logoForModelId(card.modelId); as logo) {
+                        <img [src]="logo" alt="" class="w-3.5 h-3.5 shrink-0 object-contain" aria-hidden="true" />
+                      }
+                      <span class="text-[13.5px] font-semibold tracking-tight if-ink truncate">{{ card.title }}</span>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                      @if (card.series.length === 1) {
+                        @if (card.series[0].hasForecast && card.series[0].nextYearGain !== null) {
+                          <span class="font-mono text-[10.5px] if-ink-3 tabular-nums"
+                                [title]="'Empirical-Bayes damped logit fit (' + card.series[0].pointsUsed + ' pts, slope ' + (card.series[0].learnedSlope | number:'1.2-2') + '/yr)'">
+                            ~+{{ card.series[0].nextYearGain | number:'1.1-1' }} pts/yr@if (card.series[0].fitR2 !== null) { · R² {{ card.series[0].fitR2 | number:'1.2-2' }}}
+                          </span>
+                        } @else {
+                          <span class="font-mono text-[10.5px] if-ink-3 tabular-nums">
+                            {{ card.series[0].nowScore | number:'1.1-1' }}% verified
+                          </span>
+                        }
+                      } @else {
+                        <div class="flex flex-wrap items-center justify-end gap-x-2.5 gap-y-0.5 font-mono text-[10.5px] tabular-nums">
+                          @for (s of card.series; track s.benchmark) {
+                            <span class="inline-flex items-center gap-1 font-semibold"
+                                  [attr.data-bench]="s.benchmark"
+                                  [title]="s.hasForecast ? (s.benchmarkLabel + ': ' + (s.nowScore | number:'1.1-1') + '% → ' + (s.endScore | number:'1.1-1') + '% by 2029') : (s.benchmarkLabel + ': ' + (s.nowScore | number:'1.1-1') + '% verified (historical only)')">
+                              <span class="if-bench-dot w-1.5 h-1.5 rounded-full shrink-0" [attr.data-bench]="s.benchmark" aria-hidden="true"></span>
+                              <span class="if-ink">{{ (s.hasForecast ? s.endScore : s.nowScore) | number:'1.1-1' }}%</span>
+                            </span>
+                          }
+                        </div>
+                      }
+
+                      <button type="button"
+                              class="if-icon-btn w-5 h-5 rounded text-[12px] font-medium inline-flex items-center justify-center leading-none shrink-0"
+                              (click)="togglePlotModel(card.modelId)"
+                              [attr.aria-label]="'Hide ' + card.title + ' from charts'"
+                              title="Hide from charts">×</button>
+                    </div>
+                  </div>
+
+                  <div class="relative">
+                    <svg [attr.viewBox]="'0 0 ' + forecastBox.width + ' ' + forecastBox.height"
+                         class="w-full block cursor-crosshair"
+                         role="img"
+                         [attr.aria-label]="card.title + ' benchmark trajectories through 2029'"
+                         (mousemove)="onForecastChartMouseMove($event, card)"
+                         (mouseleave)="onForecastChartMouseLeave(card.modelId)">
+
+                      @if (card.hasAnyForecast) {
+                        <rect [attr.x]="card.forecastZoneX" [attr.y]="forecastBox.top"
+                              [attr.width]="forecastBox.right - card.forecastZoneX"
+                              [attr.height]="forecastBox.bottom - forecastBox.top"
+                              class="s-fc-bg" />
+                        <line [attr.x1]="card.forecastZoneX" [attr.y1]="forecastBox.top"
+                              [attr.x2]="card.forecastZoneX" [attr.y2]="forecastBox.bottom"
+                              class="s-stroke-bdr" stroke-width="1" stroke-dasharray="2 2" />
+                        <text [attr.x]="forecastBox.right - 6" [attr.y]="forecastBox.bottom - 6"
+                              text-anchor="end" font-size="9" font-weight="700" class="s-ink-3 font-mono">PROJECTED</text>
+                      }
+
+                      @for (pct of pctTicks; track pct) {
+                        <line [attr.x1]="forecastBox.left" [attr.y1]="forecastPctY(pct)"
+                              [attr.x2]="forecastBox.right" [attr.y2]="forecastPctY(pct)"
+                              [attr.class]="pct === 0 ? 's-axis' : 's-grid'" stroke-width="1" />
+                        <text [attr.x]="forecastBox.left - 6" [attr.y]="forecastPctY(pct) + 3.5"
+                              text-anchor="end" font-size="9.5" class="s-ink-3 tabular-nums">{{ pct }}%</text>
+                      }
+
+                      @for (yr of yearTicks; track yr) {
+                        <text [attr.x]="forecastYearX(yr)" [attr.y]="forecastBox.bottom + 17"
+                              text-anchor="middle" font-size="10"
+                              [attr.font-weight]="(yr === 2024 || yr === 2029) ? 700 : 500"
+                              class="s-ink-2 tabular-nums">{{ yr }}</text>
+                      }
+
+                      <!-- Layer 1: Uncertainty Cones -->
+                      @for (s of card.series; track s.benchmark) {
+                        @if (s.hasForecast) {
+                          <g [attr.data-bench]="s.benchmark">
+                            <polygon [attr.points]="s.conePolygonPoints" class="s-b"
+                                     [attr.opacity]="card.series.length === 1 ? 0.18 : 0.10" />
+                            @if (card.series.length === 1) {
+                              @for (altPath of s.altForecastPaths; track $index) {
+                                <path [attr.d]="altPath" class="s-stroke-b" stroke-width="1" stroke-dasharray="2 3" opacity="0.45" />
+                              }
+                            }
+                          </g>
+                        }
+                      }
+
+                      <!-- Layer 2: Target Dashed Lines (behind curves) -->
+                      @for (s of card.series; track s.benchmark) {
+                        @if (s.hasForecast && s.targetY !== null) {
+                          <g [attr.data-bench]="s.benchmark">
+                            <line [attr.x1]="forecastBox.left" [attr.y1]="s.targetY"
+                                  [attr.x2]="forecastBox.right" [attr.y2]="s.targetY"
+                                  [attr.class]="card.series.length === 1 ? 's-target-line' : 's-stroke-b'"
+                                  [attr.stroke-width]="card.series.length === 1 ? 1.6 : 1.35"
+                                  [attr.opacity]="card.series.length === 1 ? 1 : 0.65"
+                                  stroke-dasharray="4 3.5" />
+                          </g>
+                        }
+                      }
+
+                      <!-- Layer 3: Historical Solid Curves + Projected Dashed Curves -->
+                      @for (s of card.series; track s.benchmark) {
+                        <g [attr.data-bench]="s.benchmark">
+                          @if (s.hasHistory) {
+                            <path [attr.d]="s.histPath" class="s-stroke-b"
+                                  [attr.stroke-width]="card.series.length === 1 ? 2.6 : 2.3"
+                                  stroke-linecap="round" stroke-linejoin="round" />
+                          }
+                          @if (s.hasForecast) {
+                            <path [attr.d]="s.activeForecastPath" class="s-stroke-b"
+                                  [attr.stroke-width]="card.series.length === 1 ? 2.4 : 2.15"
+                                  stroke-dasharray="5 4" stroke-linecap="round" />
+                          }
+                        </g>
+                      }
+
+                      <!-- Layer 4: Milestones, Crossovers, Target Labels & End Scores (above curves with halo) -->
+                      @for (s of card.series; track s.benchmark) {
+                        <g [attr.data-bench]="s.benchmark">
+                          @for (dot of s.midDots; track dot.label) {
+                            <circle [attr.cx]="dot.x" [attr.cy]="dot.y"
+                                    [attr.r]="card.series.length === 1 ? 3.2 : 2.8"
+                                    stroke-width="1.8" class="s-dot-mid-b" />
+                          }
+
+                          @if (s.hasHistory) {
+                            <circle [attr.cx]="s.startDot.x" [attr.cy]="s.startDot.y"
+                                    [attr.r]="card.series.length === 1 ? 4.2 : 3.5"
+                                    stroke-width="2" class="s-dot-old" />
+                            @if (card.series.length === 1) {
+                              <text [attr.x]="s.startDot.x + 8" [attr.y]="s.startDot.y + 15"
+                                    font-size="10.5" font-weight="600" class="s-ink-2 s-halo">
+                                {{ s.startDot.label }} ({{ s.startDot.score | number:'1.1-1' }}%)
+                              </text>
+                            }
+                          }
+
+                          <circle [attr.cx]="s.nowDot.x" [attr.cy]="s.nowDot.y"
+                                  [attr.r]="card.series.length === 1 ? 4.8 : 4.0"
+                                  stroke-width="1.8" class="s-dot-now-b" />
+
+                          @if (card.series.length === 1) {
+                            <text [attr.x]="s.nowLabelAbove ? s.nowDot.x : s.nowDot.x + 8"
+                                  [attr.y]="s.nowLabelAbove ? s.nowDot.y - 16 : s.nowDot.y + 16"
+                                  text-anchor="start" font-size="11" font-weight="800" class="s-b s-halo-sub">
+                              {{ s.nowDot.label }} ({{ s.nowDot.score | number:'1.1-1' }}%)
+                            </text>
+                          } @else if (!s.hasForecast) {
+                            <text [attr.x]="s.nowDot.x + 7" [attr.y]="s.endLabelY"
+                                  text-anchor="start" font-size="10" font-weight="700"
+                                  class="s-b s-halo tabular-nums">
+                              {{ s.nowScore | number:'1.1-1' }}%
+                            </text>
+                          }
+
+                          @if (s.crossoverDot; as cross) {
+                            <circle [attr.cx]="cross.x" [attr.cy]="cross.y"
+                                    [attr.r]="card.series.length === 1 ? 5.2 : 4.2"
+                                    stroke-width="2" class="s-dot-cross" />
+                            @if (card.series.length === 1) {
+                              <rect [attr.x]="cross.x > forecastBox.right - 28 ? forecastBox.right - 56 : cross.x - 28"
+                                    [attr.y]="cross.y - 24 < 2 ? 2 : cross.y - 24" width="56" height="16" rx="8" class="s-win" />
+                              <text [attr.x]="cross.x > forecastBox.right - 28 ? forecastBox.right - 28 : cross.x"
+                                    [attr.y]="(cross.y - 24 < 2 ? 2 : cross.y - 24) + 11" text-anchor="middle"
+                                    font-size="9" font-weight="700" class="s-win-on">{{ cross.badgeText }}</text>
+                            }
+                          }
+
+                          @if (s.hasForecast && s.targetLabelY !== null && s.targetLabel) {
+                            <text [attr.x]="forecastBox.left + 5" [attr.y]="s.targetLabelY"
+                                  [attr.font-size]="card.series.length === 1 ? 10 : 9.5"
+                                  font-weight="700"
+                                  [attr.class]="card.series.length === 1 ? 's-target-ink s-halo' : 's-b s-halo'">
+                              {{ s.targetLabel }}
+                            </text>
+                          }
+
+                          @if (s.hasForecast && s.endDot; as endDot) {
+                            <circle [attr.cx]="endDot.x" [attr.cy]="endDot.y"
+                                    [attr.r]="card.series.length === 1 ? 4.2 : 3.6"
+                                    stroke-width="2" class="s-dot-mid-b" />
+                            <text [attr.x]="card.series.length === 1 ? endDot.x - 2 : endDot.x - 7"
+                                  [attr.y]="s.endLabelY"
+                                  text-anchor="end"
+                                  [attr.font-size]="card.series.length === 1 ? 11 : 10"
+                                  font-weight="800"
+                                  [attr.class]="card.series.length === 1 ? 's-ink s-halo-sub tabular-nums' : 's-b s-halo-sub tabular-nums'">
+                              {{ s.endScore | number:'1.1-1' }}%
+                            </text>
+                          }
+                        </g>
+                      }
+
+                      <!-- Layer 5: Hover Crosshair + Per-Series Active Dots -->
+                      @if (hoveredForecastPopover; as pop) {
+                        @if (pop.cardId === card.modelId) {
+                          <line [attr.x1]="pop.x" [attr.y1]="forecastBox.top"
+                                [attr.x2]="pop.x" [attr.y2]="forecastBox.bottom"
+                                class="s-axis" stroke-width="1" stroke-dasharray="2.5 2.5" />
+                          @for (row of pop.rows; track row.benchmark) {
+                            <g [attr.data-bench]="row.benchmark">
+                              <circle [attr.cx]="row.x" [attr.cy]="row.y" r="7.5" class="s-b" opacity="0.22" />
+                              <circle [attr.cx]="row.x" [attr.cy]="row.y" r="4.2" stroke-width="2" class="s-dot-now-b" />
+                            </g>
+                          }
+                        }
+                      }
+                    </svg>
+
+                    @if (hoveredForecastPopover; as pop) {
+                      @if (pop.cardId === card.modelId) {
+                        <div class="if-popover absolute z-20 pointer-events-none rounded-lg px-2.5 py-2 text-[11px]"
+                             [class.w-[196px]]="pop.rows.length === 1"
+                             [class.w-[238px]]="pop.rows.length > 1"
+                             [style.left.%]="pop.leftPct"
+                             [style.top.%]="pop.topPct > 52 ? pop.topPct - 6 : pop.topPct + 6"
+                             [style.transform]="(pop.alignRight ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)') + (pop.topPct > 52 ? ' translateY(-100%)' : '')">
+                          <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="font-semibold if-ink truncate">{{ pop.title }}</span>
+                            <span class="font-mono text-[9.5px] if-ink-3 shrink-0">{{ pop.dateLabel }}</span>
+                          </div>
+
+                          @if (pop.rows.length === 1) {
+                            <div class="flex items-baseline justify-between gap-2">
+                              <span class="text-[14px] font-bold tabular-nums"
+                                    [class.if-local]="pop.rows[0].kind === 'verified'"
+                                    [class.if-ink]="pop.rows[0].kind === 'projected'">
+                                {{ pop.rows[0].score | number:'1.1-1' }}%
+                              </span>
+                              @if (pop.rows[0].deltaFormatted) {
+                                <span class="font-mono text-[10px] font-medium tabular-nums"
+                                      [class.if-win]="pop.rows[0].deltaPositive"
+                                      [class.if-ink-3]="!pop.rows[0].deltaPositive">
+                                  {{ pop.rows[0].deltaFormatted }}
+                                </span>
+                              }
+                            </div>
+                            <div class="text-[9.5px] if-ink-3 mt-0.5 tabular-nums">{{ pop.rows[0].subtitle }}</div>
+                          } @else {
+                            <div class="flex flex-col gap-1.5">
+                              @for (row of pop.rows; track row.benchmark) {
+                                <div class="flex flex-col">
+                                  <div class="flex items-center justify-between gap-2">
+                                    <span class="inline-flex items-center gap-1.5 min-w-0">
+                                      <span class="if-bench-dot w-1.5 h-1.5 rounded-full shrink-0" [attr.data-bench]="row.benchmark" aria-hidden="true"></span>
+                                      <span class="text-[10.5px] font-medium if-ink-2 truncate">{{ row.benchmarkLabel }}</span>
+                                    </span>
+                                    <span class="inline-flex items-baseline gap-1.5 shrink-0 tabular-nums">
+                                      <span class="text-[12px] font-bold if-ink">{{ row.score | number:'1.1-1' }}%</span>
+                                      @if (row.deltaFormatted) {
+                                        <span class="font-mono text-[9.5px] font-medium"
+                                              [class.if-win]="row.deltaPositive"
+                                              [class.if-ink-3]="!row.deltaPositive">{{ row.deltaFormatted }}</span>
+                                      }
+                                    </span>
+                                  </div>
+                                  <div class="text-[9px] if-ink-3 pl-3 truncate tabular-nums">{{ row.subtitle }}</div>
+                                </div>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="if-subtle rounded-xl px-4 py-5 text-center text-[12px] if-ink-3">
+              None of the currently selected models have data for the active benchmarks.
+            </div>
+          }
+
+          @if (forecastMissingModels.length > 0 && multiForecastCards.length > 0) {
+            <div class="text-[11px] if-ink-3 mt-2.5">
+              <strong class="if-ink-2 font-medium">{{ forecastMissingLabel }}:</strong>
+              {{ forecastMissingModels.join(', ') }}
+            </div>
+          }
+
+          @if (selectedForecastBenchmarks.length === 0) {
+            <div class="if-subtle rounded-xl px-3.5 py-2.5 mt-3 flex flex-wrap items-center justify-between gap-2 text-[11.5px] if-ink-2">
+              <span>IFEval is already near saturation (Gemma 4 reaches 94.6%–98.9%). Enable <strong class="if-ink font-medium">IFBench</strong> or <strong class="if-ink font-medium">MultiChallenge</strong> to overlay 2029 S-curve projections.</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button"
+                        class="if-srv-chip active-family inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium"
+                        (click)="enableForecastBenchmark('ifbench')">
+                  + Enable IFBench
+                </button>
+                <button type="button"
+                        class="if-srv-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium"
+                        (click)="enableForecastBenchmark('multichallenge')">
+                  + Enable MultiChallenge
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="if-subtle rounded-xl px-3.5 py-2 mt-3 text-[11px] leading-relaxed if-ink-2">
+              <strong class="if-ink font-semibold">Forecast methodology:</strong> Learns each lineage's annual odds-growth rate from its verified history via an <strong class="if-ink font-semibold">Empirical-Bayes logistic S-curve</strong> (95% ceiling — exponential early, exponential error-halving near saturation) across IFBench and MultiChallenge. <strong class="if-ink font-semibold">Conservative</strong> (φ = 0.72, −0.75σ) models diminishing returns; <strong class="if-ink font-semibold">Moderate</strong> (φ = 0.88) follows the learned S-curve; <strong class="if-ink font-semibold">Optimistic</strong> (φ = 1.00, +0.75σ) models undamped catch-up to ceiling.@if (hasIfevalSelected) {{{ ' ' }}<strong class="if-ink font-semibold">IFEval</strong> is plotted as verified history only (saturated at 94.6%–98.9% on Gemma 4).}@if (hasMultiChallengeSelected) {{{ ' ' }}MultiChallenge combines Scale Labs SEAL with public-split runs by Etienne Noel for Gemma 1.0–3 1B, 3 12B, and 4 12B.} Ancestors plotted in a descendant's curve are folded into that lineage.
+            </div>
+          }
+          }
+        </section>
       }
     }
   </div>

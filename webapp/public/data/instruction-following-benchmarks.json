@@ -1,10 +1,30 @@
 {
   "metadata": {
     "updatedAt": "2026-12-03",
-    "version": "1.12.0",
-    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2 (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), Scale Labs SEAL Text MultiChallenge (Large + Small, including Gemma 4 E4B/E2B and Gemma 3 4B), and MultiChallenge public split for Gemma 1.0–3 1B (whole-integer rounded)."
+    "version": "1.13.1",
+    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2 (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), Scale Labs SEAL Text MultiChallenge (Large + Small, including Gemma 4 E4B/E2B and Gemma 3 4B), and MultiChallenge public split for Gemma 1.0–3 1B, Gemma 3 12B, and Gemma 4 12B (whole-integer rounded)."
   },
   "presets": [
+    {
+      "id": "gemma-4-vs-gemini",
+      "label": "Gemma 4 vs Gemini",
+      "group": "comparison",
+      "cols": [
+        "gemma-4-12b",
+        "gemma-4-e4b",
+        "gemma-4-e2b",
+        "gemini-4-hydrogen",
+        "gemini-4-argon",
+        "gemini-4-carbon",
+        "gemini-3.5-flash",
+        "gemini-3-flash",
+        "gemini-3.1-pro"
+      ],
+      "rows": [
+        "ifbench",
+        "multichallenge"
+      ]
+    },
     {
       "id": "gemma-mid-evolution",
       "label": "Gemma 1.1 → 4 (Mid)",
@@ -214,11 +234,12 @@
         "ifeval": 97.2,
         "ifbench": 74.0,
         "ifbenchFast": null,
-        "multichallenge": null
+        "multichallenge": 54.0
       },
       "sources": {
         "ifeval": "arXiv:2607.02770",
-        "ifbench": "arXiv:2607.02770"
+        "ifbench": "arXiv:2607.02770",
+        "multichallenge": "Public Split (rounded)"
       }
     },
     {
@@ -300,11 +321,12 @@
         "ifeval": 88.9,
         "ifbench": 36.7,
         "ifbenchFast": 36.7,
-        "multichallenge": null
+        "multichallenge": 28.0
       },
       "sources": {
         "ifeval": "arXiv:2503.19786",
-        "ifbench": "AA"
+        "ifbench": "AA",
+        "multichallenge": "Public Split (rounded)"
       }
     },
     {
@@ -3326,6 +3348,66 @@
             "score": 56.0,
             "label": "Nemotron Bolt E4B",
             "date": "Sep 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-4-12b",
+        "title": "Gemma 4 12B",
+        "subtitle": "12B Dense · Gemma 1.1 7B → 2 9B → 3 12B → 4 12B",
+        "shortMeta": "from Gemma 1.1 7B",
+        "dumbbellSub": "1.1 7B → 2 9B → 3 12B → 4 12B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 16.0,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.48,
+            "score": 21.0,
+            "label": "Gemma 2 9B",
+            "date": "Jun 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 28.0,
+            "label": "Gemma 3 12B",
+            "date": "Mar 2025"
+          },
+          {
+            "year": 2026.42,
+            "score": 54.0,
+            "label": "Gemma 4 12B",
+            "date": "Jun 2026"
+          }
+        ]
+      },
+      {
+        "id": "gemma-3-12b",
+        "title": "Gemma 3 12B",
+        "subtitle": "12B Dense · Gemma 1.1 7B → 2 9B → 3 12B",
+        "shortMeta": "from Gemma 1.1 7B",
+        "dumbbellSub": "1.1 7B → 2 9B → 3 12B",
+        "points": [
+          {
+            "year": 2024.27,
+            "score": 16.0,
+            "label": "Gemma 1.1 7B",
+            "date": "Apr 2024"
+          },
+          {
+            "year": 2024.48,
+            "score": 21.0,
+            "label": "Gemma 2 9B",
+            "date": "Jun 2024"
+          },
+          {
+            "year": 2025.2,
+            "score": 28.0,
+            "label": "Gemma 3 12B",
+            "date": "Mar 2025"
           }
         ]
       },

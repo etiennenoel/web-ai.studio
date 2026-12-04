@@ -78,29 +78,50 @@ describe('InstructionFollowingUrlSerialiser', () => {
     },
   };
 
-  it('produces an empty query object when state equals defaults', () => {
+  it('produces an empty query object when state equals defaults and plots local models by default', () => {
     const defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
+    expect(defaults.plottedCols).toEqual(['gemma-4-31b']);
+    expect(defaults.pace).toBe('optimistic');
     expect(InstructionFollowingUrlSerialiser.toParams(defaults, defaults)).toEqual({});
   });
 
-  it('serialises and parses shared model selection and projection benchmark state cleanly', () => {
+  it('serialises and parses shared model selection, plotted chart subset, unified rows, and forecast pace cleanly', () => {
     const defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
     const custom = {
       ...defaults,
       cols: ['claude-fable-5.2', 'gemma-4-31b'],
+      plottedCols: ['gemma-4-31b'],
       rows: ['ifbench', 'multichallenge'] as Array<'ifbench' | 'multichallenge'>,
-      pace: 'optimistic' as const,
-      projectionBenchmark: 'ifeval' as const,
-      projectionTargetId: 'claude-3.7-sonnet',
+      pace: 'moderate' as const,
+      projectionBenchmark: 'ifbench' as const,
+      projectionTargetId: 'gemini-3.1-pro',
     };
     const params = InstructionFollowingUrlSerialiser.toParams(custom, defaults);
     expect(params['cols']).toBe('claude-fable-5.2,gemma-4-31b');
+    expect(params['plot']).toBe('gemma-4-31b');
     expect(params['rows']).toBe('ifbench,multichallenge');
-    expect(params['pbench']).toBe('ifeval');
-    expect(params['pace']).toBe('optimistic');
+    expect(params['pbench']).toBeUndefined();
+    expect(params['ptarget']).toBe('gemini-3.1-pro');
+    expect(params['pace']).toBe('moderate');
 
     const restored = InstructionFollowingUrlSerialiser.fromParams(params, dataset, defaults);
     expect(restored).toEqual(custom);
+
+    // Explicit plot=none hides all models from charts while keeping matrix columns
+    const noneState = {...defaults, plottedCols: []};
+    const noneParams = InstructionFollowingUrlSerialiser.toParams(noneState, defaults);
+    expect(noneParams['plot']).toBe('none');
+    expect(InstructionFollowingUrlSerialiser.fromParams(noneParams, dataset, defaults).plottedCols).toEqual([]);
+  });
+
+  it('remains backwards-compatible with legacy ?pbench= links by activating that benchmark in rows', () => {
+    const defaults = InstructionFollowingUrlSerialiser.buildDefaults(dataset);
+    const restored = InstructionFollowingUrlSerialiser.fromParams(
+      {pbench: 'multichallenge'},
+      dataset,
+      defaults
+    );
+    expect(restored.rows).toContain('multichallenge');
   });
 
   it('accepts legacy models/ifemodels/mcmodels params into unified cols when cols is absent', () => {
