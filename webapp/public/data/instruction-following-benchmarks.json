@@ -1,8 +1,8 @@
 {
   "metadata": {
     "updatedAt": "2026-12-04",
-    "version": "1.15.0",
-    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local BF16 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2, Gemma 3 270M, Gemma 3n E2B/E4B, and Gemma 4 E2B/E4B/12B non-reasoning fast mode (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), first-party 300-prompt Gemini Developer API IFBench Prompt-Loose evaluations (google-genai 3.7.0 Interactions API, max_output_tokens up to 65536, Dec 3–4, 2026) for Gemini 4 Carbon/Hydrogen/Neon and Gemini 3.8/3.6 Flash & 3.5 Flash-Lite (minimal/fast mode), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), Scale Labs SEAL Text MultiChallenge (Large + Small, including Gemma 4 E4B/E2B and Gemma 3 4B), and MultiChallenge public split for Gemma 1.0–3 1B, Gemma 3 12B, and Gemma 4 12B (whole-integer rounded)."
+    "version": "1.16.0",
+    "notes": "Post-audit primary-source verified instruction-following scores. Artificial Analysis IFBench, local BF16 300-prompt IFBench Prompt-Loose evaluations for Gemma 1.0/1.1/2, Gemma 3 270M, Gemma 3n E2B/E4B, and Gemma 4 E2B/E4B/12B non-reasoning fast mode (calibrated on Gemma 3 4B IT: 27.3% vs 28.3% AA), first-party 300-prompt Gemini Developer API IFBench Prompt-Loose evaluations (google-genai Interactions API, max_output_tokens=65536, seed=42, Dec 3–4, 2026) across 11 runs for Gemini 4 Carbon/Hydrogen/Neon and Gemini 3.8/3.6 Flash & 3.5 Flash-Lite (default thinking plus low/minimal reasoning modes: 0 thought toks for minimal vs 42/837/1,530/2,020 avg thought toks/prompt for low), Gemma 4 Tech Report (arXiv:2607.02770), Gemma 3 Tech Report (arXiv:2503.19786), Scale Labs SEAL Text MultiChallenge (Large + Small, including Gemma 4 E4B/E2B and Gemma 3 4B), and MultiChallenge public split for Gemma 1.0–3 1B, Gemma 3 12B, and Gemma 4 12B (whole-integer rounded)."
   },
   "presets": [
     {
@@ -121,6 +121,7 @@
       ],
       "rows": [
         "ifbench",
+        "ifbenchFast",
         "multichallenge"
       ]
     },
@@ -1032,17 +1033,18 @@
       "family": "gemini",
       "deployment": "server",
       "paramsShort": "Cloud",
-      "paramsDetail": "Cloud · High",
+      "paramsDetail": "Cloud · Medium / Low",
       "releasedLabel": "Nov 2026",
       "releasedYear": 2026.86,
       "scores": {
         "ifeval": null,
         "ifbench": 84.0,
-        "ifbenchFast": null,
+        "ifbenchFast": 63.3,
         "multichallenge": 85.9
       },
       "sources": {
         "ifbench": "Gemini API IFBench (300)",
+        "ifbenchFast": "Gemini API IFBench (300)",
         "multichallenge": "Scale Labs"
       }
     },
@@ -1053,17 +1055,18 @@
       "family": "gemini",
       "deployment": "server",
       "paramsShort": "Cloud",
-      "paramsDetail": "Cloud · Fast",
+      "paramsDetail": "Cloud · High / Low",
       "releasedLabel": "Nov 2026",
       "releasedYear": 2026.86,
       "scores": {
         "ifeval": null,
         "ifbench": 81.7,
-        "ifbenchFast": null,
+        "ifbenchFast": 79.3,
         "multichallenge": 80.6
       },
       "sources": {
         "ifbench": "Gemini API IFBench (300)",
+        "ifbenchFast": "Gemini API IFBench (300)",
         "multichallenge": "Scale Labs"
       }
     },
@@ -1094,17 +1097,18 @@
       "family": "gemini",
       "deployment": "server",
       "paramsShort": "Cloud",
-      "paramsDetail": "Cloud · Balanced (Audio MC #1)",
+      "paramsDetail": "Cloud · High / Low",
       "releasedLabel": "Nov 2026",
       "releasedYear": 2026.88,
       "scores": {
         "ifeval": null,
         "ifbench": 83.0,
-        "ifbenchFast": null,
+        "ifbenchFast": 84.0,
         "multichallenge": null
       },
       "sources": {
-        "ifbench": "Gemini API IFBench (300)"
+        "ifbench": "Gemini API IFBench (300)",
+        "ifbenchFast": "Gemini API IFBench (300)"
       }
     },
     {
@@ -1114,17 +1118,18 @@
       "family": "gemini",
       "deployment": "server",
       "paramsShort": "Cloud",
-      "paramsDetail": "Cloud · Medium (default)",
+      "paramsDetail": "Cloud · Medium / Low",
       "releasedLabel": "Sep 2026",
       "releasedYear": 2026.67,
       "scores": {
         "ifeval": null,
         "ifbench": 83.0,
-        "ifbenchFast": null,
+        "ifbenchFast": 67.3,
         "multichallenge": null
       },
       "sources": {
-        "ifbench": "Gemini API IFBench (300)"
+        "ifbench": "Gemini API IFBench (300)",
+        "ifbenchFast": "Gemini API IFBench (300)"
       }
     },
     {
@@ -1134,17 +1139,18 @@
       "family": "gemini",
       "deployment": "server",
       "paramsShort": "Cloud",
-      "paramsDetail": "Cloud · Medium (default)",
+      "paramsDetail": "Cloud · Medium / Minimal",
       "releasedLabel": "Jul 2026",
       "releasedYear": 2026.55,
       "scores": {
         "ifeval": null,
         "ifbench": 77.0,
-        "ifbenchFast": null,
+        "ifbenchFast": 47.3,
         "multichallenge": null
       },
       "sources": {
-        "ifbench": "Gemini API IFBench (300)"
+        "ifbench": "Gemini API IFBench (300)",
+        "ifbenchFast": "Gemini API IFBench (300)"
       }
     },
     {
@@ -2985,6 +2991,30 @@
     ],
     "ifbenchFast": [
       {
+        "id": "gemini-4-neon",
+        "name": "Gemini 4 Neon (Low)",
+        "score": 84.0,
+        "estimated": false
+      },
+      {
+        "id": "gemini-4-hydrogen",
+        "name": "Gemini 4 Hydrogen (Low)",
+        "score": 79.3,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3.8-flash",
+        "name": "Gemini 3.8 Flash (Low)",
+        "score": 67.3,
+        "estimated": false
+      },
+      {
+        "id": "gemini-4-carbon",
+        "name": "Gemini 4 Carbon (Low)",
+        "score": 63.3,
+        "estimated": false
+      },
+      {
         "id": "gpt-5.4",
         "name": "GPT-5.4 (Fast)",
         "score": 48.4,
@@ -3005,6 +3035,12 @@
       {
         "id": "gemini-3.5-flash",
         "name": "Gemini 3.5 Flash (Fast)",
+        "score": 47.3,
+        "estimated": false
+      },
+      {
+        "id": "gemini-3.6-flash",
+        "name": "Gemini 3.6 Flash (Fast)",
         "score": 47.3,
         "estimated": false
       },
