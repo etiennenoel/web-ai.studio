@@ -403,5 +403,39 @@ describe('ForecastCalculator', () => {
     expect(projPop!.rows.every(r => r.kind === 'projected')).toBeTrue();
     expect(projPop!.rows[0].score).toBeGreaterThan(74.0);
     expect(projPop!.rows[1].score).toBeGreaterThan(54.0);
+
+    // Unified single target without a score on IFBench still projects IFBench to 2029 (without target line)
+    const partialTargetCard = ForecastCalculator.buildMultiForecastCard(
+      'gemma-4-12b',
+      'Gemma 4 12B',
+      [
+        {
+          benchmark: 'ifbench',
+          benchmarkLabel: 'IFBench (Thinking)',
+          benchmarkShortLabel: 'IFBench',
+          lineage: gemma4_12b_4gen,
+          target: null,
+        },
+        {
+          benchmark: 'multichallenge',
+          benchmarkLabel: 'MultiChallenge',
+          benchmarkShortLabel: 'MultiChallenge',
+          lineage: mc12b,
+          target: mcTarget,
+        },
+      ],
+      'moderate'
+    );
+    expect(partialTargetCard.series[0].hasForecast).toBeTrue();
+    expect(partialTargetCard.series[0].endDot).not.toBeNull();
+    expect(partialTargetCard.series[0].targetY).toBeNull();
+    expect(partialTargetCard.series[0].crossoverDot).toBeNull();
+    expect(partialTargetCard.series[1].targetY).not.toBeNull();
+
+    const partialHover = ForecastCalculator.evaluateMultiForecastHover(partialTargetCard, 2028.0, 'moderate');
+    expect(partialHover).not.toBeNull();
+    expect(partialHover!.rows.length).toBe(2);
+    expect(partialHover!.rows[0].deltaFormatted).toBeNull();
+    expect(partialHover!.rows[1].deltaFormatted).not.toBeNull();
   });
 });

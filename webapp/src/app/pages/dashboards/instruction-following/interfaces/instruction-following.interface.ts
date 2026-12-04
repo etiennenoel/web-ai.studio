@@ -63,9 +63,16 @@ export interface ServerTargetOption {
 
 export type ForecastBenchmarkKey = 'ifbench' | 'ifbenchFast' | 'multichallenge';
 
+export interface TargetBenchmarkScore {
+  benchmark: ForecastBenchmarkKey;
+  score: number;
+  estimated: boolean;
+}
+
 export interface TargetFamilyOptionViewModel extends ServerTargetOption {
   logoUrl?: string;
   releasedLabel?: string;
+  benchmarkScores: TargetBenchmarkScore[];
 }
 
 export interface TargetFamilySectionViewModel {

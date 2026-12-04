@@ -27,6 +27,7 @@ import {
   ProjectionDropdownSection,
   ProjectionFamilyDropdownViewModel,
   ServerTargetOption,
+  TargetBenchmarkScore,
   TargetFamilyGroupViewModel,
   TargetFamilyOptionViewModel,
   TargetFamilySectionViewModel,
@@ -184,14 +185,6 @@ const MODEL_FAMILY_SPECS: ReadonlyArray<ModelFamilySpec> = [
   },
 ];
 
-interface ForecastTargetSummary {
-  benchmark: ForecastBenchmarkKey;
-  label: string;
-  shortLabel: string;
-  target: ServerTargetOption;
-  active: boolean;
-}
-
 @Component({
   selector: 'app-instruction-following-dashboard',
   templateUrl: './instruction-following.page.html',
@@ -230,7 +223,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   globalFamilyDropdowns: ProjectionFamilyDropdownViewModel[] = [];
   selectedBenchmarks: MatrixRowMeta[] = [];
   forecastTargetFamilyGroups: TargetFamilyGroupViewModel[] = [];
-  forecastTargetSummaries: ForecastTargetSummary[] = [];
   matrixModels: BenchmarkModel[] = [];
   matrixRows: MatrixRowViewModel[] = [];
   benchmarkToggles: MatrixBenchmarkToggleViewModel[] = [];
@@ -241,12 +233,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   multiForecastCards: MultiForecastCardViewModel[] = [];
   forecastMissingModels: string[] = [];
 
-  private targetIdByBenchmark: Record<BenchmarkKey, string> = {
-    ifbench: 'qwen3.8-max',
-    ifbenchFast: 'claude-opus-4.6',
-    ifeval: 'claude-3.7-sonnet',
-    multichallenge: 'gemini-4-carbon',
-  };
   private modelById = new Map<string, BenchmarkModel>();
   private lineageMaps: Record<BenchmarkKey, Map<string, LineageDefinition>> = {
     ifbench: new Map(),
@@ -291,7 +277,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
           const rawParams = this.route.snapshot.queryParams as Record<string, string | undefined>;
           this.state = InstructionFollowingUrlSerialiser.fromParams(rawParams, dataset, this.defaults);
-          this.initPerBenchmarkTargets(dataset);
           this.recomputeAll();
         },
         error: () => {
@@ -299,26 +284,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         },
       })
     );
-  }
-
-  private initPerBenchmarkTargets(dataset: InstructionFollowingDataset): void {
-    const preferredIds: Record<BenchmarkKey, string> = {
-      ifbench: 'qwen3.8-max',
-      ifbenchFast: 'claude-opus-4.6',
-      ifeval: 'claude-3.7-sonnet',
-      multichallenge: 'gemini-4-carbon',
-    };
-    for (const key of ['ifbench', 'ifbenchFast', 'ifeval', 'multichallenge'] as const) {
-      const list = dataset.serverTargets[key] ?? [];
-      const match = list.find(t => t.id === preferredIds[key]) ?? list[0];
-      this.targetIdByBenchmark[key] = match?.id ?? '';
-    }
-    if (this.state.projectionTargetId) {
-      const activeList = dataset.serverTargets[this.state.projectionBenchmark] ?? [];
-      if (activeList.some(t => t.id === this.state.projectionTargetId)) {
-        this.targetIdByBenchmark[this.state.projectionBenchmark] = this.state.projectionTargetId;
-      }
-    }
   }
 
   override ngOnDestroy(): void {
@@ -779,35 +744,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     );
   }
 
-  get activeForecastBenchmark(): ForecastBenchmarkKey | null {
-    const forecastRows = this.selectedForecastBenchmarks;
-    if (forecastRows.length === 0) {
-      return null;
-    }
-    if (
-      (this.state.projectionBenchmark === 'ifbench' ||
-        this.state.projectionBenchmark === 'ifbenchFast' ||
-        this.state.projectionBenchmark === 'multichallenge') &&
-      forecastRows.includes(this.state.projectionBenchmark)
-    ) {
-      return this.state.projectionBenchmark;
-    }
-    return forecastRows[0];
-  }
-
-  get activeForecastBenchmarkLabel(): string {
-    const key = this.activeForecastBenchmark;
-    if (!key) {
-      return '';
-    }
-    return UNIFIED_BENCHMARKS.find(b => b.key === key)?.title ?? 'IFBench (Thinking)';
-  }
-
-  get activeForecastTarget(): ServerTargetOption | null {
-    const bench = this.activeForecastBenchmark;
-    return bench ? this.activeTargetForBenchmark(bench) : null;
-  }
-
   get measuredProgressHeading(): string {
     if (this.selectedBenchmarks.length === 1) {
       return `Measured Progress Over Time (${this.selectedBenchmarks[0].title})`;
@@ -840,22 +776,19 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     return this.state.rows.includes('multichallenge');
   }
 
-  activeTargetForBenchmark(bench: BenchmarkKey): ServerTargetOption | null {
-    const targets = this.dataset?.serverTargets[bench] ?? [];
-    const targetId = this.targetIdByBenchmark[bench];
-    return targets.find(t => t.id === targetId) ?? targets[0] ?? null;
+  shortBenchmarkLabel(bench: BenchmarkKey): string {
+    return BENCHMARK_SHORT_LABELS[bench];
   }
 
-  setForecastBenchmark(bench: ForecastBenchmarkKey): void {
-    if (this.state.projectionBenchmark === bench) {
-      return;
+  targetForBenchmark(bench: ForecastBenchmarkKey): ServerTargetOption | null {
+    const raw = this.dataset?.serverTargets[bench]?.find(
+      t => t.id === this.state.projectionTargetId
+    );
+    if (!raw) {
+      return null;
     }
-    this.state.projectionBenchmark = bench;
-    this.state.projectionTargetId = this.targetIdByBenchmark[bench] ?? '';
-    this.hoveredForecastPopover = null;
-    this.openTargetDropdownKey = null;
-    this.recomputeProjections();
-    this.syncUrl();
+    const cleanName = this.modelById.get(raw.id)?.name ?? raw.name.replace(/\s*\(Fast\)$/, '');
+    return {...raw, name: cleanName};
   }
 
   enableForecastBenchmark(bench: ForecastBenchmarkKey): void {
@@ -863,8 +796,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       const nextSet = new Set<MatrixRowKey>([...this.state.rows, bench]);
       this.state.rows = UNIFIED_BENCHMARKS.map(r => r.key).filter(k => nextSet.has(k));
     }
-    this.state.projectionBenchmark = bench;
-    this.state.projectionTargetId = this.targetIdByBenchmark[bench] ?? '';
+    this.syncActiveForecastBenchmarkWithRows();
     this.hoveredDumbbellLaneKey = null;
     this.hoveredDumbbellPopover = null;
     this.hoveredForecastPopover = null;
@@ -872,35 +804,28 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     this.syncUrl();
   }
 
-  setTargetForBenchmark(bench: BenchmarkKey, targetId: string): void {
-    this.targetIdByBenchmark[bench] = targetId;
-    if (bench === this.activeForecastBenchmark) {
-      this.state.projectionTargetId = targetId;
-    }
+  setTargetServer(targetId: string): void {
+    this.state.projectionTargetId = targetId;
     this.hoveredForecastPopover = null;
     this.openTargetDropdownKey = null;
     this.recomputeProjections();
     this.syncUrl();
   }
 
-  isTargetDropdownOpen(bench: BenchmarkKey, familyId: string): boolean {
-    return this.openTargetDropdownKey === `${bench}::${familyId}`;
+  isTargetDropdownOpen(familyId: string): boolean {
+    return this.openTargetDropdownKey === familyId;
   }
 
-  toggleTargetDropdown(
-    bench: BenchmarkKey,
-    group: TargetFamilyGroupViewModel,
-    event: MouseEvent
-  ): void {
+  toggleTargetDropdown(group: TargetFamilyGroupViewModel, event: MouseEvent): void {
     event.stopPropagation();
     this.addPopoverOpen = false;
     this.openFamilyDropdownId = null;
     if (group.options.length === 1) {
-      this.setTargetForBenchmark(bench, group.options[0].id);
+      this.setTargetServer(group.options[0].id);
       return;
     }
-    const key = `${bench}::${group.familyId}`;
-    this.openTargetDropdownKey = this.openTargetDropdownKey === key ? null : key;
+    this.openTargetDropdownKey =
+      this.openTargetDropdownKey === group.familyId ? null : group.familyId;
   }
 
   setPace(pace: ForecastPace): void {
@@ -914,11 +839,26 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   }
 
   private syncActiveForecastBenchmarkWithRows(): void {
-    const activeForecast = this.activeForecastBenchmark;
-    if (activeForecast) {
-      this.state.projectionBenchmark = activeForecast;
-      this.state.projectionTargetId = this.targetIdByBenchmark[activeForecast] ?? '';
+    const forecastRows = this.selectedForecastBenchmarks;
+    if (forecastRows.length === 0) {
+      return;
     }
+    this.state.projectionBenchmark = forecastRows[0];
+    if (!this.dataset) {
+      return;
+    }
+    const validIds = new Set(
+      forecastRows.flatMap(b => (this.dataset!.serverTargets[b] ?? []).map(t => t.id))
+    );
+    if (validIds.has(this.state.projectionTargetId)) {
+      return;
+    }
+    const preferredOrder = ['gemini-3.1-pro', 'qwen3.8-max', 'gemini-4-carbon', 'claude-opus-4.6'];
+    const fallback =
+      preferredOrder.find(id => validIds.has(id)) ??
+      this.dataset.serverTargets[forecastRows[0]]?.[0]?.id ??
+      '';
+    this.state.projectionTargetId = fallback;
   }
 
   dumbbellX(pct: number): number {
@@ -1311,7 +1251,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       this.multiForecastCards = [];
       this.forecastMissingModels = [];
       this.forecastTargetFamilyGroups = [];
-      this.forecastTargetSummaries = [];
       return;
     }
 
@@ -1431,31 +1370,13 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     );
 
     // Section 2: Unified Multi-Benchmark 2029 Forecast by Model — overlays every selected benchmark
-    // on the same graph per model card in exact Matrix column order (IFBench Thinking, IFBench Fast,
-    // and MultiChallenge project to 2029; IFEval plots its verified historical trajectory only).
-    const forecastBench = this.activeForecastBenchmark;
-    const forecastTarget = this.activeForecastTarget;
+    // on the same graph per model card in exact Matrix column order, compared against ONE single
+    // chosen Target Server across all active forecast benchmarks.
+    const forecastBenchmarks = this.selectedForecastBenchmarks;
     this.forecastTargetFamilyGroups =
-      forecastBench && forecastTarget
-        ? this.buildTargetFamilyGroups(this.dataset.serverTargets[forecastBench] ?? [], forecastTarget)
+      forecastBenchmarks.length > 0
+        ? this.buildUnifiedTargetFamilyGroups(forecastBenchmarks, this.state.projectionTargetId)
         : [];
-
-    this.forecastTargetSummaries = this.selectedForecastBenchmarks
-      .map(bench => {
-        const target = this.activeTargetForBenchmark(bench);
-        if (!target) {
-          return null;
-        }
-        const meta = UNIFIED_BENCHMARKS.find(b => b.key === bench);
-        return {
-          benchmark: bench,
-          label: meta?.title ?? bench,
-          shortLabel: BENCHMARK_SHORT_LABELS[bench],
-          target,
-          active: bench === forecastBench,
-        };
-      })
-      .filter((s): s is ForecastTargetSummary => s !== null);
 
     const cards: MultiForecastCardViewModel[] = [];
     const missingNames: string[] = [];
@@ -1479,16 +1400,12 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         if (!lineage) {
           continue;
         }
-        const isForecastable =
-          bMeta.key === 'ifbench' ||
-          bMeta.key === 'ifbenchFast' ||
-          bMeta.key === 'multichallenge';
         seriesInputs.push({
           benchmark: bMeta.key,
           benchmarkLabel: bMeta.title,
           benchmarkShortLabel: BENCHMARK_SHORT_LABELS[bMeta.key],
           lineage,
-          target: isForecastable ? this.activeTargetForBenchmark(bMeta.key) : null,
+          target: bMeta.key === 'ifeval' ? null : this.targetForBenchmark(bMeta.key),
         });
       }
 
@@ -1590,27 +1507,61 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     }).filter(f => f.totalCount > 0);
   }
 
-  private buildTargetFamilyGroups(
-    targets: ReadonlyArray<ServerTargetOption>,
-    activeTarget: ServerTargetOption | null
+  private buildUnifiedTargetFamilyGroups(
+    forecastBenchmarks: ReadonlyArray<ForecastBenchmarkKey>,
+    activeTargetId: string
   ): TargetFamilyGroupViewModel[] {
-    if (!targets.length) {
+    if (!this.dataset || !forecastBenchmarks.length) {
       return [];
     }
 
-    const claimed = new Set<string>();
-    const enrich = (t: ServerTargetOption): TargetFamilyOptionViewModel => ({
-      ...t,
-      logoUrl: this.logoForModelId(t.id),
-      releasedLabel: this.modelById.get(t.id)?.releasedLabel,
-    });
+    const mergedById = new Map<string, TargetFamilyOptionViewModel>();
+    for (const bench of forecastBenchmarks) {
+      for (const raw of this.dataset.serverTargets[bench] ?? []) {
+        const existing = mergedById.get(raw.id);
+        const entry: TargetBenchmarkScore = {
+          benchmark: bench,
+          score: raw.score,
+          estimated: raw.estimated,
+        };
+        if (existing) {
+          existing.benchmarkScores.push(entry);
+        } else {
+          const cleanName =
+            this.modelById.get(raw.id)?.name ?? raw.name.replace(/\s*\(Fast\)$/, '');
+          mergedById.set(raw.id, {
+            id: raw.id,
+            name: cleanName,
+            score: raw.score,
+            estimated: raw.estimated,
+            logoUrl: this.logoForModelId(raw.id),
+            releasedLabel: this.modelById.get(raw.id)?.releasedLabel,
+            benchmarkScores: [entry],
+          });
+        }
+      }
+    }
 
+    const allTargets = [...mergedById.values()];
+    if (!allTargets.length) {
+      return [];
+    }
+
+    const sortOptions = (opts: TargetFamilyOptionViewModel[]): TargetFamilyOptionViewModel[] =>
+      [...opts].sort((a, b) => {
+        if (b.benchmarkScores.length !== a.benchmarkScores.length) {
+          return b.benchmarkScores.length - a.benchmarkScores.length;
+        }
+        return b.score - a.score;
+      });
+
+    const claimed = new Set<string>();
     const groups: TargetFamilyGroupViewModel[] = [];
 
     for (const fam of MODEL_FAMILY_SPECS) {
       const sections: TargetFamilySectionViewModel[] = [];
       for (const sec of fam.sections) {
-        const matched = targets.filter(t => !claimed.has(t.id) && sec.matchId(t.id));
+        const matched = allTargets.filter(t => !claimed.has(t.id) && sec.matchId(t.id));
         if (!matched.length) {
           continue;
         }
@@ -1618,7 +1569,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         sections.push({
           sectionId: sec.sectionId,
           label: sec.label,
-          options: matched.map(enrich),
+          options: sortOptions(matched),
         });
       }
 
@@ -1631,13 +1582,13 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         familyId: fam.familyId,
         label: fam.label,
         logoUrl: fam.logoUrl,
-        activeTarget: activeTarget ? options.find(o => o.id === activeTarget.id) ?? null : null,
+        activeTarget: options.find(o => o.id === activeTargetId) ?? null,
         options,
         sections,
       });
     }
 
-    const remaining = targets.filter(t => !claimed.has(t.id)).map(enrich);
+    const remaining = sortOptions(allTargets.filter(t => !claimed.has(t.id)));
     if (remaining.length > 0) {
       const existingOther = groups.find(g => g.familyId === 'other');
       if (existingOther) {
@@ -1647,16 +1598,14 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
           options: remaining,
         });
         existingOther.options = [...existingOther.options, ...remaining];
-        if (!existingOther.activeTarget && activeTarget) {
-          existingOther.activeTarget = remaining.find(o => o.id === activeTarget.id) ?? null;
+        if (!existingOther.activeTarget) {
+          existingOther.activeTarget = remaining.find(o => o.id === activeTargetId) ?? null;
         }
       } else {
         groups.push({
           familyId: 'other',
           label: 'Other',
-          activeTarget: activeTarget
-            ? remaining.find(o => o.id === activeTarget.id) ?? null
-            : null,
+          activeTarget: remaining.find(o => o.id === activeTargetId) ?? null,
           options: remaining,
           sections: [
             {

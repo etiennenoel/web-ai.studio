@@ -626,8 +626,15 @@ export class ForecastCalculator {
     const built: MultiForecastSeriesViewModel[] = [];
 
     for (const input of seriesInputs) {
-      if (input.benchmark !== 'ifeval' && input.target) {
-        const card = this.buildForecastCard(input.lineage, input.target, pace, input.benchmark);
+      if (input.benchmark !== 'ifeval') {
+        const placeholderTarget: ServerTargetOption = input.target ?? {
+          id: '__none__',
+          name: '',
+          score: 100,
+          estimated: false,
+        };
+        const card = this.buildForecastCard(input.lineage, placeholderTarget, pace, input.benchmark);
+        const hasTarget = input.target !== null;
         built.push({
           benchmark: input.benchmark,
           benchmarkLabel: input.benchmarkLabel,
@@ -647,17 +654,27 @@ export class ForecastCalculator {
           conePolygonPoints: card.conePolygonPoints,
           forecastZoneX: card.forecastZoneX,
           target: input.target,
-          targetY: card.targetY,
-          targetLabelY: Math.max(top + 10, card.targetY - 6),
-          targetLabel: card.targetLabel,
+          targetY: hasTarget ? card.targetY : null,
+          targetLabelY: hasTarget ? Math.max(top + 10, card.targetY - 6) : null,
+          targetLabel: hasTarget ? card.targetLabel : null,
           startDot: card.startDot,
           midDots: card.midDots,
           nowDot: card.nowDot,
           endDot: card.endDot,
-          endLabelY: card.endLabelAbove ? card.endDot.y - 9 : card.endDot.y + 16,
-          crossoverDot: card.crossoverDot,
-          nowLabelAbove: card.nowLabelAbove,
-          endLabelAbove: card.endLabelAbove,
+          endLabelY: hasTarget
+            ? card.endLabelAbove
+              ? card.endDot.y - 9
+              : card.endDot.y + 16
+            : card.endDot.y >= 24
+              ? card.endDot.y - 9
+              : card.endDot.y + 16,
+          crossoverDot: hasTarget ? card.crossoverDot : null,
+          nowLabelAbove: hasTarget
+            ? card.nowLabelAbove
+            : card.hasHistory &&
+              card.nowDot.x - card.startDot.x < 135 &&
+              Math.abs(card.nowDot.y - card.startDot.y) < 18,
+          endLabelAbove: hasTarget ? card.endLabelAbove : card.endDot.y >= 24,
         });
       } else {
         const pts = input.lineage.points;
@@ -828,7 +845,7 @@ export class ForecastCalculator {
         }
       }
 
-      if (!s.hasForecast || !s.target || year <= last.year || closestDist <= 0.14) {
+      if (!s.hasForecast || year <= last.year || closestDist <= 0.14) {
         const x = sx(closestPt.year);
         const y = sy(closestPt.score);
         const delta = formatDelta(closestPt.score, s.target);
@@ -861,7 +878,7 @@ export class ForecastCalculator {
       }
 
       const fit = this.fitLineageTrend(s.lineage, s.benchmark as ForecastBenchmarkKey);
-      if (s.crossoverDot && Math.abs(year - s.crossoverDot.year) <= 0.14) {
+      if (s.target && s.crossoverDot && Math.abs(year - s.crossoverDot.year) <= 0.14) {
         const dt = s.crossoverDot.year - last.year;
         const cons = this.projectScore(last.score, dt, fit.conservativeRate, FORECAST_PHI_CONSERVATIVE);
         const opt = this.projectScore(last.score, dt, fit.optimisticRate, FORECAST_PHI_OPTIMISTIC);
@@ -924,7 +941,7 @@ export class ForecastCalculator {
             rangeText: `${consScore.toFixed(1)}% – ${optScore.toFixed(1)}% range`,
             deltaFormatted: delta.text,
             deltaPositive: delta.positive,
-            targetName: s.target.name,
+            targetName: s.target?.name ?? null,
             subtitle: `${consScore.toFixed(1)}% – ${optScore.toFixed(1)}% range`,
           },
         ],
@@ -1041,7 +1058,7 @@ export class ForecastCalculator {
         continue;
       }
 
-      if (evalYear > last.year && s.hasForecast && s.target) {
+      if (evalYear > last.year && s.hasForecast) {
         const fit = this.fitLineageTrend(s.lineage, s.benchmark as ForecastBenchmarkKey);
         const dt = evalYear - last.year;
         const consScore = this.projectScore(last.score, dt, fit.conservativeRate, FORECAST_PHI_CONSERVATIVE);
@@ -1060,8 +1077,10 @@ export class ForecastCalculator {
           rangeText: `${consScore.toFixed(1)}–${optScore.toFixed(1)}%`,
           deltaFormatted: delta.text,
           deltaPositive: delta.positive,
-          targetName: s.target.name,
-          subtitle: `vs ${s.target.name} · ${consScore.toFixed(1)}–${optScore.toFixed(1)}%`,
+          targetName: s.target?.name ?? null,
+          subtitle: s.target
+            ? `vs ${s.target.name} · ${consScore.toFixed(1)}–${optScore.toFixed(1)}%`
+            : `${consScore.toFixed(1)}–${optScore.toFixed(1)}% range`,
         });
       }
     }

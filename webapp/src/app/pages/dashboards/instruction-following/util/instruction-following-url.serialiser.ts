@@ -151,7 +151,11 @@ export class InstructionFollowingUrlSerialiser {
       state.projectionBenchmark = pbench;
     }
 
-    const validProjectionTargets = new Set((dataset.serverTargets[state.projectionBenchmark] ?? []).map(t => t.id));
+    const targetScope: ReadonlyArray<ProjectionBenchmarkKey> =
+      selectedForecastRows.length > 0 ? selectedForecastRows : [state.projectionBenchmark];
+    const validProjectionTargets = new Set(
+      targetScope.flatMap(b => (dataset.serverTargets[b] ?? []).map(t => t.id))
+    );
     const projectionTarget = (params[IF_URL_PARAMS.projectionTarget] ?? '').trim();
     if (projectionTarget && validProjectionTargets.has(projectionTarget)) {
       state.projectionTargetId = projectionTarget;
