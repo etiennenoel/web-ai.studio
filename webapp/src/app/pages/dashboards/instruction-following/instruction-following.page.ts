@@ -1128,7 +1128,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
           id: 'etienne-gemini-ifbench-fast',
           title: 'Benchmark run by Etienne Noel',
           detail:
-            'First-party AllenAI IFBench (300 prompts, prompt-level loose, official ifbench strict & loose verifiers) via Google Gemini Developer API (google-genai 3.7.0 Interactions API, store=False, default thinking_level="minimal" / 0 thought tokens, max_output_tokens=16384–32768, final output_text only). Run Dec 3, 2026.',
+            'First-party AllenAI IFBench (300 prompts, prompt-level loose, official ifbench strict & loose verifiers) via Google Gemini Developer API (google-genai 3.7.0 Interactions API, store=False, default thinking_level="minimal" / 0 thought tokens, max_output_tokens up to 65536, final output_text only). Run Dec 3–4, 2026.',
           url: 'https://etiennenoel.com',
           urlLabel: 'etiennenoel.com',
           isAuthorRun: true,
@@ -1139,7 +1139,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
           id: 'etienne-gemini-ifbench-carbon',
           title: 'Benchmark run by Etienne Noel',
           detail:
-            'First-party AllenAI IFBench (300 prompts, prompt-level loose, official ifbench strict & loose verifiers) via Google Gemini Developer API (google-genai 3.7.0 Interactions API, store=False, default thinking_level="medium", max_output_tokens=16384–32768, final output_text only with thought steps excluded). 1/300 prompts triggered an inherent safety filter refusal (code: "safety") and was scored as failed (0). Run Dec 3, 2026.',
+            'First-party AllenAI IFBench (300 prompts, prompt-level loose, official ifbench strict & loose verifiers) via Google Gemini Developer API (google-genai 3.7.0 Interactions API, store=False, default thinking_level="medium", max_output_tokens up to 65536, final output_text only with thought steps excluded). 1/300 prompts triggered an inherent safety filter refusal (code: "safety") and was scored as failed (0). Run Dec 3–4, 2026.',
           url: 'https://etiennenoel.com',
           urlLabel: 'etiennenoel.com',
           isAuthorRun: true,
@@ -1149,7 +1149,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
         id: 'etienne-gemini-ifbench',
         title: 'Benchmark run by Etienne Noel',
         detail:
-          'First-party AllenAI IFBench (300 prompts, prompt-level loose, official ifbench strict & loose verifiers) via Google Gemini Developer API (google-genai 3.7.0 Interactions API, store=False, default thinking_level, max_output_tokens=16384–32768, final output_text only with thought steps excluded). Run Dec 3, 2026.',
+          'First-party AllenAI IFBench (300 prompts, prompt-level loose, official ifbench strict & loose verifiers) via Google Gemini Developer API (google-genai 3.7.0 Interactions API, store=False, default thinking_level, max_output_tokens up to 65536, final output_text only with thought steps excluded). Run Dec 3–4, 2026.',
         url: 'https://etiennenoel.com',
         urlLabel: 'etiennenoel.com',
         isAuthorRun: true,
