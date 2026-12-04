@@ -13,8 +13,8 @@ describe('InstructionFollowingPage', () => {
 
   const mockDataset: InstructionFollowingDataset = {
     metadata: {
-      updatedAt: '2026-12-03',
-      version: '1.14.0',
+      updatedAt: '2026-12-04',
+      version: '1.14.1',
       notes: 'Test dataset',
     },
     presets: [
@@ -61,7 +61,7 @@ describe('InstructionFollowingPage', () => {
         paramsDetail: 'Cloud · High',
         releasedLabel: 'Nov 2026',
         releasedYear: 2026.86,
-        scores: {ifeval: null, ifbench: 83.3, ifbenchFast: null, multichallenge: 85.9},
+        scores: {ifeval: null, ifbench: 84.0, ifbenchFast: null, multichallenge: 85.9},
         sources: {
           ifbench: 'Gemini API IFBench (300)',
           multichallenge: 'Scale Labs',
@@ -77,7 +77,7 @@ describe('InstructionFollowingPage', () => {
         paramsDetail: 'Cloud · Fast',
         releasedLabel: 'Nov 2026',
         releasedYear: 2026.86,
-        scores: {ifeval: null, ifbench: 81.3, ifbenchFast: null, multichallenge: 80.6},
+        scores: {ifeval: null, ifbench: 81.7, ifbenchFast: null, multichallenge: 80.6},
         sources: {
           ifbench: 'Gemini API IFBench (300)',
           multichallenge: 'Scale Labs',
@@ -93,7 +93,7 @@ describe('InstructionFollowingPage', () => {
         paramsDetail: 'Cloud · Balanced (Audio MC #1)',
         releasedLabel: 'Nov 2026',
         releasedYear: 2026.88,
-        scores: {ifeval: null, ifbench: 78.7, ifbenchFast: null, multichallenge: null},
+        scores: {ifeval: null, ifbench: 83.0, ifbenchFast: null, multichallenge: null},
         sources: {
           ifbench: 'Gemini API IFBench (300)',
         },
@@ -108,7 +108,7 @@ describe('InstructionFollowingPage', () => {
         paramsDetail: 'Cloud · Medium (default)',
         releasedLabel: 'Sep 2026',
         releasedYear: 2026.67,
-        scores: {ifeval: null, ifbench: 82.3, ifbenchFast: null, multichallenge: null},
+        scores: {ifeval: null, ifbench: 83.0, ifbenchFast: null, multichallenge: null},
         sources: {
           ifbench: 'Gemini API IFBench (300)',
         },
@@ -181,10 +181,10 @@ describe('InstructionFollowingPage', () => {
     defaultTrackedLineages: ['gemma-4-12b'],
     serverTargets: {
       ifbench: [
-        {id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', score: 83.3, estimated: false},
-        {id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', score: 82.3, estimated: false},
-        {id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', score: 81.3, estimated: false},
-        {id: 'gemini-4-neon', name: 'Gemini 4 Neon', score: 78.7, estimated: false},
+        {id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', score: 84.0, estimated: false},
+        {id: 'gemini-4-neon', name: 'Gemini 4 Neon', score: 83.0, estimated: false},
+        {id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', score: 83.0, estimated: false},
+        {id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', score: 81.7, estimated: false},
         {id: 'gemini-3.6-flash', name: 'Gemini 3.6 Flash', score: 77.0, estimated: false},
         {id: 'gemini-3.5-flash', name: 'Gemini 3.5 Flash', score: 76.3, estimated: false},
       ],
@@ -279,13 +279,14 @@ describe('InstructionFollowingPage', () => {
     const flash38Cell = ifbenchRow!.cells.find(c => c.modelId === 'gemini-3.8-flash');
     const flash36Cell = ifbenchRow!.cells.find(c => c.modelId === 'gemini-3.6-flash');
 
-    expect(carbonCell?.formatted).toBe('83.3%');
+    expect(carbonCell?.formatted).toBe('84.0%');
     expect(carbonCell?.isWinner).toBeTrue();
     expect(carbonCell?.citation?.id).toBe('etienne-gemini-ifbench-carbon');
     expect(carbonCell?.citation?.isAuthorRun).toBeTrue();
     expect(carbonCell?.citation?.detail).toContain('safety filter refusal');
     expect(carbonCell?.citation?.detail).toContain('google-genai 3.7.0');
-    expect(carbonCell?.citation?.detail).toContain('Dec 3, 2026');
+    expect(carbonCell?.citation?.detail).toContain('65536');
+    expect(carbonCell?.citation?.detail).toContain('Dec 3–4, 2026');
 
     expect(hydrogenCell?.citation?.id).toBe('etienne-gemini-ifbench');
     expect(neonCell?.citation?.id).toBe('etienne-gemini-ifbench');
