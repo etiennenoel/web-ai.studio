@@ -13,13 +13,11 @@
   --if-local: light-dark(#2563eb, #7cc0ff);
   --if-local-soft: light-dark(#eff6ff, rgba(96, 165, 250, 0.18));
   --if-local-border: light-dark(#bfdbfe, rgba(124, 192, 255, 0.48));
-  --if-local-cone: light-dark(#93c5fd, #60a5fa);
   --if-peer: light-dark(#cbd5e1, #52647d);
   --if-target-line: light-dark(#475569, #cbd5e1);
   --if-target-bg: light-dark(#eef2f6, #263144);
   --if-target-border: light-dark(#64748b, #7c90ad);
   --if-target-ink: light-dark(#1e293b, #f8fafc);
-  --if-target-dot: light-dark(#334155, #e2e8f0);
   --if-win-bg: light-dark(#ecfdf5, rgba(16, 185, 129, 0.2));
   --if-win-border: light-dark(#a7f3d0, rgba(52, 211, 153, 0.5));
   --if-win-ink: light-dark(#047857, #6ee7b7);
@@ -60,7 +58,6 @@
   &.active { background: var(--if-target-bg); color: var(--if-target-ink); border-color: var(--if-target-border); font-weight: 600; }
   &.active-family { background: var(--if-local-soft); color: var(--if-local); border-color: var(--if-local-border); font-weight: 600; }
 }
-.if-chip-dot { background: var(--if-target-dot); }
 
 [data-bench="ifbench"] { --_b: var(--if-b-ifbench); }
 [data-bench="ifbenchFast"] { --_b: var(--if-b-ifbenchFast); }
@@ -130,28 +127,16 @@
 .cdk-drag-preview { border-radius: 10px; background: var(--if-surface); border: 1.5px solid var(--if-local); box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16); padding: 10px 14px; text-align: center; }
 .cdk-drag-placeholder { opacity: 0.3; background: var(--if-local-soft); }
 
-/* MultiChallenge rows */
-.if-mc-row {
-  border: 1px solid transparent;
-  &.is-local { background: var(--if-local-soft); border-color: var(--if-local-border); }
-  &.is-target { background: var(--if-target-bg); border-color: var(--if-target-border); }
-}
-.if-mc-bar { background: var(--if-peer); &.is-local { background: var(--if-local); } &.is-target { background: var(--if-target-line); } }
-
 /* Theme-aware SVG utilities */
 .s-grid { stroke: var(--if-border-soft); }
 .s-axis { stroke: var(--if-border-strong); }
 .s-ink { fill: var(--if-ink); }
 .s-ink-2 { fill: var(--if-ink-2); }
 .s-ink-3 { fill: var(--if-ink-3); }
-.s-local { fill: var(--if-local); }
 .s-peer { fill: var(--if-peer); }
 .s-win { fill: var(--if-win-ink); }
 .s-track { fill: var(--if-surface-2); }
 .s-fc-bg { fill: var(--if-bg-subtle); }
-.s-cone { fill: var(--if-local-cone); }
-.s-stroke-local { stroke: var(--if-local); fill: none; }
-.s-stroke-cone { stroke: var(--if-local-cone); fill: none; }
 .s-stroke-track { stroke: var(--if-surface-2); }
 .s-stroke-bdr { stroke: var(--if-border); }
 .s-target-line { stroke: var(--if-target-line); }
@@ -160,8 +145,6 @@
 .s-neg-pill { fill: var(--if-est-bg); stroke: var(--if-est-border); }
 .s-neg { fill: var(--if-est-ink); }
 .s-dot-old { fill: var(--if-surface); stroke: var(--if-ink-2); }
-.s-dot-mid { fill: var(--if-surface); stroke: var(--if-local); }
-.s-dot-now { fill: var(--if-local); stroke: var(--if-surface); }
 .s-dot-cross { fill: var(--if-win-ink); stroke: var(--if-surface); }
 .s-halo { paint-order: stroke; stroke: var(--if-surface); stroke-width: 3.5px; }
 .s-halo-sub { paint-order: stroke; stroke: var(--if-bg-subtle); stroke-width: 3.5px; }

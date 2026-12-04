@@ -61,9 +61,17 @@ export interface ServerTargetOption {
   estimated: boolean;
 }
 
+export type ForecastBenchmarkKey = 'ifbench' | 'ifbenchFast' | 'multichallenge';
+
 export interface TargetFamilyOptionViewModel extends ServerTargetOption {
   logoUrl?: string;
   releasedLabel?: string;
+}
+
+export interface TargetFamilySectionViewModel {
+  sectionId: string;
+  label: string;
+  options: TargetFamilyOptionViewModel[];
 }
 
 export interface TargetFamilyGroupViewModel {
@@ -72,6 +80,7 @@ export interface TargetFamilyGroupViewModel {
   logoUrl?: string;
   activeTarget: TargetFamilyOptionViewModel | null;
   options: TargetFamilyOptionViewModel[];
+  sections: TargetFamilySectionViewModel[];
 }
 
 export interface MatrixPreset {
@@ -397,4 +406,69 @@ export interface ModelForecastCardViewModel {
   crossoverDot: (ForecastPointViewModel & { badgeText: string }) | null;
   nowLabelAbove: boolean;
   endLabelAbove: boolean;
+}
+
+export interface MultiForecastSeriesViewModel {
+  benchmark: BenchmarkKey;
+  benchmarkLabel: string;
+  benchmarkShortLabel: string;
+  hasForecast: boolean;
+  lineage: LineageDefinition;
+  hasHistory: boolean;
+  nowScore: number;
+  endScore: number | null;
+  learnedSlope: number | null;
+  fitR2: number | null;
+  nextYearGain: number | null;
+  pointsUsed: number;
+  histPath: string;
+  activeForecastPath: string;
+  altForecastPaths: string[];
+  conePolygonPoints: string;
+  forecastZoneX: number;
+  target: ServerTargetOption | null;
+  targetY: number | null;
+  targetLabelY: number | null;
+  targetLabel: string | null;
+  startDot: ForecastPointViewModel;
+  midDots: ForecastPointViewModel[];
+  nowDot: ForecastPointViewModel;
+  endDot: ForecastPointViewModel | null;
+  endLabelY: number;
+  crossoverDot: (ForecastPointViewModel & { badgeText: string }) | null;
+  nowLabelAbove: boolean;
+  endLabelAbove: boolean;
+}
+
+export interface MultiForecastCardViewModel {
+  modelId: string;
+  title: string;
+  forecastZoneX: number;
+  hasAnyForecast: boolean;
+  series: MultiForecastSeriesViewModel[];
+}
+
+export interface MultiForecastHoverRow {
+  benchmark: BenchmarkKey;
+  benchmarkLabel: string;
+  kind: 'verified' | 'projected';
+  x: number;
+  y: number;
+  score: number;
+  rangeText: string | null;
+  deltaFormatted: string | null;
+  deltaPositive: boolean;
+  targetName: string | null;
+  subtitle: string;
+}
+
+export interface MultiForecastHoverPopover {
+  cardId: string;
+  title: string;
+  dateLabel: string;
+  x: number;
+  leftPct: number;
+  topPct: number;
+  alignRight: boolean;
+  rows: MultiForecastHoverRow[];
 }

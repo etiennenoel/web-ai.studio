@@ -70,9 +70,10 @@ export class InstructionFollowingUrlSerialiser {
     if (!this.sameStringList(state.rows, defaults.rows) && state.rows.length > 0) {
       params[IF_URL_PARAMS.rows] = state.rows.join(',');
     }
-    const hasBothForecastBenchmarks =
-      state.rows.includes('ifbench') && state.rows.includes('ifbenchFast');
-    if (hasBothForecastBenchmarks && state.projectionBenchmark !== defaults.projectionBenchmark) {
+    const forecastRowCount = state.rows.filter(
+      r => r === 'ifbench' || r === 'ifbenchFast' || r === 'multichallenge'
+    ).length;
+    if (forecastRowCount >= 2 && state.projectionBenchmark !== defaults.projectionBenchmark) {
       params[IF_URL_PARAMS.projectionBenchmark] = state.projectionBenchmark;
     }
     if (state.projectionTargetId !== defaults.projectionTargetId && state.projectionTargetId) {
@@ -134,12 +135,13 @@ export class InstructionFollowingUrlSerialiser {
       state.rows = [...state.rows, pbench];
     }
 
-    // Resolve active forecast benchmark from selected rows (honoring pbench when both IFBench modes are selected)
+    // Resolve active forecast benchmark from selected rows (honoring pbench when multiple forecast benchmarks are selected)
     const selectedForecastRows = state.rows.filter(
-      (r): r is 'ifbench' | 'ifbenchFast' => r === 'ifbench' || r === 'ifbenchFast'
+      (r): r is 'ifbench' | 'ifbenchFast' | 'multichallenge' =>
+        r === 'ifbench' || r === 'ifbenchFast' || r === 'multichallenge'
     );
     if (
-      (pbench === 'ifbench' || pbench === 'ifbenchFast') &&
+      (pbench === 'ifbench' || pbench === 'ifbenchFast' || pbench === 'multichallenge') &&
       selectedForecastRows.includes(pbench)
     ) {
       state.projectionBenchmark = pbench;

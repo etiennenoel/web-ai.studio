@@ -9,7 +9,7 @@ import {
   BenchmarkKey,
   BenchmarkModel,
   DumbbellHoverPopover,
-  ForecastHoverPopover,
+  ForecastBenchmarkKey,
   ForecastPace,
   InstructionFollowingDataset,
   InstructionFollowingViewState,
@@ -20,14 +20,16 @@ import {
   MatrixRowMeta,
   MatrixRowViewModel,
   MatrixSourceCitation,
-  ModelForecastCardViewModel,
   MultiDumbbellLayoutViewModel,
+  MultiForecastCardViewModel,
+  MultiForecastHoverPopover,
   ProjectionDropdownOption,
   ProjectionDropdownSection,
   ProjectionFamilyDropdownViewModel,
   ServerTargetOption,
   TargetFamilyGroupViewModel,
   TargetFamilyOptionViewModel,
+  TargetFamilySectionViewModel,
 } from './interfaces/instruction-following.interface';
 import {InstructionFollowingDatasetService} from './services/instruction-following-dataset.service';
 import {
@@ -67,36 +69,127 @@ const UNIFIED_BENCHMARKS: ReadonlyArray<MatrixRowMeta> = [
     key: 'multichallenge',
     title: 'MultiChallenge',
     chipLabel: 'MultiChallenge',
-    shortSubtitle: 'Multi-turn · 2024→2026',
+    shortSubtitle: 'Multi-turn · 2024→2029',
     description: 'Multi-turn chat memory, editing & steering (Text)',
     source: 'Scale Labs SEAL + Public Split (Gemma 1.0–3 1B, 3 12B, 4 12B)',
   },
 ];
 
-interface SnapshotBarRow {
-  model: BenchmarkModel;
-  score: number | null;
-  delta: number | null;
-  deltaFormatted: string;
-  isTarget: boolean;
+const BENCHMARK_SHORT_LABELS: Record<BenchmarkKey, string> = {
+  ifbench: 'IFBench',
+  ifbenchFast: 'IFBench Fast',
+  ifeval: 'IFEval',
+  multichallenge: 'MultiChallenge',
+};
+
+interface ModelFamilySpec {
+  familyId: string;
+  label: string;
+  logoUrl?: string;
+  sections: ReadonlyArray<{
+    sectionId: string;
+    label: string;
+    matchId: (id: string) => boolean;
+  }>;
 }
 
-interface SnapshotSectionViewModel {
-  benchmark: 'ifeval' | 'multichallenge';
-  benchmarkLabel: string;
-  title: string;
-  sourceBadge: string;
-  noteLead: string;
-  noteBody: string;
-  activeTarget: ServerTargetOption | null;
-  targetFamilyGroups: TargetFamilyGroupViewModel[];
-  rows: SnapshotBarRow[];
-}
+const MODEL_FAMILY_SPECS: ReadonlyArray<ModelFamilySpec> = [
+  {
+    familyId: 'gemma',
+    label: 'Gemma',
+    logoUrl: '/images/ai-logos/gemma-color.svg',
+    sections: [
+      {sectionId: 'gemma-4', label: 'Gemma 4', matchId: id => id.startsWith('gemma-4')},
+      {sectionId: 'gemma-3', label: 'Gemma 3', matchId: id => id.startsWith('gemma-3')},
+      {sectionId: 'gemma-2', label: 'Gemma 2', matchId: id => id.startsWith('gemma-2')},
+      {sectionId: 'gemma-1.1', label: 'Gemma 1.1', matchId: id => id.startsWith('gemma-1.1')},
+      {sectionId: 'gemma-1', label: 'Gemma 1', matchId: id => id.startsWith('gemma-1-')},
+    ],
+  },
+  {
+    familyId: 'gemini',
+    label: 'Gemini',
+    logoUrl: '/images/ai-logos/gemini-color.svg',
+    sections: [
+      {sectionId: 'gemini-4', label: 'Gemini 4', matchId: id => id.startsWith('gemini-4')},
+      {sectionId: 'gemini-3.5', label: 'Gemini 3.5', matchId: id => id.startsWith('gemini-3.5')},
+      {
+        sectionId: 'gemini-3',
+        label: 'Gemini 3',
+        matchId: id => id.startsWith('gemini-3-') || id.startsWith('gemini-3.1'),
+      },
+      {sectionId: 'gemini-2.5', label: 'Gemini 2.5', matchId: id => id.startsWith('gemini-2.5')},
+    ],
+  },
+  {
+    familyId: 'openai',
+    label: 'OpenAI',
+    logoUrl: '/images/ai-logos/openai.svg',
+    sections: [
+      {sectionId: 'gpt-6', label: 'GPT-6', matchId: id => id.startsWith('gpt-6')},
+      {sectionId: 'gpt-5', label: 'GPT-5', matchId: id => id.startsWith('gpt-5')},
+      {sectionId: 'o-series', label: 'o-Series', matchId: id => id.startsWith('openai-o')},
+      {sectionId: 'gpt-oss', label: 'Open Weights', matchId: id => id.startsWith('gpt-oss')},
+    ],
+  },
+  {
+    familyId: 'qwen',
+    label: 'Qwen',
+    logoUrl: '/images/ai-logos/qwen-color.svg',
+    sections: [
+      {sectionId: 'qwen-3.8', label: 'Qwen 3.8', matchId: id => id.startsWith('qwen3.8')},
+      {sectionId: 'qwen-3.7', label: 'Qwen 3.7', matchId: id => id.startsWith('qwen3.7')},
+      {sectionId: 'qwen-3.5', label: 'Qwen 3.5', matchId: id => id.startsWith('qwen3.5')},
+      {sectionId: 'qwen-3', label: 'Qwen 3', matchId: id => id.startsWith('qwen3-')},
+    ],
+  },
+  {
+    familyId: 'claude',
+    label: 'Claude',
+    logoUrl: '/images/ai-logos/claude-color.svg',
+    sections: [
+      {
+        sectionId: 'claude-5',
+        label: 'Claude 5',
+        matchId: id => id.startsWith('claude-') && id.includes('-5.'),
+      },
+      {
+        sectionId: 'claude-4',
+        label: 'Claude 4',
+        matchId: id => id.startsWith('claude-') && id.includes('-4.'),
+      },
+      {sectionId: 'claude-3.7', label: 'Claude 3.7', matchId: id => id.startsWith('claude-3.7')},
+    ],
+  },
+  {
+    familyId: 'other',
+    label: 'Other',
+    sections: [
+      {sectionId: 'grok', label: 'xAI Grok', matchId: id => id.startsWith('grok-')},
+      {sectionId: 'deepseek', label: 'DeepSeek', matchId: id => id.startsWith('deepseek-')},
+      {sectionId: 'nvidia', label: 'NVIDIA Nemotron', matchId: id => id.startsWith('nemotron-')},
+      {
+        sectionId: 'meta',
+        label: 'Meta',
+        matchId: id => id.startsWith('llama-') || id.startsWith('muse-'),
+      },
+      {sectionId: 'minimax', label: 'MiniMax', matchId: id => id.startsWith('minimax-')},
+      {sectionId: 'zhipu', label: 'Z.ai GLM', matchId: id => id.startsWith('glm-')},
+      {sectionId: 'kimi', label: 'Moonshot Kimi', matchId: id => id.startsWith('kimi-')},
+      {sectionId: 'amazon', label: 'Amazon Nova', matchId: id => id.startsWith('nova-')},
+      {sectionId: 'mistral', label: 'Mistral', matchId: id => id.startsWith('ministral-')},
+      {sectionId: 'microsoft', label: 'Microsoft Phi', matchId: id => id.startsWith('phi-')},
+      {sectionId: 'huggingface', label: 'HuggingFace', matchId: id => id.startsWith('smollm')},
+    ],
+  },
+];
 
-interface ForecastCardSlot {
-  id: string;
-  title: string;
-  card: ModelForecastCardViewModel;
+interface ForecastTargetSummary {
+  benchmark: ForecastBenchmarkKey;
+  label: string;
+  shortLabel: string;
+  target: ServerTargetOption;
+  active: boolean;
 }
 
 @Component({
@@ -125,7 +218,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   copiedLink = false;
   hoveredDumbbellLaneKey: string | null = null;
   hoveredDumbbellPopover: DumbbellHoverPopover | null = null;
-  hoveredForecastPopover: ForecastHoverPopover | null = null;
+  hoveredForecastPopover: MultiForecastHoverPopover | null = null;
   activeCitationPopover: MatrixCitationPopover | null = null;
 
   readonly benchmarks = UNIFIED_BENCHMARKS;
@@ -137,6 +230,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   globalFamilyDropdowns: ProjectionFamilyDropdownViewModel[] = [];
   selectedBenchmarks: MatrixRowMeta[] = [];
   forecastTargetFamilyGroups: TargetFamilyGroupViewModel[] = [];
+  forecastTargetSummaries: ForecastTargetSummary[] = [];
   matrixModels: BenchmarkModel[] = [];
   matrixRows: MatrixRowViewModel[] = [];
   benchmarkToggles: MatrixBenchmarkToggleViewModel[] = [];
@@ -144,9 +238,8 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     [],
     false
   );
-  forecastCardSlots: ForecastCardSlot[] = [];
+  multiForecastCards: MultiForecastCardViewModel[] = [];
   forecastMissingModels: string[] = [];
-  snapshotSections: SnapshotSectionViewModel[] = [];
 
   private targetIdByBenchmark: Record<BenchmarkKey, string> = {
     ifbench: 'qwen3.8-max',
@@ -679,20 +772,22 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
   // ── Progress & Projections actions ──────────────────────────────────────────
 
-  get selectedForecastBenchmarks(): Array<'ifbench' | 'ifbenchFast'> {
+  get selectedForecastBenchmarks(): ForecastBenchmarkKey[] {
     return this.state.rows.filter(
-      (r): r is 'ifbench' | 'ifbenchFast' => r === 'ifbench' || r === 'ifbenchFast'
+      (r): r is ForecastBenchmarkKey =>
+        r === 'ifbench' || r === 'ifbenchFast' || r === 'multichallenge'
     );
   }
 
-  get activeForecastBenchmark(): 'ifbench' | 'ifbenchFast' | null {
+  get activeForecastBenchmark(): ForecastBenchmarkKey | null {
     const forecastRows = this.selectedForecastBenchmarks;
     if (forecastRows.length === 0) {
       return null;
     }
     if (
       (this.state.projectionBenchmark === 'ifbench' ||
-        this.state.projectionBenchmark === 'ifbenchFast') &&
+        this.state.projectionBenchmark === 'ifbenchFast' ||
+        this.state.projectionBenchmark === 'multichallenge') &&
       forecastRows.includes(this.state.projectionBenchmark)
     ) {
       return this.state.projectionBenchmark;
@@ -720,13 +815,38 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     return 'Measured Progress Over Time';
   }
 
+  get forecastSectionHeading(): string {
+    if (this.selectedForecastBenchmarks.length === 0) {
+      return 'Verified Benchmark Curves (IFEval)';
+    }
+    if (this.selectedBenchmarks.length === 1) {
+      return `2029 Forecast by Model (${this.selectedBenchmarks[0].title})`;
+    }
+    return '2029 Forecast by Model';
+  }
+
+  get forecastMissingLabel(): string {
+    if (this.selectedBenchmarks.length === 1) {
+      return `No ${this.selectedBenchmarks[0].title} data`;
+    }
+    return 'No selected benchmark data';
+  }
+
+  get hasIfevalSelected(): boolean {
+    return this.state.rows.includes('ifeval');
+  }
+
+  get hasMultiChallengeSelected(): boolean {
+    return this.state.rows.includes('multichallenge');
+  }
+
   activeTargetForBenchmark(bench: BenchmarkKey): ServerTargetOption | null {
     const targets = this.dataset?.serverTargets[bench] ?? [];
     const targetId = this.targetIdByBenchmark[bench];
     return targets.find(t => t.id === targetId) ?? targets[0] ?? null;
   }
 
-  setForecastBenchmark(bench: 'ifbench' | 'ifbenchFast'): void {
+  setForecastBenchmark(bench: ForecastBenchmarkKey): void {
     if (this.state.projectionBenchmark === bench) {
       return;
     }
@@ -738,7 +858,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     this.syncUrl();
   }
 
-  enableForecastBenchmark(bench: 'ifbench' | 'ifbenchFast'): void {
+  enableForecastBenchmark(bench: ForecastBenchmarkKey): void {
     if (!this.state.rows.includes(bench)) {
       const nextSet = new Set<MatrixRowKey>([...this.state.rows, bench]);
       this.state.rows = UNIFIED_BENCHMARKS.map(r => r.key).filter(k => nextSet.has(k));
@@ -756,8 +876,8 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     this.targetIdByBenchmark[bench] = targetId;
     if (bench === this.activeForecastBenchmark) {
       this.state.projectionTargetId = targetId;
-      this.hoveredForecastPopover = null;
     }
+    this.hoveredForecastPopover = null;
     this.openTargetDropdownKey = null;
     this.recomputeProjections();
     this.syncUrl();
@@ -801,33 +921,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     }
   }
 
-  private snapshotMetaFor(bench: 'ifeval' | 'multichallenge'): {
-    benchmarkLabel: string;
-    title: string;
-    sourceBadge: string;
-    noteLead: string;
-    noteBody: string;
-  } {
-    if (bench === 'ifeval') {
-      return {
-        benchmarkLabel: 'IFEval',
-        title: 'Verified IFEval Scores (25 Standard Formatting Rules)',
-        sourceBadge: 'Official Model Cards',
-        noteLead: 'Why no IFEval 2029 forecast curve?',
-        noteBody:
-          'IFEval is already saturated (Gemma 4 reaches 94.6%–98.9%), and vendor sub-metrics vary by lab (Google reports its 0-shot Gemma protocol across Gemma 2, 3, and 4 in arXiv:2503.19786 & arXiv:2607.02770). Use IFBench for unsaturated 2029 projections.',
-      };
-    }
-    return {
-      benchmarkLabel: 'MultiChallenge',
-      title: 'Verified MultiChallenge Scores (Multi-Turn Chat)',
-      sourceBadge: 'Scale SEAL + Public Split',
-      noteLead: 'MultiChallenge methodology & harness note:',
-      noteBody:
-        'Cloud models, Gemma 4 E4B (43.2%), Gemma 4 E2B (36.0%), Gemma 3 4B (22.8%), and Nemotron Bolt E4B (56.0%) use Scale Labs SEAL. Gemma 1.0–3 1B, Gemma 3 12B, and Gemma 4 12B use the MultiChallenge public split rounded to whole integers (benchmark run by Etienne Noel).',
-    };
-  }
-
   dumbbellX(pct: number): number {
     const {trackLeft, trackRight} = this.multiDumbbellLayout;
     return trackLeft + (Math.max(0, Math.min(100, pct)) / 100) * (trackRight - trackLeft);
@@ -845,11 +938,9 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     return this.forecastBox.bottom - (pct / 100) * (this.forecastBox.bottom - this.forecastBox.top);
   }
 
-  onForecastChartMouseMove(event: MouseEvent, card: ModelForecastCardViewModel): void {
-    const bench = this.activeForecastBenchmark;
-    const target = this.activeForecastTarget;
+  onForecastChartMouseMove(event: MouseEvent, card: MultiForecastCardViewModel): void {
     const svg = event.currentTarget as SVGSVGElement | null;
-    if (!bench || !target || !svg) {
+    if (!svg) {
       return;
     }
     const rect = svg.getBoundingClientRect();
@@ -861,12 +952,10 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     const t =
       (clampedX - this.forecastBox.left) / (this.forecastBox.right - this.forecastBox.left);
     const year = FORECAST_MIN_YEAR + t * (FORECAST_MAX_YEAR - FORECAST_MIN_YEAR);
-    this.hoveredForecastPopover = ForecastCalculator.evaluateHoverAtYear(
+    this.hoveredForecastPopover = ForecastCalculator.evaluateMultiForecastHover(
       card,
       year,
-      this.state.pace,
-      target,
-      bench
+      this.state.pace
     );
   }
 
@@ -1219,10 +1308,10 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     if (!this.dataset) {
       this.selectedBenchmarks = [];
       this.multiDumbbellLayout = ForecastCalculator.buildMultiDumbbellLayout([], false);
-      this.forecastCardSlots = [];
+      this.multiForecastCards = [];
       this.forecastMissingModels = [];
       this.forecastTargetFamilyGroups = [];
-      this.snapshotSections = [];
+      this.forecastTargetSummaries = [];
       return;
     }
 
@@ -1341,121 +1430,89 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       this.selectedBenchmarks.length > 1
     );
 
-    // Section 2: 2029 Forecast by Model (automatically driven by IFBench Thinking / Fast in top bar,
-    // following Matrix column order and collapsing models without IFBench data into a compact footnote).
+    // Section 2: Unified Multi-Benchmark 2029 Forecast by Model — overlays every selected benchmark
+    // on the same graph per model card in exact Matrix column order (IFBench Thinking, IFBench Fast,
+    // and MultiChallenge project to 2029; IFEval plots its verified historical trajectory only).
     const forecastBench = this.activeForecastBenchmark;
     const forecastTarget = this.activeForecastTarget;
-    if (forecastBench && forecastTarget) {
-      this.forecastTargetFamilyGroups = this.buildTargetFamilyGroups(
-        this.dataset.serverTargets[forecastBench] ?? [],
-        forecastTarget
-      );
-      const coveredForecast =
-        coveredByBench.get(forecastBench) ??
-        this.computeCoveredAncestors(selectedModels, forecastBench);
-      const scoredSlots: ForecastCardSlot[] = [];
-      const missingNames: string[] = [];
+    this.forecastTargetFamilyGroups =
+      forecastBench && forecastTarget
+        ? this.buildTargetFamilyGroups(this.dataset.serverTargets[forecastBench] ?? [], forecastTarget)
+        : [];
 
-      for (const model of selectedModels) {
-        if (coveredForecast.has(model.name)) {
+    this.forecastTargetSummaries = this.selectedForecastBenchmarks
+      .map(bench => {
+        const target = this.activeTargetForBenchmark(bench);
+        if (!target) {
+          return null;
+        }
+        const meta = UNIFIED_BENCHMARKS.find(b => b.key === bench);
+        return {
+          benchmark: bench,
+          label: meta?.title ?? bench,
+          shortLabel: BENCHMARK_SHORT_LABELS[bench],
+          target,
+          active: bench === forecastBench,
+        };
+      })
+      .filter((s): s is ForecastTargetSummary => s !== null);
+
+    const cards: MultiForecastCardViewModel[] = [];
+    const missingNames: string[] = [];
+
+    for (const model of selectedModels) {
+      const seriesInputs: Array<{
+        benchmark: BenchmarkKey;
+        benchmarkLabel: string;
+        benchmarkShortLabel: string;
+        lineage: LineageDefinition;
+        target: ServerTargetOption | null;
+      }> = [];
+      let foldedAnywhere = false;
+
+      for (const bMeta of this.selectedBenchmarks) {
+        if (coveredByBench.get(bMeta.key)!.has(model.name)) {
+          foldedAnywhere = true;
           continue;
         }
-        const lineage = this.resolveForecastLineageForModel(model.id, forecastBench);
-        if (lineage) {
-          scoredSlots.push({
-            id: model.id,
-            title: model.name,
-            card: ForecastCalculator.buildForecastCard(
-              lineage,
-              forecastTarget,
-              this.state.pace,
-              forecastBench
-            ),
-          });
-        } else {
-          missingNames.push(model.name);
+        const lineage = this.resolveForecastLineageForModel(model.id, bMeta.key);
+        if (!lineage) {
+          continue;
         }
-      }
-
-      this.forecastCardSlots = scoredSlots;
-      this.forecastMissingModels = missingNames;
-    } else {
-      this.forecastTargetFamilyGroups = [];
-      this.forecastCardSlots = [];
-      this.forecastMissingModels = [];
-    }
-
-    // Section 3 (Below Forecast): Verified Scores bar list(s) for MultiChallenge / IFEval when selected above
-    const nextSnapshots: SnapshotSectionViewModel[] = [];
-    for (const bMeta of this.selectedBenchmarks) {
-      if (bMeta.key !== 'multichallenge' && bMeta.key !== 'ifeval') {
-        continue;
-      }
-      const snapTarget = this.activeTargetForBenchmark(bMeta.key);
-      const snapTargets = this.dataset.serverTargets[bMeta.key] ?? [];
-      const meta = this.snapshotMetaFor(bMeta.key);
-      nextSnapshots.push({
-        benchmark: bMeta.key,
-        ...meta,
-        activeTarget: snapTarget,
-        targetFamilyGroups: this.buildTargetFamilyGroups(snapTargets, snapTarget),
-        rows: this.buildSnapshotRows(
-          selectedModels,
-          m => m.scores[bMeta.key],
-          snapTarget?.score ?? null,
-          snapTarget?.id ?? null
-        ),
-      });
-    }
-    this.snapshotSections = nextSnapshots;
-  }
-
-  private buildSnapshotRows(
-    models: ReadonlyArray<BenchmarkModel>,
-    scoreOf: (m: BenchmarkModel) => number | null,
-    targetScore: number | null,
-    targetId: string | null
-  ): SnapshotBarRow[] {
-    const scored: SnapshotBarRow[] = [];
-    const unscored: SnapshotBarRow[] = [];
-
-    for (const model of models) {
-      const score = scoreOf(model);
-      if (score === null) {
-        unscored.push({
-          model,
-          score: null,
-          delta: null,
-          deltaFormatted: '',
-          isTarget: false,
-        });
-      } else {
-        const delta = targetScore !== null ? score - targetScore : null;
-        const deltaFormatted =
-          targetId !== null && model.id === targetId
-            ? 'TARGET'
-            : delta === null
-              ? ''
-              : delta >= 0
-                ? `+${delta.toFixed(1)}`
-                : `−${Math.abs(delta).toFixed(1)}`;
-        scored.push({
-          model,
-          score,
-          delta,
-          deltaFormatted,
-          isTarget: targetId !== null && model.id === targetId,
+        const isForecastable =
+          bMeta.key === 'ifbench' ||
+          bMeta.key === 'ifbenchFast' ||
+          bMeta.key === 'multichallenge';
+        seriesInputs.push({
+          benchmark: bMeta.key,
+          benchmarkLabel: bMeta.title,
+          benchmarkShortLabel: BENCHMARK_SHORT_LABELS[bMeta.key],
+          lineage,
+          target: isForecastable ? this.activeTargetForBenchmark(bMeta.key) : null,
         });
       }
+
+      if (seriesInputs.length > 0) {
+        cards.push(
+          ForecastCalculator.buildMultiForecastCard(
+            model.id,
+            model.name,
+            seriesInputs,
+            this.state.pace
+          )
+        );
+      } else if (!foldedAnywhere) {
+        missingNames.push(model.name);
+      }
     }
 
-    scored.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
-    return [...scored, ...unscored];
+    this.multiForecastCards = cards;
+    this.forecastMissingModels = missingNames;
   }
 
   private resolveForecastLineageForModel(
     modelId: string,
-    bench: 'ifbench' | 'ifbenchFast'
+    bench: BenchmarkKey
   ): LineageDefinition | null {
     const explicit = this.lineageMaps[bench].get(modelId);
     if (explicit) {
@@ -1490,133 +1547,47 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     const activeSet = new Set(this.state.cols);
     const scoredModels = this.dataset.models.filter(m => this.hasAnyScore(m));
 
-    const familySpecs: ReadonlyArray<{
-      familyId: string;
-      label: string;
-      logoUrl?: string;
-      sections: ReadonlyArray<{
-        sectionId: string;
-        label: string;
-        match: (m: BenchmarkModel) => boolean;
-      }>;
-    }> = [
-      {
-        familyId: 'gemma',
-        label: 'Gemma',
-        logoUrl: '/images/ai-logos/gemma-color.svg',
-        sections: [
-          {sectionId: 'gemma-4', label: 'Gemma 4', match: m => m.id.startsWith('gemma-4')},
-          {sectionId: 'gemma-3', label: 'Gemma 3', match: m => m.id.startsWith('gemma-3')},
-          {sectionId: 'gemma-2', label: 'Gemma 2', match: m => m.id.startsWith('gemma-2')},
-          {sectionId: 'gemma-1.1', label: 'Gemma 1.1', match: m => m.id.startsWith('gemma-1.1')},
-          {sectionId: 'gemma-1', label: 'Gemma 1', match: m => m.id.startsWith('gemma-1-')},
-        ],
-      },
-      {
-        familyId: 'gemini',
-        label: 'Gemini',
-        logoUrl: '/images/ai-logos/gemini-color.svg',
-        sections: [
-          {sectionId: 'gemini-4', label: 'Gemini 4', match: m => m.id.startsWith('gemini-4')},
-          {sectionId: 'gemini-3.5', label: 'Gemini 3.5', match: m => m.id.startsWith('gemini-3.5')},
-          {sectionId: 'gemini-3', label: 'Gemini 3', match: m => m.id.startsWith('gemini-3-') || m.id.startsWith('gemini-3.1')},
-          {sectionId: 'gemini-2.5', label: 'Gemini 2.5', match: m => m.id.startsWith('gemini-2.5')},
-        ],
-      },
-      {
-        familyId: 'openai',
-        label: 'OpenAI',
-        logoUrl: '/images/ai-logos/openai.svg',
-        sections: [
-          {sectionId: 'gpt-6', label: 'GPT-6', match: m => m.id.startsWith('gpt-6')},
-          {sectionId: 'gpt-5', label: 'GPT-5', match: m => m.id.startsWith('gpt-5')},
-          {sectionId: 'o-series', label: 'o-Series', match: m => m.id.startsWith('openai-o')},
-          {sectionId: 'gpt-oss', label: 'Open Weights', match: m => m.id.startsWith('gpt-oss')},
-        ],
-      },
-      {
-        familyId: 'qwen',
-        label: 'Qwen',
-        logoUrl: '/images/ai-logos/qwen-color.svg',
-        sections: [
-          {sectionId: 'qwen-3.8', label: 'Qwen 3.8', match: m => m.id.startsWith('qwen3.8')},
-          {sectionId: 'qwen-3.7', label: 'Qwen 3.7', match: m => m.id.startsWith('qwen3.7')},
-          {sectionId: 'qwen-3.5', label: 'Qwen 3.5', match: m => m.id.startsWith('qwen3.5')},
-          {sectionId: 'qwen-3', label: 'Qwen 3', match: m => m.id.startsWith('qwen3-')},
-        ],
-      },
-      {
-        familyId: 'claude',
-        label: 'Claude',
-        logoUrl: '/images/ai-logos/claude-color.svg',
-        sections: [
-          {sectionId: 'claude-5', label: 'Claude 5', match: m => m.family === 'claude' && m.id.includes('-5.')},
-          {sectionId: 'claude-4', label: 'Claude 4', match: m => m.family === 'claude' && m.id.includes('-4.')},
-          {sectionId: 'claude-3.7', label: 'Claude 3.7', match: m => m.id.startsWith('claude-3.7')},
-        ],
-      },
-      {
-        familyId: 'other',
-        label: 'Other',
-        sections: [
-          {sectionId: 'grok', label: 'xAI Grok', match: m => m.id.startsWith('grok-4')},
-          {sectionId: 'deepseek', label: 'DeepSeek', match: m => m.id.startsWith('deepseek-v4')},
-          {sectionId: 'nvidia', label: 'NVIDIA Nemotron', match: m => m.id.startsWith('nemotron-')},
-          {sectionId: 'meta', label: 'Meta', match: m => m.id.startsWith('llama-') || m.id.startsWith('muse-')},
-          {sectionId: 'minimax', label: 'MiniMax', match: m => m.id.startsWith('minimax-')},
-          {sectionId: 'zhipu', label: 'Z.ai GLM', match: m => m.id.startsWith('glm-')},
-          {sectionId: 'kimi', label: 'Moonshot Kimi', match: m => m.id.startsWith('kimi-')},
-          {sectionId: 'amazon', label: 'Amazon Nova', match: m => m.id.startsWith('nova-')},
-          {sectionId: 'mistral', label: 'Mistral', match: m => m.id.startsWith('ministral-')},
-          {sectionId: 'microsoft', label: 'Microsoft Phi', match: m => m.id.startsWith('phi-')},
-          {sectionId: 'huggingface', label: 'HuggingFace', match: m => m.id.startsWith('smollm')},
-        ],
-      },
-    ];
+    return MODEL_FAMILY_SPECS.map(fam => {
+      const sections: ProjectionDropdownSection[] = fam.sections
+        .map(sec => {
+          const options: ProjectionDropdownOption[] = scoredModels
+            .filter(m => sec.matchId(m.id))
+            .map(m => ({
+              id: m.id,
+              title: m.name,
+              meta: `${m.paramsShort} · ${m.releasedLabel}`,
+              score:
+                m.scores.ifbench ??
+                m.scores.multichallenge ??
+                m.scores.ifeval ??
+                m.scores.ifbenchFast,
+              scoreLabel: this.modelQuickScoreLabel(m),
+              logoUrl: this.logoForModelId(m.id),
+              active: activeSet.has(m.id),
+              disabled: false,
+            }));
 
-    return familySpecs
-      .map(fam => {
-        const sections: ProjectionDropdownSection[] = fam.sections
-          .map(sec => {
-            const options: ProjectionDropdownOption[] = scoredModels
-              .filter(sec.match)
-              .map(m => ({
-                id: m.id,
-                title: m.name,
-                meta: `${m.paramsShort} · ${m.releasedLabel}`,
-                score:
-                  m.scores.ifbench ??
-                  m.scores.multichallenge ??
-                  m.scores.ifeval ??
-                  m.scores.ifbenchFast,
-                scoreLabel: this.modelQuickScoreLabel(m),
-                logoUrl: this.logoForModelId(m.id),
-                active: activeSet.has(m.id),
-                disabled: false,
-              }));
+          return {
+            sectionId: sec.sectionId,
+            label: sec.label,
+            selectedCount: options.filter(o => o.active).length,
+            selectableCount: options.length,
+            options,
+          };
+        })
+        .filter(s => s.options.length > 0);
 
-            return {
-              sectionId: sec.sectionId,
-              label: sec.label,
-              selectedCount: options.filter(o => o.active).length,
-              selectableCount: options.length,
-              options,
-            };
-          })
-          .filter(s => s.options.length > 0);
-
-        const allOpts = sections.flatMap(s => s.options);
-        return {
-          familyId: fam.familyId,
-          label: fam.label,
-          logoUrl: fam.logoUrl,
-          selectedCount: allOpts.filter(o => o.active).length,
-          selectableCount: allOpts.length,
-          totalCount: allOpts.length,
-          sections,
-        };
-      })
-      .filter(f => f.totalCount > 0);
+      const allOpts = sections.flatMap(s => s.options);
+      return {
+        familyId: fam.familyId,
+        label: fam.label,
+        logoUrl: fam.logoUrl,
+        selectedCount: allOpts.filter(o => o.active).length,
+        selectableCount: allOpts.length,
+        totalCount: allOpts.length,
+        sections,
+      };
+    }).filter(f => f.totalCount > 0);
   }
 
   private buildTargetFamilyGroups(
@@ -1627,50 +1598,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       return [];
     }
 
-    const specs: ReadonlyArray<{
-      familyId: string;
-      label: string;
-      logoUrl?: string;
-      match: (t: ServerTargetOption) => boolean;
-    }> = [
-      {
-        familyId: 'gemini',
-        label: 'Gemini',
-        logoUrl: '/images/ai-logos/gemini-color.svg',
-        match: t => t.id.startsWith('gemini-'),
-      },
-      {
-        familyId: 'openai',
-        label: 'OpenAI',
-        logoUrl: '/images/ai-logos/openai.svg',
-        match: t => t.id.startsWith('gpt-') || t.id.startsWith('openai-'),
-      },
-      {
-        familyId: 'claude',
-        label: 'Claude',
-        logoUrl: '/images/ai-logos/claude-color.svg',
-        match: t => t.id.startsWith('claude-'),
-      },
-      {
-        familyId: 'qwen',
-        label: 'Qwen',
-        logoUrl: '/images/ai-logos/qwen-color.svg',
-        match: t => t.id.startsWith('qwen'),
-      },
-      {
-        familyId: 'grok',
-        label: 'Grok',
-        logoUrl: '/images/ai-logos/grok.svg',
-        match: t => t.id.startsWith('grok-'),
-      },
-      {
-        familyId: 'deepseek',
-        label: 'DeepSeek',
-        logoUrl: '/images/ai-logos/deepseek-color.svg',
-        match: t => t.id.startsWith('deepseek-'),
-      },
-    ];
-
     const claimed = new Set<string>();
     const enrich = (t: ServerTargetOption): TargetFamilyOptionViewModel => ({
       ...t,
@@ -1679,32 +1606,67 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     });
 
     const groups: TargetFamilyGroupViewModel[] = [];
-    for (const spec of specs) {
-      const matched = targets.filter(spec.match);
-      if (!matched.length) {
+
+    for (const fam of MODEL_FAMILY_SPECS) {
+      const sections: TargetFamilySectionViewModel[] = [];
+      for (const sec of fam.sections) {
+        const matched = targets.filter(t => !claimed.has(t.id) && sec.matchId(t.id));
+        if (!matched.length) {
+          continue;
+        }
+        matched.forEach(t => claimed.add(t.id));
+        sections.push({
+          sectionId: sec.sectionId,
+          label: sec.label,
+          options: matched.map(enrich),
+        });
+      }
+
+      if (sections.length === 0) {
         continue;
       }
-      matched.forEach(t => claimed.add(t.id));
-      const options = matched.map(enrich);
+
+      const options = sections.flatMap(s => s.options);
       groups.push({
-        familyId: spec.familyId,
-        label: spec.label,
-        logoUrl: spec.logoUrl,
+        familyId: fam.familyId,
+        label: fam.label,
+        logoUrl: fam.logoUrl,
         activeTarget: activeTarget ? options.find(o => o.id === activeTarget.id) ?? null : null,
         options,
+        sections,
       });
     }
 
-    const otherTargets = targets.filter(t => !claimed.has(t.id)).map(enrich);
-    if (otherTargets.length > 0) {
-      groups.push({
-        familyId: 'other',
-        label: 'Other',
-        activeTarget: activeTarget
-          ? otherTargets.find(o => o.id === activeTarget.id) ?? null
-          : null,
-        options: otherTargets,
-      });
+    const remaining = targets.filter(t => !claimed.has(t.id)).map(enrich);
+    if (remaining.length > 0) {
+      const existingOther = groups.find(g => g.familyId === 'other');
+      if (existingOther) {
+        existingOther.sections.push({
+          sectionId: 'other-more',
+          label: 'More',
+          options: remaining,
+        });
+        existingOther.options = [...existingOther.options, ...remaining];
+        if (!existingOther.activeTarget && activeTarget) {
+          existingOther.activeTarget = remaining.find(o => o.id === activeTarget.id) ?? null;
+        }
+      } else {
+        groups.push({
+          familyId: 'other',
+          label: 'Other',
+          activeTarget: activeTarget
+            ? remaining.find(o => o.id === activeTarget.id) ?? null
+            : null,
+          options: remaining,
+          sections: [
+            {
+              sectionId: 'other-more',
+              label: 'Other',
+              options: remaining,
+            },
+          ],
+        });
+      }
     }
 
     return groups;

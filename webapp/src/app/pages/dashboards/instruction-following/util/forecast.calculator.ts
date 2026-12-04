@@ -4,6 +4,7 @@ import {
   DumbbellPointViewModel,
   DumbbellRowViewModel,
   DumbbellSegmentViewModel,
+  ForecastBenchmarkKey,
   ForecastHoverPopover,
   ForecastPace,
   ForecastPointViewModel,
@@ -12,6 +13,10 @@ import {
   MultiDumbbellGroupViewModel,
   MultiDumbbellLaneViewModel,
   MultiDumbbellLayoutViewModel,
+  MultiForecastCardViewModel,
+  MultiForecastHoverPopover,
+  MultiForecastHoverRow,
+  MultiForecastSeriesViewModel,
   ServerTargetOption,
 } from '../interfaces/instruction-following.interface';
 
@@ -35,6 +40,7 @@ export const FORECAST_MAX_YEAR = 2029.0;
  */
 export const FORECAST_PRIOR_MU_THINKING = 0.55;
 export const FORECAST_PRIOR_MU_FAST = 0.38;
+export const FORECAST_PRIOR_MU_MULTICHALLENGE = 0.50;
 export const FORECAST_PRIOR_KAPPA = 0.9;
 export const FORECAST_PRIOR_SIGMA = 0.22;
 export const FORECAST_PHI_CONSERVATIVE = 0.72;
@@ -127,10 +133,14 @@ export class ForecastCalculator {
 
   static fitLineageTrend(
     lineage: LineageDefinition,
-    benchmark: 'ifbench' | 'ifbenchFast' = 'ifbench'
+    benchmark: ForecastBenchmarkKey = 'ifbench'
   ): LearnedTrendFit {
     const priorMu =
-      benchmark === 'ifbenchFast' ? FORECAST_PRIOR_MU_FAST : FORECAST_PRIOR_MU_THINKING;
+      benchmark === 'ifbenchFast'
+        ? FORECAST_PRIOR_MU_FAST
+        : benchmark === 'multichallenge'
+          ? FORECAST_PRIOR_MU_MULTICHALLENGE
+          : FORECAST_PRIOR_MU_THINKING;
     const pts = lineage.points;
     const n = pts.length;
 
@@ -227,7 +237,7 @@ export class ForecastCalculator {
     lineage: LineageDefinition,
     target: ServerTargetOption,
     pace: ForecastPace,
-    benchmark: 'ifbench' | 'ifbenchFast' = 'ifbench'
+    benchmark: ForecastBenchmarkKey = 'ifbench'
   ): ModelForecastCardViewModel {
     const fit = this.fitLineageTrend(lineage, benchmark);
     const activeRate =
@@ -447,7 +457,7 @@ export class ForecastCalculator {
     rawYear: number,
     pace: ForecastPace,
     target: ServerTargetOption,
-    benchmark: 'ifbench' | 'ifbenchFast' = 'ifbench'
+    benchmark: ForecastBenchmarkKey = 'ifbench'
   ): ForecastHoverPopover {
     const { left, right, top, bottom, width, height } = FORECAST_CHART_BOX;
     const sx = (yr: number) =>
@@ -559,6 +569,522 @@ export class ForecastCalculator {
       activeScore,
       `${consScore.toFixed(1)}% – ${optScore.toFixed(1)}% range`
     );
+  }
+
+  private static decollideY(
+    items: ReadonlyArray<{index: number; desiredY: number}>,
+    minY: number,
+    maxY: number,
+    minGap: number
+  ): Map<number, number> {
+    const sorted = [...items].sort((a, b) => a.desiredY - b.desiredY);
+    const placed = sorted.map(item => ({
+      index: item.index,
+      y: Math.max(minY, Math.min(maxY, item.desiredY)),
+    }));
+    for (let i = 1; i < placed.length; i++) {
+      if (placed[i].y < placed[i - 1].y + minGap) {
+        placed[i].y = placed[i - 1].y + minGap;
+      }
+    }
+    if (placed.length > 0 && placed[placed.length - 1].y > maxY) {
+      placed[placed.length - 1].y = maxY;
+      for (let i = placed.length - 2; i >= 0; i--) {
+        if (placed[i].y > placed[i + 1].y - minGap) {
+          placed[i].y = placed[i + 1].y - minGap;
+        }
+      }
+    }
+    const result = new Map<number, number>();
+    for (const p of placed) {
+      result.set(p.index, Math.max(minY, Math.min(maxY, p.y)));
+    }
+    return result;
+  }
+
+  static buildMultiForecastCard(
+    modelId: string,
+    title: string,
+    seriesInputs: ReadonlyArray<{
+      benchmark: BenchmarkKey;
+      benchmarkLabel: string;
+      benchmarkShortLabel: string;
+      lineage: LineageDefinition;
+      target: ServerTargetOption | null;
+    }>,
+    pace: ForecastPace
+  ): MultiForecastCardViewModel {
+    const {left, right, top, bottom} = FORECAST_CHART_BOX;
+    const sx = (yr: number) =>
+      left + ((yr - FORECAST_MIN_YEAR) / (FORECAST_MAX_YEAR - FORECAST_MIN_YEAR)) * (right - left);
+    const sy = (pct: number) => bottom - (pct / 100) * (bottom - top);
+    const toPath = (pts: ReadonlyArray<{year: number; score: number}>) =>
+      pts
+        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${sx(p.year).toFixed(1)} ${sy(p.score).toFixed(1)}`)
+        .join(' ');
+
+    const built: MultiForecastSeriesViewModel[] = [];
+
+    for (const input of seriesInputs) {
+      if (input.benchmark !== 'ifeval' && input.target) {
+        const card = this.buildForecastCard(input.lineage, input.target, pace, input.benchmark);
+        built.push({
+          benchmark: input.benchmark,
+          benchmarkLabel: input.benchmarkLabel,
+          benchmarkShortLabel: input.benchmarkShortLabel,
+          hasForecast: true,
+          lineage: input.lineage,
+          hasHistory: card.hasHistory,
+          nowScore: card.nowScore,
+          endScore: card.endScore,
+          learnedSlope: card.learnedSlope,
+          fitR2: card.fitR2,
+          nextYearGain: card.nextYearGain,
+          pointsUsed: card.pointsUsed,
+          histPath: card.histPath,
+          activeForecastPath: card.activeForecastPath,
+          altForecastPaths: card.altForecastPaths,
+          conePolygonPoints: card.conePolygonPoints,
+          forecastZoneX: card.forecastZoneX,
+          target: input.target,
+          targetY: card.targetY,
+          targetLabelY: Math.max(top + 10, card.targetY - 6),
+          targetLabel: card.targetLabel,
+          startDot: card.startDot,
+          midDots: card.midDots,
+          nowDot: card.nowDot,
+          endDot: card.endDot,
+          endLabelY: card.endLabelAbove ? card.endDot.y - 9 : card.endDot.y + 16,
+          crossoverDot: card.crossoverDot,
+          nowLabelAbove: card.nowLabelAbove,
+          endLabelAbove: card.endLabelAbove,
+        });
+      } else {
+        const pts = input.lineage.points;
+        const first = pts[0];
+        const last = pts[pts.length - 1];
+        const hasHistory = pts.length >= 2;
+        const startDot: ForecastPointViewModel = {
+          x: sx(first.year),
+          y: sy(first.score),
+          year: first.year,
+          score: first.score,
+          label: first.label,
+          date: first.date,
+          kind: 'start',
+        };
+        const midDots: ForecastPointViewModel[] = pts.slice(1, -1).map(p => ({
+          x: sx(p.year),
+          y: sy(p.score),
+          year: p.year,
+          score: p.score,
+          label: p.label,
+          date: p.date,
+          kind: 'mid',
+        }));
+        const nowDot: ForecastPointViewModel = {
+          x: sx(last.year),
+          y: sy(last.score),
+          year: last.year,
+          score: last.score,
+          label: last.label,
+          date: last.date,
+          kind: 'now',
+        };
+        const nowLabelAbove =
+          hasHistory &&
+          nowDot.x - startDot.x < 135 &&
+          Math.abs(nowDot.y - startDot.y) < 18 &&
+          nowDot.y > top + 20;
+
+        built.push({
+          benchmark: input.benchmark,
+          benchmarkLabel: input.benchmarkLabel,
+          benchmarkShortLabel: input.benchmarkShortLabel,
+          hasForecast: false,
+          lineage: input.lineage,
+          hasHistory,
+          nowScore: last.score,
+          endScore: null,
+          learnedSlope: null,
+          fitR2: null,
+          nextYearGain: null,
+          pointsUsed: pts.length,
+          histPath: hasHistory ? toPath(pts) : '',
+          activeForecastPath: '',
+          altForecastPaths: [],
+          conePolygonPoints: '',
+          forecastZoneX: sx(last.year),
+          target: null,
+          targetY: null,
+          targetLabelY: null,
+          targetLabel: null,
+          startDot,
+          midDots,
+          nowDot,
+          endDot: null,
+          endLabelY: Math.max(top + 11, Math.min(bottom - 10, nowDot.y + 3.5)),
+          crossoverDot: null,
+          nowLabelAbove,
+          endLabelAbove: false,
+        });
+      }
+    }
+
+    const forecastSeries = built.filter(s => s.hasForecast);
+    const hasAnyForecast = forecastSeries.length > 0;
+    const forecastZoneX = hasAnyForecast
+      ? Math.min(...forecastSeries.map(s => s.forecastZoneX))
+      : right;
+
+    // De-collide vertical labels cleanly when 2+ series share the same graph
+    if (built.length >= 2) {
+      const targetSeries = built
+        .map((s, index) => ({s, index}))
+        .filter((x): x is {s: MultiForecastSeriesViewModel; index: number} => x.s.targetY !== null)
+        .sort((a, b) => a.s.targetY! - b.s.targetY!);
+
+      let prevTargetLabelY = -Infinity;
+      for (const item of targetSeries) {
+        const ty = item.s.targetY!;
+        let labelY = Math.max(top + 10, ty - 5);
+        if (labelY < prevTargetLabelY + 14) {
+          labelY = Math.max(prevTargetLabelY + 14, ty + 11);
+        }
+        labelY = Math.min(bottom - 14, labelY);
+        item.s.targetLabelY = labelY;
+        prevTargetLabelY = labelY;
+      }
+
+      const endCandidates = built
+        .map((s, index) => ({s, index}))
+        .filter(x => x.s.hasForecast && x.s.endDot !== null)
+        .map(x => ({index: x.index, desiredY: x.s.endDot!.y + 3.5}));
+
+      const resolvedEndY = this.decollideY(endCandidates, top + 9, bottom - 18, 17);
+      for (const [idx, yVal] of resolvedEndY.entries()) {
+        built[idx].endLabelY = yVal;
+      }
+    }
+
+    return {
+      modelId,
+      title,
+      forecastZoneX,
+      hasAnyForecast,
+      series: built,
+    };
+  }
+
+  static evaluateMultiForecastHover(
+    card: MultiForecastCardViewModel,
+    rawYear: number,
+    pace: ForecastPace
+  ): MultiForecastHoverPopover | null {
+    if (card.series.length === 0) {
+      return null;
+    }
+
+    const {left, right, top, bottom, width, height} = FORECAST_CHART_BOX;
+    const sx = (yr: number) =>
+      left + ((yr - FORECAST_MIN_YEAR) / (FORECAST_MAX_YEAR - FORECAST_MIN_YEAR)) * (right - left);
+    const sy = (pct: number) => bottom - (pct / 100) * (bottom - top);
+    const year = Math.max(FORECAST_MIN_YEAR, Math.min(FORECAST_MAX_YEAR, rawYear));
+
+    const formatDelta = (
+      score: number,
+      target: ServerTargetOption | null
+    ): {text: string | null; positive: boolean} => {
+      if (!target) {
+        return {text: null, positive: false};
+      }
+      const d = score - target.score;
+      const positive = d >= 0;
+      return {
+        text: positive ? `+${d.toFixed(1)} pts` : `−${Math.abs(d).toFixed(1)} pts`,
+        positive,
+      };
+    };
+
+    const paceTitle =
+      pace === 'optimistic'
+        ? 'Optimistic S-curve'
+        : pace === 'moderate'
+          ? 'Moderate S-curve'
+          : 'Conservative damped';
+
+    // Single-series card: snap cleanly just like evaluateHoverAtYear
+    if (card.series.length === 1) {
+      const s = card.series[0];
+      const pts = s.lineage.points;
+      const last = pts[pts.length - 1];
+      let closestPt = pts[0];
+      let closestDist = Math.abs(year - closestPt.year);
+      for (const p of pts) {
+        const dist = Math.abs(year - p.year);
+        if (dist < closestDist) {
+          closestPt = p;
+          closestDist = dist;
+        }
+      }
+
+      if (!s.hasForecast || !s.target || year <= last.year || closestDist <= 0.14) {
+        const x = sx(closestPt.year);
+        const y = sy(closestPt.score);
+        const delta = formatDelta(closestPt.score, s.target);
+        const leftPct = (x / width) * 100;
+        const topPct = (y / height) * 100;
+        return {
+          cardId: card.modelId,
+          title: closestPt.label,
+          dateLabel: closestPt.date,
+          x,
+          leftPct,
+          topPct,
+          alignRight: leftPct > 56,
+          rows: [
+            {
+              benchmark: s.benchmark,
+              benchmarkLabel: s.benchmarkLabel,
+              kind: 'verified',
+              x,
+              y,
+              score: closestPt.score,
+              rangeText: null,
+              deltaFormatted: delta.text,
+              deltaPositive: delta.positive,
+              targetName: s.target?.name ?? null,
+              subtitle: s.target ? `Verified · vs ${s.target.name}` : 'Verified score',
+            },
+          ],
+        };
+      }
+
+      const fit = this.fitLineageTrend(s.lineage, s.benchmark as ForecastBenchmarkKey);
+      if (s.crossoverDot && Math.abs(year - s.crossoverDot.year) <= 0.14) {
+        const dt = s.crossoverDot.year - last.year;
+        const cons = this.projectScore(last.score, dt, fit.conservativeRate, FORECAST_PHI_CONSERVATIVE);
+        const opt = this.projectScore(last.score, dt, fit.optimisticRate, FORECAST_PHI_OPTIMISTIC);
+        const delta = formatDelta(s.target.score, s.target);
+        const leftPct = (s.crossoverDot.x / width) * 100;
+        const topPct = (s.crossoverDot.y / height) * 100;
+        return {
+          cardId: card.modelId,
+          title: s.crossoverDot.label,
+          dateLabel: s.crossoverDot.date,
+          x: s.crossoverDot.x,
+          leftPct,
+          topPct,
+          alignRight: leftPct > 56,
+          rows: [
+            {
+              benchmark: s.benchmark,
+              benchmarkLabel: s.benchmarkLabel,
+              kind: 'projected',
+              x: s.crossoverDot.x,
+              y: s.crossoverDot.y,
+              score: s.target.score,
+              rangeText: `${cons.toFixed(1)}% – ${opt.toFixed(1)}% range`,
+              deltaFormatted: delta.text,
+              deltaPositive: delta.positive,
+              targetName: s.target.name,
+              subtitle: `${cons.toFixed(1)}% – ${opt.toFixed(1)}% range`,
+            },
+          ],
+        };
+      }
+
+      const dt = year - last.year;
+      const consScore = this.projectScore(last.score, dt, fit.conservativeRate, FORECAST_PHI_CONSERVATIVE);
+      const modScore = this.projectScore(last.score, dt, fit.moderateRate, FORECAST_PHI_MODERATE);
+      const optScore = this.projectScore(last.score, dt, fit.optimisticRate, FORECAST_PHI_OPTIMISTIC);
+      const activeScore =
+        pace === 'optimistic' ? optScore : pace === 'moderate' ? modScore : consScore;
+      const x = sx(year);
+      const y = sy(activeScore);
+      const delta = formatDelta(activeScore, s.target);
+      const leftPct = (x / width) * 100;
+      const topPct = (y / height) * 100;
+      return {
+        cardId: card.modelId,
+        title: paceTitle,
+        dateLabel: this.formatMonthYear(year),
+        x,
+        leftPct,
+        topPct,
+        alignRight: leftPct > 56,
+        rows: [
+          {
+            benchmark: s.benchmark,
+            benchmarkLabel: s.benchmarkLabel,
+            kind: 'projected',
+            x,
+            y,
+            score: activeScore,
+            rangeText: `${consScore.toFixed(1)}% – ${optScore.toFixed(1)}% range`,
+            deltaFormatted: delta.text,
+            deltaPositive: delta.positive,
+            targetName: s.target.name,
+            subtitle: `${consScore.toFixed(1)}% – ${optScore.toFixed(1)}% range`,
+          },
+        ],
+      };
+    }
+
+    // Multi-series card: snap to nearest shared verified milestone or crossover, else scrub all curves
+    const allVerifiedPts = card.series.flatMap(s => s.lineage.points);
+    let nearestVerifiedPt = allVerifiedPts[0];
+    let nearestVerifiedDist = Math.abs(year - nearestVerifiedPt.year);
+    for (const p of allVerifiedPts) {
+      const dist = Math.abs(year - p.year);
+      if (dist < nearestVerifiedDist) {
+        nearestVerifiedPt = p;
+        nearestVerifiedDist = dist;
+      }
+    }
+
+    const earliestYear = Math.min(...allVerifiedPts.map(p => p.year));
+    const latestVerifiedYear = Math.max(...allVerifiedPts.map(p => p.year));
+
+    let evalYear = year;
+    let snappedVerifiedLabel: string | null = null;
+    let snappedVerifiedDate: string | null = null;
+
+    if (!card.hasAnyForecast && year > latestVerifiedYear) {
+      evalYear = nearestVerifiedPt.year;
+      snappedVerifiedLabel = nearestVerifiedPt.label;
+      snappedVerifiedDate = nearestVerifiedPt.date;
+    } else if (year < earliestYear) {
+      evalYear = earliestYear;
+      snappedVerifiedLabel = nearestVerifiedPt.label;
+      snappedVerifiedDate = nearestVerifiedPt.date;
+    } else if (nearestVerifiedDist <= 0.14) {
+      evalYear = nearestVerifiedPt.year;
+      snappedVerifiedLabel = nearestVerifiedPt.label;
+      snappedVerifiedDate = nearestVerifiedPt.date;
+    } else {
+      let bestCrossDist = Infinity;
+      for (const s of card.series) {
+        if (s.crossoverDot) {
+          const d = Math.abs(year - s.crossoverDot.year);
+          if (d <= 0.12 && d < bestCrossDist) {
+            bestCrossDist = d;
+            evalYear = s.crossoverDot.year;
+          }
+        }
+      }
+    }
+
+    const rows: MultiForecastHoverRow[] = [];
+    const evalX = sx(evalYear);
+
+    for (const s of card.series) {
+      const pts = s.lineage.points;
+      const first = pts[0];
+      const last = pts[pts.length - 1];
+
+      let closestPt = pts[0];
+      let closestDist = Math.abs(evalYear - closestPt.year);
+      for (const p of pts) {
+        const d = Math.abs(evalYear - p.year);
+        if (d < closestDist) {
+          closestPt = p;
+          closestDist = d;
+        }
+      }
+
+      if (closestDist <= 0.14) {
+        const delta = formatDelta(closestPt.score, s.target);
+        rows.push({
+          benchmark: s.benchmark,
+          benchmarkLabel: s.benchmarkShortLabel,
+          kind: 'verified',
+          x: sx(closestPt.year),
+          y: sy(closestPt.score),
+          score: closestPt.score,
+          rangeText: null,
+          deltaFormatted: delta.text,
+          deltaPositive: delta.positive,
+          targetName: s.target?.name ?? null,
+          subtitle: `${closestPt.label} (${closestPt.date})`,
+        });
+        continue;
+      }
+
+      if (evalYear > first.year && evalYear < last.year) {
+        let segIdx = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          if (evalYear >= pts[i].year && evalYear <= pts[i + 1].year) {
+            segIdx = i;
+            break;
+          }
+        }
+        const a = pts[segIdx];
+        const b = pts[segIdx + 1];
+        const span = Math.max(1e-6, b.year - a.year);
+        const frac = (evalYear - a.year) / span;
+        const interpScore = a.score + frac * (b.score - a.score);
+        const delta = formatDelta(interpScore, s.target);
+        rows.push({
+          benchmark: s.benchmark,
+          benchmarkLabel: s.benchmarkShortLabel,
+          kind: 'verified',
+          x: evalX,
+          y: sy(interpScore),
+          score: interpScore,
+          rangeText: null,
+          deltaFormatted: delta.text,
+          deltaPositive: delta.positive,
+          targetName: s.target?.name ?? null,
+          subtitle: `${a.label} → ${b.label}`,
+        });
+        continue;
+      }
+
+      if (evalYear > last.year && s.hasForecast && s.target) {
+        const fit = this.fitLineageTrend(s.lineage, s.benchmark as ForecastBenchmarkKey);
+        const dt = evalYear - last.year;
+        const consScore = this.projectScore(last.score, dt, fit.conservativeRate, FORECAST_PHI_CONSERVATIVE);
+        const modScore = this.projectScore(last.score, dt, fit.moderateRate, FORECAST_PHI_MODERATE);
+        const optScore = this.projectScore(last.score, dt, fit.optimisticRate, FORECAST_PHI_OPTIMISTIC);
+        const activeScore =
+          pace === 'optimistic' ? optScore : pace === 'moderate' ? modScore : consScore;
+        const delta = formatDelta(activeScore, s.target);
+        rows.push({
+          benchmark: s.benchmark,
+          benchmarkLabel: s.benchmarkShortLabel,
+          kind: 'projected',
+          x: evalX,
+          y: sy(activeScore),
+          score: activeScore,
+          rangeText: `${consScore.toFixed(1)}–${optScore.toFixed(1)}%`,
+          deltaFormatted: delta.text,
+          deltaPositive: delta.positive,
+          targetName: s.target.name,
+          subtitle: `vs ${s.target.name} · ${consScore.toFixed(1)}–${optScore.toFixed(1)}%`,
+        });
+      }
+    }
+
+    if (rows.length === 0) {
+      return null;
+    }
+
+    const avgY = rows.reduce((sum, r) => sum + r.y, 0) / rows.length;
+    const leftPct = (evalX / width) * 100;
+    const topPct = (avgY / height) * 100;
+    const anyProjected = rows.some(r => r.kind === 'projected');
+
+    return {
+      cardId: card.modelId,
+      title: snappedVerifiedLabel ?? (anyProjected ? paceTitle : card.title),
+      dateLabel: snappedVerifiedDate ?? this.formatMonthYear(evalYear),
+      x: evalX,
+      leftPct,
+      topPct,
+      alignRight: leftPct > 54,
+      rows,
+    };
   }
 
   static buildDumbbellRows(

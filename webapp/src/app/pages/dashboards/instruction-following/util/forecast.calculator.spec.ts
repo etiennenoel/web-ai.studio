@@ -293,4 +293,115 @@ describe('ForecastCalculator', () => {
     const emptyLane = layout.groups[1].lanes[1];
     expect(ForecastCalculator.evaluateMultiDumbbellHover(layout, emptyLane.midX, emptyLane.cy)).toBeNull();
   });
+
+  it('builds unified multi-benchmark forecast cards with MultiChallenge projections, historical-only IFEval, and label de-collision', () => {
+    const mc12b: LineageDefinition = {
+      id: 'gemma-4-12b',
+      title: 'Gemma 4 12B',
+      subtitle: '12B Dense',
+      shortMeta: 'from Gemma 1.1 7B',
+      dumbbellSub: '1.1 7B → 2 9B → 3 12B → 4 12B',
+      points: [
+        {year: 2024.27, score: 15.0, label: 'Gemma 1.1 7B', date: 'Apr 2024'},
+        {year: 2024.48, score: 21.0, label: 'Gemma 2 9B', date: 'Jun 2024'},
+        {year: 2025.2, score: 28.0, label: 'Gemma 3 12B', date: 'Mar 2025'},
+        {year: 2026.42, score: 54.0, label: 'Gemma 4 12B', date: 'Jun 2026'},
+      ],
+    };
+
+    const ifeval12b: LineageDefinition = {
+      id: 'gemma-4-12b',
+      title: 'Gemma 4 12B',
+      subtitle: '12B Dense',
+      shortMeta: 'from Gemma 2 9B',
+      dumbbellSub: '2 9B → 3 12B → 4 12B',
+      points: [
+        {year: 2024.48, score: 80.1, label: 'Gemma 2 9B', date: 'Jun 2024'},
+        {year: 2025.2, score: 90.2, label: 'Gemma 3 12B', date: 'Mar 2025'},
+        {year: 2026.42, score: 97.2, label: 'Gemma 4 12B', date: 'Jun 2026'},
+      ],
+    };
+
+    const mcTarget: ServerTargetOption = {
+      id: 'gemini-4-carbon',
+      name: 'Gemini 4 Carbon',
+      score: 85.9,
+      estimated: false,
+    };
+
+    // MultiChallenge forecast supports Empirical-Bayes damped S-curves directly
+    const mcCons = ForecastCalculator.buildForecastCard(mc12b, mcTarget, 'conservative', 'multichallenge');
+    const mcMod = ForecastCalculator.buildForecastCard(mc12b, mcTarget, 'moderate', 'multichallenge');
+    const mcOpt = ForecastCalculator.buildForecastCard(mc12b, mcTarget, 'optimistic', 'multichallenge');
+    expect(mcCons.endScore).toBeGreaterThan(70);
+    expect(mcMod.endScore).toBeGreaterThan(mcCons.endScore);
+    expect(mcOpt.endScore).toBeGreaterThan(mcMod.endScore);
+    expect(mcOpt.endScore).toBeLessThan(95);
+
+    const card = ForecastCalculator.buildMultiForecastCard(
+      'gemma-4-12b',
+      'Gemma 4 12B',
+      [
+        {
+          benchmark: 'ifbench',
+          benchmarkLabel: 'IFBench (Thinking)',
+          benchmarkShortLabel: 'IFBench',
+          lineage: gemma4_12b_4gen,
+          target: cloudFrontierTarget,
+        },
+        {
+          benchmark: 'ifeval',
+          benchmarkLabel: 'IFEval',
+          benchmarkShortLabel: 'IFEval',
+          lineage: ifeval12b,
+          target: null,
+        },
+        {
+          benchmark: 'multichallenge',
+          benchmarkLabel: 'MultiChallenge',
+          benchmarkShortLabel: 'MultiChallenge',
+          lineage: mc12b,
+          target: mcTarget,
+        },
+      ],
+      'moderate'
+    );
+
+    expect(card.hasAnyForecast).toBeTrue();
+    expect(card.series.length).toBe(3);
+    const ifbSeries = card.series[0];
+    const ifeSeries = card.series[1];
+    const mcSeries = card.series[2];
+
+    expect(ifbSeries.hasForecast).toBeTrue();
+    expect(mcSeries.hasForecast).toBeTrue();
+    expect(ifeSeries.hasForecast).toBeFalse();
+    expect(ifeSeries.endDot).toBeNull();
+    expect(ifeSeries.activeForecastPath).toBe('');
+    expect(ifeSeries.histPath.length).toBeGreaterThan(0);
+
+    // Close targets (82.8% vs 85.9%) are vertically de-collided with >= 12px gap
+    expect(Math.abs(ifbSeries.targetLabelY! - mcSeries.targetLabelY!)).toBeGreaterThanOrEqual(12);
+    // 2029 end labels are vertically de-collided with >= 13px gap
+    expect(Math.abs(ifbSeries.endLabelY - mcSeries.endLabelY)).toBeGreaterThanOrEqual(13);
+
+    // Hovering a historical milestone (Mar 2025) shows all 3 verified benchmarks together
+    const histPop = ForecastCalculator.evaluateMultiForecastHover(card, 2025.2, 'moderate');
+    expect(histPop).not.toBeNull();
+    expect(histPop!.title).toBe('Gemma 3 12B');
+    expect(histPop!.rows.length).toBe(3);
+    expect(histPop!.rows.map(r => r.benchmark)).toEqual(['ifbench', 'ifeval', 'multichallenge']);
+    expect(histPop!.rows[0].score).toBe(36.7);
+    expect(histPop!.rows[1].score).toBe(90.2);
+    expect(histPop!.rows[2].score).toBe(28.0);
+
+    // Hovering a projected year (2028) returns ONLY the forecastable benchmarks (omits historical-only IFEval)
+    const projPop = ForecastCalculator.evaluateMultiForecastHover(card, 2028.0, 'moderate');
+    expect(projPop).not.toBeNull();
+    expect(projPop!.rows.length).toBe(2);
+    expect(projPop!.rows.map(r => r.benchmark)).toEqual(['ifbench', 'multichallenge']);
+    expect(projPop!.rows.every(r => r.kind === 'projected')).toBeTrue();
+    expect(projPop!.rows[0].score).toBeGreaterThan(74.0);
+    expect(projPop!.rows[1].score).toBeGreaterThan(54.0);
+  });
 });
