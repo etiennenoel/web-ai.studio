@@ -15,6 +15,7 @@ import {
   InstructionFollowingViewState,
   LineageDefinition,
   MatrixBenchmarkToggleViewModel,
+  MatrixCitationPopover,
   MatrixRowKey,
   MatrixRowMeta,
   MatrixRowViewModel,
@@ -125,7 +126,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   hoveredDumbbellLaneKey: string | null = null;
   hoveredDumbbellPopover: DumbbellHoverPopover | null = null;
   hoveredForecastPopover: ForecastHoverPopover | null = null;
-  hoveredCitationIndex: number | null = null;
+  activeCitationPopover: MatrixCitationPopover | null = null;
 
   readonly benchmarks = UNIFIED_BENCHMARKS;
   readonly forecastBox = FORECAST_CHART_BOX;
@@ -138,7 +139,6 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   forecastTargetFamilyGroups: TargetFamilyGroupViewModel[] = [];
   matrixModels: BenchmarkModel[] = [];
   matrixRows: MatrixRowViewModel[] = [];
-  matrixCitations: MatrixSourceCitation[] = [];
   benchmarkToggles: MatrixBenchmarkToggleViewModel[] = [];
   multiDumbbellLayout: MultiDumbbellLayoutViewModel = ForecastCalculator.buildMultiDumbbellLayout(
     [],
@@ -162,6 +162,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     multichallenge: new Map(),
   };
   private copyTimer: ReturnType<typeof setTimeout> | null = null;
+  private citationCloseTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     @Inject(DOCUMENT) document: Document,
@@ -232,6 +233,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     if (this.copyTimer) {
       clearTimeout(this.copyTimer);
     }
+    this.cancelCitationCloseTimer();
   }
 
   @HostListener('document:keydown.escape')
@@ -243,6 +245,85 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     this.addPopoverOpen = false;
     this.openFamilyDropdownId = null;
     this.openTargetDropdownKey = null;
+    this.cancelCitationCloseTimer();
+    this.activeCitationPopover = null;
+  }
+
+  // ── Matrix Source Citation Popover ──────────────────────────────────────────
+
+  openCitationPopover(
+    rowMeta: MatrixRowMeta,
+    cell: MatrixRowViewModel['cells'][number],
+    triggerEl: Element,
+    cardEl: Element,
+    pin: boolean,
+    event?: MouseEvent
+  ): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    if (!cell.citation) {
+      return;
+    }
+    this.cancelCitationCloseTimer();
+    const cellKey = `${rowMeta.key}::${cell.modelId}`;
+    if (pin && this.activeCitationPopover?.cellKey === cellKey && this.activeCitationPopover.pinned) {
+      this.activeCitationPopover = null;
+      return;
+    }
+    if (!pin && this.activeCitationPopover?.pinned && this.activeCitationPopover.cellKey !== cellKey) {
+      return;
+    }
+    if (pin) {
+      this.addPopoverOpen = false;
+      this.openFamilyDropdownId = null;
+      this.openTargetDropdownKey = null;
+    }
+
+    const triggerRect = triggerEl.getBoundingClientRect();
+    const cardRect = cardEl.getBoundingClientRect();
+    const leftPx = triggerRect.left - cardRect.left + triggerRect.width / 2;
+    const topPx = triggerRect.bottom - cardRect.top + 8;
+    const alignRight = leftPx > cardRect.width - 280 && leftPx > 260;
+
+    this.activeCitationPopover = {
+      cellKey,
+      modelName: cell.modelName,
+      benchmarkTitle: rowMeta.title,
+      scoreFormatted: cell.formatted,
+      citation: cell.citation,
+      leftPx,
+      topPx,
+      alignRight,
+      pinned: pin || Boolean(this.activeCitationPopover?.cellKey === cellKey && this.activeCitationPopover.pinned),
+    };
+  }
+
+  scheduleCitationClose(): void {
+    if (!this.activeCitationPopover || this.activeCitationPopover.pinned) {
+      return;
+    }
+    this.cancelCitationCloseTimer();
+    this.citationCloseTimer = setTimeout(() => {
+      if (this.activeCitationPopover && !this.activeCitationPopover.pinned) {
+        this.activeCitationPopover = null;
+      }
+    }, 180);
+  }
+
+  cancelCitationCloseTimer(): void {
+    if (this.citationCloseTimer) {
+      clearTimeout(this.citationCloseTimer);
+      this.citationCloseTimer = null;
+    }
+  }
+
+  closeCitationPopover(event?: MouseEvent): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    this.cancelCitationCloseTimer();
+    this.activeCitationPopover = null;
   }
 
   // ── URL sync ────────────────────────────────────────────────────────────────
@@ -844,6 +925,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   }
 
   private recomputeMatrix(): void {
+    this.activeCitationPopover = null;
     this.matrixModels = this.state.cols
       .map(id => this.modelById.get(id))
       .filter((m): m is BenchmarkModel => Boolean(m));
@@ -899,6 +981,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
           return {
             modelId: model.id,
+            modelName: model.name,
             value: val,
             formatted: val !== null ? `${val.toFixed(1)}%` : '—',
             isWinner,
@@ -910,13 +993,12 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
     this.benchmarkToggles = toggles;
     this.matrixRows = visibleRows;
-    this.matrixCitations = [...citationMap.values()];
   }
 
   private resolveCitationSpec(
     bench: BenchmarkKey,
     model: BenchmarkModel
-  ): {id: string; label: string; url: string; isAuthorRun?: boolean} {
+  ): {id: string; title: string; detail: string; url: string; urlLabel: string; isAuthorRun?: boolean} {
     const raw = (
       model.sources[bench] ??
       (bench === 'ifbenchFast' ? model.sources.ifbench : undefined) ??
@@ -926,121 +1008,160 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     if (raw === 'Local IFBench (300)') {
       return {
         id: 'etienne-ifbench',
-        label: 'Benchmark run by Etienne Noel — Local 300-prompt IFBench (etiennenoel.com)',
+        title: 'Benchmark run by Etienne Noel',
+        detail:
+          'Local 300-prompt IFBench (prompt-level loose) evaluation run by Etienne Noel to fill pre-Gemma 3 historical coverage.',
         url: 'https://etiennenoel.com',
+        urlLabel: 'etiennenoel.com',
         isAuthorRun: true,
       };
     }
     if (raw === 'Public Split (rounded)') {
       return {
         id: 'etienne-multichallenge',
-        label: 'Benchmark run by Etienne Noel — MultiChallenge Public Split, rounded (etiennenoel.com)',
+        title: 'Benchmark run by Etienne Noel',
+        detail:
+          'MultiChallenge public split (273 conversations), macro score rounded to whole integers, run by Etienne Noel.',
         url: 'https://etiennenoel.com',
+        urlLabel: 'etiennenoel.com',
         isAuthorRun: true,
       };
     }
     if (raw === 'Scale Labs') {
       return {
         id: 'scale-multichallenge',
-        label: 'Scale Labs SEAL — Text MultiChallenge Leaderboard',
+        title: 'Scale Labs SEAL — MultiChallenge',
+        detail: 'Official public score from the Scale Labs SEAL Text MultiChallenge leaderboard.',
         url: 'https://scale.com/leaderboard/multichallenge',
+        urlLabel: 'scale.com/leaderboard/multichallenge',
       };
     }
     if (raw.startsWith('arXiv:2607.02770')) {
       return {
         id: 'arxiv-gemma4',
-        label: 'Gemma 4 Technical Report (arXiv:2607.02770)',
+        title: 'Gemma 4 Technical Report (arXiv:2607.02770)',
+        detail: 'Official score published in the Gemma 4 Technical Report (Table 5).',
         url: 'https://arxiv.org/abs/2607.02770',
+        urlLabel: 'arxiv.org/abs/2607.02770',
       };
     }
     if (raw.startsWith('arXiv:2503.19786')) {
       return {
         id: 'arxiv-gemma3',
-        label: 'Gemma 3 Technical Report (arXiv:2503.19786)',
+        title: 'Gemma 3 Technical Report (arXiv:2503.19786)',
+        detail: 'Official 0-shot IFEval score published in the Gemma 3 Technical Report.',
         url: 'https://arxiv.org/abs/2503.19786',
+        urlLabel: 'arxiv.org/abs/2503.19786',
       };
     }
     if (raw === 'AA / HF' && bench === 'ifbench') {
       return {
         id: 'hf-qwen35-4b',
-        label: 'Qwen3.5-4B Model Card (Hugging Face)',
+        title: 'Qwen3.5-4B Model Card (Hugging Face)',
+        detail: 'Official IFBench score published on the Qwen3.5-4B Hugging Face model card.',
         url: 'https://huggingface.co/Qwen/Qwen3.5-4B',
+        urlLabel: 'huggingface.co/Qwen/Qwen3.5-4B',
       };
     }
     if (raw.startsWith('AA') || bench === 'ifbench' || bench === 'ifbenchFast') {
       return {
         id: 'aa-ifbench',
-        label: 'Artificial Analysis — IFBench Leaderboard',
+        title: 'Artificial Analysis — IFBench',
+        detail:
+          bench === 'ifbenchFast'
+            ? 'Independent Artificial Analysis IFBench evaluation (non-reasoning / fast mode, 58 out-of-domain constraints).'
+            : 'Independent Artificial Analysis IFBench evaluation (58 unseen out-of-domain verifiable constraints).',
         url: 'https://artificialanalysis.ai/evaluations/ifbench',
+        urlLabel: 'artificialanalysis.ai/evaluations/ifbench',
       };
     }
     if (raw === 'HF OLLv2') {
       return {
         id: 'hf-ollv2',
-        label: 'Hugging Face Open LLM Leaderboard v2',
+        title: 'Hugging Face Open LLM Leaderboard v2',
+        detail: 'Verified IFEval score from the Hugging Face Open LLM Leaderboard v2.',
         url: 'https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard',
+        urlLabel: 'huggingface.co/spaces/open-llm-leaderboard',
       };
     }
     if (raw === 'Google') {
       if (model.id.startsWith('gemma-3')) {
         return {
           id: 'google-gemma3-card',
-          label: 'Google — Gemma 3 Model Card',
+          title: 'Google — Gemma 3 Model Card',
+          detail: 'Official IFEval score published on the Google Gemma 3 model card.',
           url: 'https://ai.google.dev/gemma/docs/core/model_card_3',
+          urlLabel: 'ai.google.dev/gemma/docs/core/model_card_3',
         };
       }
       return {
         id: 'google-gemini25',
-        label: 'Google DeepMind — Gemini 2.5 Pro',
+        title: 'Google DeepMind — Gemini 2.5 Pro',
+        detail: 'Official IFEval score published by Google DeepMind for Gemini 2.5 Pro.',
         url: 'https://deepmind.google/models/gemini/pro/',
+        urlLabel: 'deepmind.google/models/gemini/pro',
       };
     }
     if (raw === 'Qwen' || raw === 'Qwen3.5 card') {
       return {
         id: 'qwen-cards',
-        label: 'Alibaba Qwen Official Model Cards (Hugging Face)',
+        title: 'Alibaba Qwen Official Model Cards',
+        detail: 'Vendor-reported IFEval score from the official Alibaba Qwen model cards.',
         url: 'https://huggingface.co/Qwen',
+        urlLabel: 'huggingface.co/Qwen',
       };
     }
     if (raw === 'Anthropic') {
       return {
         id: 'anthropic-claude37',
-        label: 'Anthropic — Claude 3.7 Sonnet System Card',
+        title: 'Anthropic — Claude 3.7 Sonnet System Card',
+        detail: 'Vendor-reported IFEval score from the Claude 3.7 Sonnet System Card.',
         url: 'https://www.anthropic.com/claude-3-7-sonnet-system-card',
+        urlLabel: 'anthropic.com/claude-3-7-sonnet-system-card',
       };
     }
     if (raw.startsWith('Meta')) {
       return {
         id: 'meta-llama3',
-        label: 'Meta — Llama 3.1 / 3.2 Model Cards',
+        title: 'Meta — Llama 3 Model Cards',
+        detail: 'Official prompt-strict IFEval score published by Meta.',
         url: 'https://huggingface.co/meta-llama',
+        urlLabel: 'huggingface.co/meta-llama',
       };
     }
     if (raw.startsWith('Microsoft')) {
       return {
         id: 'microsoft-phi4',
-        label: 'Microsoft — Phi-4 Technical Report (arXiv:2412.08905)',
+        title: 'Microsoft — Phi-4 Technical Report',
+        detail: 'Official strict IFEval score from the Microsoft Phi-4 Technical Report (arXiv:2412.08905).',
         url: 'https://arxiv.org/abs/2412.08905',
+        urlLabel: 'arxiv.org/abs/2412.08905',
       };
     }
     if (raw.startsWith('Mistral')) {
       return {
         id: 'mistral-ministral3',
-        label: 'Mistral AI — Ministral 3 Model Cards',
+        title: 'Mistral AI — Ministral 3 Model Cards',
+        detail: 'Official strict IFEval score published by Mistral AI.',
         url: 'https://huggingface.co/mistralai',
+        urlLabel: 'huggingface.co/mistralai',
       };
     }
     if (raw === 'Hugging Face') {
       return {
         id: 'hf-smollm3',
-        label: 'Hugging Face — SmolLM3-3B Model Card',
+        title: 'Hugging Face — SmolLM3-3B Model Card',
+        detail: 'Official IFEval score published on the Hugging Face SmolLM3-3B model card.',
         url: 'https://huggingface.co/HuggingFaceTB/SmolLM3-3B',
+        urlLabel: 'huggingface.co/HuggingFaceTB/SmolLM3-3B',
       };
     }
     return {
       id: `source-${bench}-${raw || 'default'}`,
-      label: raw || 'Official benchmark source',
+      title: raw || 'Official Benchmark Source',
+      detail: 'Verified score from the official benchmark leaderboard.',
       url: 'https://artificialanalysis.ai/evaluations/ifbench',
+      urlLabel: 'artificialanalysis.ai/evaluations/ifbench',
     };
   }
 

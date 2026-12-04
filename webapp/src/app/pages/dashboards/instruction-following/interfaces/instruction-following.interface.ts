@@ -132,15 +132,30 @@ export interface MatrixBenchmarkToggleViewModel {
 export interface MatrixSourceCitation {
   id: string;
   index: number;
-  label: string;
+  title: string;
+  detail: string;
   url: string;
+  urlLabel: string;
   isAuthorRun?: boolean;
+}
+
+export interface MatrixCitationPopover {
+  cellKey: string;
+  modelName: string;
+  benchmarkTitle: string;
+  scoreFormatted: string;
+  citation: MatrixSourceCitation;
+  leftPx: number;
+  topPx: number;
+  alignRight: boolean;
+  pinned: boolean;
 }
 
 export interface MatrixRowViewModel {
   meta: MatrixRowMeta;
   cells: Array<{
     modelId: string;
+    modelName: string;
     value: number | null;
     formatted: string;
     isWinner: boolean;

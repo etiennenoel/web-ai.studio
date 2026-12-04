@@ -108,7 +108,7 @@
             </div>
           </div>
 
-          <div class="if-card rounded-xl relative w-fit max-w-full">
+          <div #matrixCard class="if-card rounded-xl relative w-fit max-w-full">
             <div class="overflow-x-auto">
               <table class="if-table">
                 <thead>
@@ -232,15 +232,15 @@
                                 </span>
                               }
                               @if (cell.citation; as cite) {
-                                <a class="if-cite-sup tabular-nums"
-                                   [class.is-active]="hoveredCitationIndex === cite.index"
-                                   [href]="cite.url"
-                                   target="_blank"
-                                   rel="noopener noreferrer"
-                                   [title]="'[' + cite.index + '] ' + cite.label"
-                                   [attr.aria-label]="'Source ' + cite.index + ': ' + cite.label"
-                                   (mouseenter)="hoveredCitationIndex = cite.index"
-                                   (mouseleave)="hoveredCitationIndex = null">{{ cite.index }}</a>
+                                <button #citeBtn
+                                        type="button"
+                                        class="if-cite-sup tabular-nums"
+                                        [class.is-active]="activeCitationPopover?.cellKey === (row.meta.key + '::' + cell.modelId)"
+                                        [attr.aria-expanded]="activeCitationPopover?.cellKey === (row.meta.key + '::' + cell.modelId)"
+                                        [attr.aria-label]="'View source ' + cite.index + ' for ' + cell.modelName + ' ' + row.meta.title"
+                                        (mouseenter)="openCitationPopover(row.meta, cell, citeBtn, matrixCard, false)"
+                                        (mouseleave)="scheduleCitationClose()"
+                                        (click)="openCitationPopover(row.meta, cell, citeBtn, matrixCard, true, $event)">{{ cite.index }}</button>
                               }
                             </span>
                           }
@@ -289,27 +289,46 @@
                 </div>
               </div>
             }
-          </div>
 
-          <!-- Per-cell Numbered Sources Ledger -->
-          @if (matrixCitations.length > 0) {
-            <div class="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[11px] if-ink-2">
-              <span class="font-mono text-[9.5px] font-semibold tracking-wider if-ink-3 uppercase">Sources:</span>
-              @for (cite of matrixCitations; track cite.id) {
-                <a class="if-cite-item inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors"
-                   [class.is-active]="hoveredCitationIndex === cite.index"
-                   [href]="cite.url"
+            <!-- Interactive Per-Cell Source Citation Popover -->
+            @if (activeCitationPopover; as pop) {
+              <div class="if-popover absolute z-30 rounded-xl px-3.5 py-2.5 w-[290px] max-w-[calc(100vw-2rem)] text-left"
+                   role="dialog"
+                   [attr.aria-label]="'Source details for ' + pop.modelName"
+                   [style.left.px]="pop.leftPx"
+                   [style.top.px]="pop.topPx"
+                   [style.transform]="pop.alignRight ? 'translateX(calc(-100% + 14px))' : 'translateX(-14px)'"
+                   (mouseenter)="cancelCitationCloseTimer()"
+                   (mouseleave)="scheduleCitationClose()"
+                   (click)="$event.stopPropagation()">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <div class="inline-flex items-center gap-1.5 min-w-0">
+                    <span class="if-pill-local font-mono text-[9.5px] font-semibold px-1.5 py-px rounded tabular-nums shrink-0">[{{ pop.citation.index }}]</span>
+                    <span class="text-[11px] font-medium if-ink-2 truncate">{{ pop.modelName }} · {{ pop.scoreFormatted }}</span>
+                  </div>
+                  <button type="button"
+                          class="if-icon-btn w-4 h-4 rounded text-[12px] inline-flex items-center justify-center leading-none shrink-0"
+                          aria-label="Close source popover"
+                          (click)="closeCitationPopover($event)">×</button>
+                </div>
+
+                <div class="text-[12.5px] font-semibold if-ink leading-snug">
+                  {{ pop.citation.title }}
+                </div>
+                <p class="text-[11px] if-ink-2 mt-1 mb-2 leading-relaxed">
+                  {{ pop.citation.detail }}
+                </p>
+
+                <a class="if-cite-link inline-flex items-center gap-1.5 text-[11px] font-medium"
+                   [href]="pop.citation.url"
                    target="_blank"
-                   rel="noopener noreferrer"
-                   (mouseenter)="hoveredCitationIndex = cite.index"
-                   (mouseleave)="hoveredCitationIndex = null">
-                  <span class="font-mono text-[10px] font-semibold if-local tabular-nums">[{{ cite.index }}]</span>
-                  <span>{{ cite.label }}</span>
-                  <i class="bi bi-box-arrow-up-right text-[9px] opacity-60" aria-hidden="true"></i>
+                   rel="noopener noreferrer">
+                  <span>{{ pop.citation.urlLabel }}</span>
+                  <i class="bi bi-box-arrow-up-right text-[10px]" aria-hidden="true"></i>
                 </a>
-              }
-            </div>
-          }
+              </div>
+            }
+          </div>
         </section>
 
         <!-- ══════════════════════════════════════════════════════════════════ -->
