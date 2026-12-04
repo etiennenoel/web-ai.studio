@@ -197,10 +197,11 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   defaults: InstructionFollowingViewState | null = null;
   state: InstructionFollowingViewState = {
     cols: [],
-    rows: ['ifbench', 'ifeval'],
+    plottedCols: [],
+    rows: ['ifbench', 'multichallenge'],
     projectionBenchmark: 'ifbench',
-    projectionTargetId: 'qwen3.8-max',
-    pace: 'moderate',
+    projectionTargetId: 'gemini-3.5-flash',
+    pace: 'optimistic',
   };
 
   loadError = false;
@@ -233,6 +234,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
   multiForecastCards: MultiForecastCardViewModel[] = [];
   forecastMissingModels: string[] = [];
 
+  private plottedSet = new Set<string>();
   private modelById = new Map<string, BenchmarkModel>();
   private lineageMaps: Record<BenchmarkKey, Map<string, LineageDefinition>> = {
     ifbench: new Map(),
@@ -458,11 +460,14 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     }
     if (this.state.cols.includes(modelId)) {
       this.state.cols = this.state.cols.filter(id => id !== modelId);
+      this.state.plottedCols = this.state.plottedCols.filter(id => id !== modelId);
     } else {
       const wasEmpty = this.state.cols.length === 0;
       this.state.cols = [...this.state.cols, modelId];
+      this.state.plottedCols = [...this.state.plottedCols, modelId];
       this.ensureVisibleRowsForModels([model], wasEmpty);
     }
+    this.syncPlottedOrder();
     this.recomputeAll();
     this.syncUrl();
   }
@@ -483,19 +488,23 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       const existing = new Set(this.state.cols);
       const addedIds = ids.filter(id => !existing.has(id));
       this.state.cols = [...this.state.cols, ...addedIds];
+      this.state.plottedCols = [...this.state.plottedCols, ...addedIds];
       const addedModels = addedIds
         .map(id => this.modelById.get(id))
         .filter((m): m is BenchmarkModel => Boolean(m));
       this.ensureVisibleRowsForModels(addedModels, wasEmpty);
     } else {
       this.state.cols = this.state.cols.filter(id => !idSet.has(id));
+      this.state.plottedCols = this.state.plottedCols.filter(id => !idSet.has(id));
     }
+    this.syncPlottedOrder();
     this.recomputeAll();
     this.syncUrl();
   }
 
   removeModel(modelId: string): void {
     this.state.cols = this.state.cols.filter(id => id !== modelId);
+    this.state.plottedCols = this.state.plottedCols.filter(id => id !== modelId);
     if (this.hoveredForecastPopover?.cardId === modelId) {
       this.hoveredForecastPopover = null;
     }
@@ -505,6 +514,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
 
   clearModelSelection(): void {
     this.state.cols = [];
+    this.state.plottedCols = [];
     this.hoveredForecastPopover = null;
     this.closeAllPopovers();
     this.recomputeAll();
@@ -528,9 +538,67 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       .map(id => this.modelById.get(id))
       .filter((m): m is BenchmarkModel => Boolean(m));
     this.state.cols = nextIds;
+    this.state.plottedCols = [...nextIds];
     this.ensureVisibleRowsForModels(addedModels, true);
     this.recomputeAll();
     this.syncUrl();
+  }
+
+  // ── Per-Column Chart Plotting Selection ─────────────────────────────────────
+
+  isModelPlotted(modelId: string): boolean {
+    return this.plottedSet.has(modelId);
+  }
+
+  get plottedModelCount(): number {
+    return this.state.plottedCols.length;
+  }
+
+  get localMatrixModelCount(): number {
+    return this.matrixModels.filter(m => m.deployment === 'local').length;
+  }
+
+  togglePlotModel(modelId: string): void {
+    if (!this.state.cols.includes(modelId)) {
+      return;
+    }
+    if (this.plottedSet.has(modelId)) {
+      this.state.plottedCols = this.state.plottedCols.filter(id => id !== modelId);
+      if (this.hoveredForecastPopover?.cardId === modelId) {
+        this.hoveredForecastPopover = null;
+      }
+    } else {
+      this.state.plottedCols = [...this.state.plottedCols, modelId];
+    }
+    this.syncPlottedOrder();
+    this.hoveredDumbbellLaneKey = null;
+    this.hoveredDumbbellPopover = null;
+    this.recomputeProjections();
+    this.syncUrl();
+  }
+
+  setPlottedPreset(preset: 'all' | 'local' | 'none'): void {
+    if (preset === 'all') {
+      this.state.plottedCols = [...this.state.cols];
+    } else if (preset === 'local') {
+      this.state.plottedCols = this.matrixModels
+        .filter(m => m.deployment === 'local')
+        .map(m => m.id);
+    } else {
+      this.state.plottedCols = [];
+    }
+    this.syncPlottedOrder();
+    this.hoveredDumbbellLaneKey = null;
+    this.hoveredDumbbellPopover = null;
+    this.hoveredForecastPopover = null;
+    this.recomputeProjections();
+    this.syncUrl();
+  }
+
+  private syncPlottedOrder(): void {
+    const keep = new Set(this.state.plottedCols);
+    this.state.plottedCols = this.state.cols.filter(id => keep.has(id));
+    this.plottedSet = new Set(this.state.plottedCols);
   }
 
   get allGemmaModelCount(): number {
@@ -611,6 +679,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     const updated = [...this.state.cols];
     moveItemInArray(updated, event.previousIndex, event.currentIndex);
     this.state.cols = updated;
+    this.syncPlottedOrder();
     this.recomputeAll();
     this.syncUrl();
   }
@@ -623,6 +692,7 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     const updated = [...this.state.cols];
     moveItemInArray(updated, index, target);
     this.state.cols = updated;
+    this.syncPlottedOrder();
     this.recomputeAll();
     this.syncUrl();
   }
@@ -634,6 +704,8 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
     }
     const wasEmpty = this.state.cols.length === 0;
     this.state.cols = [...this.state.cols, modelId];
+    this.state.plottedCols = [...this.state.plottedCols, modelId];
+    this.syncPlottedOrder();
     this.ensureVisibleRowsForModels([model], wasEmpty);
     this.addSearchQuery = '';
     this.addPopoverOpen = false;
@@ -1254,12 +1326,13 @@ export class InstructionFollowingPage extends BasePage implements OnInit {
       return;
     }
 
+    this.syncPlottedOrder();
     this.syncActiveForecastBenchmarkWithRows();
 
     const activeRowSet = new Set<MatrixRowKey>(this.state.rows);
     this.selectedBenchmarks = UNIFIED_BENCHMARKS.filter(b => activeRowSet.has(b.key));
 
-    const selectedModels = this.state.cols
+    const selectedModels = this.state.plottedCols
       .map(id => this.modelById.get(id))
       .filter((m): m is BenchmarkModel => Boolean(m));
 

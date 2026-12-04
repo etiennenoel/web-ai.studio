@@ -122,6 +122,7 @@ export interface InstructionFollowingDataset {
 
 export interface InstructionFollowingViewState {
   cols: string[];
+  plottedCols: string[];
   rows: MatrixRowKey[];
   projectionBenchmark: ProjectionBenchmarkKey;
   projectionTargetId: string;

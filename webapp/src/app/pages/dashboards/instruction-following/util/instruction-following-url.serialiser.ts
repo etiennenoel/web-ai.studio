@@ -8,6 +8,7 @@ import {
 
 export const IF_URL_PARAMS = {
   cols: 'cols',
+  plottedCols: 'plot',
   rows: 'rows',
   projectionBenchmark: 'pbench',
   projectionTarget: 'ptarget',
@@ -37,24 +38,30 @@ const MAX_SELECTED_MODELS = 64;
 export class InstructionFollowingUrlSerialiser {
   static buildDefaults(dataset: InstructionFollowingDataset): InstructionFollowingViewState {
     const defaultPreset =
+      dataset.presets.find(p => p.id === 'gemma-4-vs-gemini') ??
       dataset.presets.find(p => p.id === 'gemma-mid-evolution') ??
       dataset.presets.find(p => p.id === 'gemma-4') ??
       dataset.presets[0];
     const defaultCols = defaultPreset?.cols ?? dataset.models.slice(0, 4).map(m => m.id);
+    const modelById = new Map(dataset.models.map(m => [m.id, m]));
+    const localDefaultCols = defaultCols.filter(id => modelById.get(id)?.deployment === 'local');
+    const defaultPlottedCols = localDefaultCols.length > 0 ? localDefaultCols : [...defaultCols];
     const defaultRows: MatrixRowKey[] = defaultPreset?.rows?.length
       ? [...defaultPreset.rows]
-      : ['ifbench', 'ifeval'];
+      : ['ifbench', 'multichallenge'];
     const defaultProjectionTarget =
+      dataset.serverTargets.ifbench.find(t => t.id === 'gemini-3.5-flash')?.id ??
       dataset.serverTargets.ifbench.find(t => t.id === 'qwen3.8-max')?.id ??
       dataset.serverTargets.ifbench[0]?.id ??
       '';
 
     return {
       cols: [...defaultCols],
+      plottedCols: defaultPlottedCols,
       rows: defaultRows,
       projectionBenchmark: 'ifbench',
       projectionTargetId: defaultProjectionTarget,
-      pace: 'moderate',
+      pace: 'optimistic',
     };
   }
 
@@ -66,6 +73,13 @@ export class InstructionFollowingUrlSerialiser {
 
     if (!this.sameStringList(state.cols, defaults.cols) && state.cols.length > 0) {
       params[IF_URL_PARAMS.cols] = state.cols.join(',');
+    }
+    const implicitPlotted = this.sameStringList(state.cols, defaults.cols)
+      ? defaults.plottedCols
+      : state.cols;
+    if (!this.sameStringList(state.plottedCols, implicitPlotted) && state.cols.length > 0) {
+      params[IF_URL_PARAMS.plottedCols] =
+        state.plottedCols.length > 0 ? state.plottedCols.join(',') : 'none';
     }
     if (!this.sameStringList(state.rows, defaults.rows) && state.rows.length > 0) {
       params[IF_URL_PARAMS.rows] = state.rows.join(',');
@@ -97,6 +111,7 @@ export class InstructionFollowingUrlSerialiser {
     const state: InstructionFollowingViewState = {
       ...defaults,
       cols: [...defaults.cols],
+      plottedCols: [...defaults.plottedCols],
       rows: [...defaults.rows],
     };
 
@@ -118,6 +133,25 @@ export class InstructionFollowingUrlSerialiser {
       if (mergedLegacy.length > 0) {
         state.cols = mergedLegacy;
       }
+    }
+
+    const colSet = new Set(state.cols);
+    const rawPlot = (params[IF_URL_PARAMS.plottedCols] ?? '').trim();
+    if (rawPlot.toLowerCase() === 'none') {
+      state.plottedCols = [];
+    } else if (rawPlot) {
+      const parsedPlot = new Set(this.parseAllowListedIds(rawPlot, colSet, MAX_SELECTED_MODELS));
+      if (parsedPlot.size > 0) {
+        state.plottedCols = state.cols.filter(id => parsedPlot.has(id));
+      } else {
+        state.plottedCols = this.sameStringList(state.cols, defaults.cols)
+          ? defaults.plottedCols.filter(id => colSet.has(id))
+          : [...state.cols];
+      }
+    } else if (this.sameStringList(state.cols, defaults.cols)) {
+      state.plottedCols = defaults.plottedCols.filter(id => colSet.has(id));
+    } else {
+      state.plottedCols = [...state.cols];
     }
 
     const rows = this.parseAllowListedIds(

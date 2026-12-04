@@ -251,6 +251,53 @@
                     </tr>
                   }
                 </tbody>
+
+                <tfoot>
+                  <tr class="if-meta-row" style="border-top: 1px solid var(--if-border)">
+                    <th scope="row" class="if-sticky px-3 py-2 text-left align-middle">
+                      <div class="flex items-center gap-1.5 font-mono text-[9.5px] font-semibold tracking-wider if-ink-3">
+                        <span>SHOW IN CHARTS</span>
+                        <span class="tabular-nums opacity-80">{{ plottedModelCount }}/{{ matrixModels.length }}</span>
+                      </div>
+                      <div class="flex items-center gap-1.5 text-[10px] font-medium mt-0.5">
+                        <button type="button"
+                                class="bg-transparent border-0 p-0 cursor-pointer"
+                                [class.if-local]="plottedModelCount === matrixModels.length"
+                                [class.if-ink-3]="plottedModelCount !== matrixModels.length"
+                                (click)="setPlottedPreset('all')">All</button>
+                        @if (localMatrixModelCount > 0 && localMatrixModelCount < matrixModels.length) {
+                          <span class="if-ink-3" aria-hidden="true">·</span>
+                          <button type="button"
+                                  class="bg-transparent border-0 p-0 cursor-pointer if-ink-2 hover:if-local"
+                                  (click)="setPlottedPreset('local')">Local</button>
+                        }
+                        @if (plottedModelCount > 0) {
+                          <span class="if-ink-3" aria-hidden="true">·</span>
+                          <button type="button"
+                                  class="bg-transparent border-0 p-0 cursor-pointer if-ink-3 hover:if-ink"
+                                  (click)="setPlottedPreset('none')">None</button>
+                        }
+                      </div>
+                    </th>
+
+                    @for (model of matrixModels; track model.id) {
+                      <td class="px-1.5 py-2 text-center align-middle whitespace-nowrap">
+                        <button type="button"
+                                role="switch"
+                                [attr.aria-checked]="isModelPlotted(model.id)"
+                                [attr.aria-label]="(isModelPlotted(model.id) ? 'Hide ' : 'Show ') + model.name + ' in Progress and Forecast charts'"
+                                class="if-srv-chip inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-medium transition-colors"
+                                [class.active-family]="isModelPlotted(model.id)"
+                                (click)="togglePlotModel(model.id)">
+                          <span class="text-[10px] leading-none" aria-hidden="true">{{ isModelPlotted(model.id) ? '✓' : '+' }}</span>
+                          <span>Plot</span>
+                        </button>
+                      </td>
+                    }
+
+                    <td class="if-add-col !bg-transparent"></td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
 
@@ -335,9 +382,37 @@
         <!-- SECTION 2: PROGRESS & PROJECTIONS (DRIVEN BY TOP BENCHMARKS BAR)  -->
         <!-- ══════════════════════════════════════════════════════════════════ -->
         <section class="mt-7 pt-6 border-t" style="border-color: var(--if-border)" aria-label="Progress and projections">
-          <div class="mb-3">
+          <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <h2 class="text-[17px] font-semibold tracking-tight if-ink m-0">Progress &amp; Projections</h2>
+            @if (plottedModelCount > 0 && plottedModelCount < matrixModels.length) {
+              <span class="text-[11px] if-ink-3">
+                Showing {{ plottedModelCount }} of {{ matrixModels.length }} table models · Toggle columns in <strong class="if-ink-2 font-medium">Show in charts</strong> above
+              </span>
+            }
           </div>
+
+          @if (plottedModelCount === 0) {
+            <div class="if-card rounded-xl px-6 py-8 text-center">
+              <p class="text-[13.5px] font-semibold if-ink m-0">No models selected for Progress &amp; Forecast charts</p>
+              <p class="text-[12px] if-ink-2 mt-1 mb-3.5">
+                Toggle any model column in the <strong class="if-ink font-medium">Show in charts</strong> row at the bottom of the matrix above.
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
+                @if (localMatrixModelCount > 0) {
+                  <button type="button"
+                          class="if-srv-chip active-family inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium"
+                          (click)="setPlottedPreset('local')">
+                    Show local models ({{ localMatrixModelCount }})
+                  </button>
+                }
+                <button type="button"
+                        class="if-srv-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium"
+                        (click)="setPlottedPreset('all')">
+                  Show all columns ({{ matrixModels.length }})
+                </button>
+              </div>
+            </div>
+          } @else {
 
           <!-- MEASURED PROGRESS OVER TIME (UNIFIED MULTI-BENCHMARK TABLE) -->
           @if (multiDumbbellLayout.groups.length > 0) {
@@ -790,9 +865,9 @@
 
                       <button type="button"
                               class="if-icon-btn w-5 h-5 rounded text-[12px] font-medium inline-flex items-center justify-center leading-none shrink-0"
-                              (click)="removeModel(card.modelId)"
-                              [attr.aria-label]="'Remove ' + card.title"
-                              title="Remove model">×</button>
+                              (click)="togglePlotModel(card.modelId)"
+                              [attr.aria-label]="'Hide ' + card.title + ' from charts'"
+                              title="Hide from charts">×</button>
                     </div>
                   </div>
 
@@ -1061,6 +1136,7 @@
             <div class="if-subtle rounded-xl px-3.5 py-2 mt-3 text-[11px] leading-relaxed if-ink-2">
               <strong class="if-ink font-semibold">Forecast methodology:</strong> Learns each lineage's annual odds-growth rate from its verified history via an <strong class="if-ink font-semibold">Empirical-Bayes logistic S-curve</strong> (95% ceiling — exponential early, exponential error-halving near saturation) across IFBench and MultiChallenge. <strong class="if-ink font-semibold">Conservative</strong> (φ = 0.72, −0.75σ) models diminishing returns; <strong class="if-ink font-semibold">Moderate</strong> (φ = 0.88) follows the learned S-curve; <strong class="if-ink font-semibold">Optimistic</strong> (φ = 1.00, +0.75σ) models undamped catch-up to ceiling.@if (hasIfevalSelected) {{{ ' ' }}<strong class="if-ink font-semibold">IFEval</strong> is plotted as verified history only (saturated at 94.6%–98.9% on Gemma 4).}@if (hasMultiChallengeSelected) {{{ ' ' }}MultiChallenge combines Scale Labs SEAL with public-split runs by Etienne Noel for Gemma 1.0–3 1B, 3 12B, and 4 12B.} Ancestors plotted in a descendant's curve are folded into that lineage.
             </div>
+          }
           }
         </section>
       }
